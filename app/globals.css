@@ -1,0 +1,23 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --forest: #1F4E3D;
+    --forest-deep: #143A2C;
+    --cream: #FBF7F0;
+    --terracotta: #C86B4A;
+    --charcoal: #1A1A1A;
+    --muted: #6B6B6B;
+  }
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-cream text-charcoal antialiased;
+  }
+  h1, h2, h3 {
+    @apply tracking-tight;
+  }
+}
