@@ -137,11 +137,15 @@ export default async function PackagesPage({
                       </Button>
                     </Link>
                   )}
+<<<<<<< HEAD
 
                   <Link
                     href={`/quote?vendor=${vendorParam}`}
                     className="flex-1"
                   >
+=======
+                  <Link href={`/quote?vendor=${p.vendor_id}`} className="flex-1">
+>>>>>>> parent of 8484c7e (hui)
                     <Button className="w-full">Get Quote</Button>
                   </Link>
                 </div>
