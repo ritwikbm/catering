@@ -198,3 +198,22 @@ export async function confirmManualPaymentAction(
 
   return { success: true };
 }
+export async function confirmManualPaymentAction(formData: FormData) {
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return;
+
+  const paymentId = String(formData.get("payment_id") || "");
+  if (!paymentId) return;
+
+  await supabase
+    .from("orders")
+    .update({ payment_status: "paid" })
+    .eq("id", paymentId);
+
+  revalidatePath("/admin");
+  revalidatePath(`/orders/${paymentId}`);
+}
