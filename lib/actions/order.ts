@@ -161,3 +161,40 @@ export async function createMenuOrderAction(
   revalidatePath("/dashboard");
   redirect(`/orders/${order.id}?created=1`);
 }
+// ... existing code ...
+
+// Admin action to manually confirm a payment for an order
+export async function confirmManualPaymentAction(
+  prevState: any,
+  formData: FormData
+): Promise<{ error?: string; success?: boolean }> {
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { error: "Unauthorized" };
+  }
+
+  const orderId = String(formData.get("order_id") || "");
+  if (!orderId) {
+    return { error: "Missing order ID" };
+  }
+
+  const { error } = await supabase
+    .from("orders")
+    .update({
+      payment_status: "paid",
+    })
+    .eq("id", orderId);
+
+  if (error) {
+    return { error: error.message };
+  }
+
+  revalidatePath("/admin");
+  revalidatePath(`/orders/${orderId}`);
+
+  return { success: true };
+}
