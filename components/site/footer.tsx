@@ -10,35 +10,37 @@ export function SiteFooter() {
             CaterHub BD
           </div>
           <p className="mt-3 text-sm text-muted">
-            Trusted catering partners for office lunches, celebrations and corporate events across Bangladesh.
+            Great Food. Perfect Events. The Right Caterer. Bangladesh&apos;s trusted catering marketplace.
           </p>
         </div>
         <div>
-          <h4 className="font-medium">Marketplace</h4>
+          <h4 className="font-medium">Discover</h4>
           <ul className="mt-3 space-y-2 text-sm text-muted">
-            <li><Link href="/caterers">Explore Catering</Link></li>
-            <li><Link href="/corporate">Corporate Catering</Link></li>
+            <li><Link href="/caterers">Find Caterers</Link></li>
+            <li><Link href="/packages">Catering Packages</Link></li>
+            <li><Link href="/events">Event Types</Link></li>
             <li><Link href="/how-it-works">How It Works</Link></li>
           </ul>
         </div>
         <div>
-          <h4 className="font-medium">Vendors</h4>
+          <h4 className="font-medium">For Caterers</h4>
           <ul className="mt-3 space-y-2 text-sm text-muted">
-            <li><Link href="/vendor/register">Become a Vendor</Link></li>
-            <li><Link href="/vendor/login">Vendor Login</Link></li>
+            <li><Link href="/become-a-vendor">Become a Vendor</Link></li>
+            <li><Link href="/vendor/onboarding">Vendor Onboarding</Link></li>
+            <li><Link href="/login">Vendor Login</Link></li>
           </ul>
         </div>
         <div>
-          <h4 className="font-medium">Legal</h4>
+          <h4 className="font-medium">Company</h4>
           <ul className="mt-3 space-y-2 text-sm text-muted">
-            <li><Link href="/terms">Terms of Service</Link></li>
-            <li><Link href="/privacy">Privacy Policy</Link></li>
-            <li><Link href="/refund-policy">Refund Policy</Link></li>
+            <li><Link href="/quote">Request a Quote</Link></li>
+            <li><Link href="/register">Create Account</Link></li>
+            <li><Link href="/login">Sign In</Link></li>
           </ul>
         </div>
       </div>
       <div className="border-t border-charcoal/10 py-6 text-center text-xs text-muted">
-        © {new Date().getFullYear()} CaterHub BD. All rights reserved.
+        Â© {new Date().getFullYear()} CaterHub BD. All rights reserved.
       </div>
     </footer>
   );

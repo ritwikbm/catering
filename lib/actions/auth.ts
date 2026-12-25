@@ -13,7 +13,8 @@ export async function registerAction(
   _prev: ActionResult,
   formData: FormData
 ): Promise<ActionResult> {
-  const parsed = registerSchema.safeParse(Object.fromEntries(formData));
+  const raw = Object.fromEntries(formData);
+  const parsed = registerSchema.safeParse(raw);
   if (!parsed.success) return { error: parsed.error.flatten().fieldErrors };
 
   const { accountType, fullName, email, phone, password, companyName, businessName } = parsed.data;
@@ -36,17 +37,18 @@ export async function registerAction(
 
   if (accountType === "vendor") {
     const { error: rpcErr } = await supabase.rpc("register_vendor", {
-      p_business_name: businessName!,
+      p_business_name: businessName || `${fullName}'s Catering`,
       p_city: process.env.NEXT_PUBLIC_DEFAULT_CITY ?? "Dhaka",
       p_district: process.env.NEXT_PUBLIC_DEFAULT_DISTRICT ?? "Dhaka",
+      p_business_type: "catering_company",
     });
     if (rpcErr) return { error: { _form: [rpcErr.message] } };
-    redirect("/vendor/dashboard");
+    redirect("/vendor/onboarding");
   }
 
   if (accountType === "corporate") {
     const { error: rpcErr } = await supabase.rpc("register_corporate_account", {
-      p_company_name: companyName!,
+      p_company_name: companyName || fullName,
     });
     if (rpcErr) return { error: { _form: [rpcErr.message] } };
     redirect("/corporate/dashboard");
