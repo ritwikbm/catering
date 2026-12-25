@@ -9,11 +9,12 @@ export const dynamic = "force-dynamic";
 export default async function PackagesPage({
   searchParams,
 }: {
-  searchParams?: { q?: string; max_price?: string };
+  searchParams?: Promise<{ q?: string; max_price?: string }>;
 }) {
   const supabase = createClient();
-  const q = (searchParams?.q ?? "").trim();
-  const maxPrice = Number(searchParams?.max_price ?? "");
+  const resolvedSearchParams = searchParams ? await searchParams : {};
+  const q = (resolvedSearchParams?.q ?? "").trim();
+  const maxPrice = Number(resolvedSearchParams?.max_price ?? "");
 
   let query = supabase
     .from("catering_packages")
@@ -54,7 +55,7 @@ export default async function PackagesPage({
         <input
           name="max_price"
           type="number"
-          defaultValue={searchParams?.max_price ?? ""}
+          defaultValue={resolvedSearchParams?.max_price ?? ""}
           placeholder="Max price per person/pack"
           className="h-10 rounded-xl border border-charcoal/15 px-3 text-sm md:w-56"
         />
@@ -86,11 +87,7 @@ export default async function PackagesPage({
               : [];
 
             const vendorParam =
-              (p as any).vendor_id ??
-              (p as any).vendorId ??
-              vendor?.id ??
-              vendor?.slug ??
-              "";
+              vendor?.id ?? (p as any).vendor_id ?? (p as any).vendorId ?? "";
 
             return (
               <div
@@ -137,26 +134,14 @@ export default async function PackagesPage({
                       </Button>
                     </Link>
                   )}
-<<<<<<< HEAD
 
                   <Link
                     href={`/quote?vendor=${vendorParam}`}
                     className="flex-1"
                   >
-=======
-                  <Link href={`/quote?vendor=${p.vendor_id}`} className="flex-1">
->>>>>>> parent of 8484c7e (hui)
                     <Button className="w-full">Get Quote</Button>
                   </Link>
                 </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-}
               </div>
             );
           })}
