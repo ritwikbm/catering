@@ -96,7 +96,7 @@ export default async function PackagesPage({
                       <Button variant="secondary" className="w-full">View Caterer</Button>
                     </Link>
                   )}
-                  <Link href={`/quote?vendor=${p.vendor_id}`} className="flex-1">
+                 <Link href={`/quote?vendor=${(p as any).vendor_id ?? (p as any).vendorId ?? ''}`} className="flex-1">
                     <Button className="w-full">Get Quote</Button>
                   </Link>
                 </div>
