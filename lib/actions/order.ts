@@ -42,7 +42,6 @@ export async function createMenuOrderAction(
 
   const d = parsed.data;
 
-  // ভেন্ডরের মেনু আইটেমগুলো ফেচ করা (দাম সার্ভার থেকেই নেওয়া হবে)
   const { data: menuItems, error: menuErr } = await supabase
     .from("menu_items")
     .select("id, vendor_id, name, price, serving_size, min_quantity, is_available")
@@ -71,9 +70,7 @@ export async function createMenuOrderAction(
     if (!Number.isFinite(qty) || qty < minQty) {
       return {
         error: {
-          _form: [
-            `Quantity for "${item.name}" must be at least ${minQty}`,
-          ],
+          _form: [`Quantity for "${item.name}" must be at least ${minQty}`],
         },
       };
     }
@@ -161,43 +158,8 @@ export async function createMenuOrderAction(
   revalidatePath("/dashboard");
   redirect(`/orders/${order.id}?created=1`);
 }
-// ... existing code ...
 
-// Admin action to manually confirm a payment for an order
-export async function confirmManualPaymentAction(
-  prevState: any,
-  formData: FormData
-): Promise<{ error?: string; success?: boolean }> {
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
-    return { error: "Unauthorized" };
-  }
-
-  const orderId = String(formData.get("order_id") || "");
-  if (!orderId) {
-    return { error: "Missing order ID" };
-  }
-
-  const { error } = await supabase
-    .from("orders")
-    .update({
-      payment_status: "paid",
-    })
-    .eq("id", orderId);
-
-  if (error) {
-    return { error: error.message };
-  }
-
-  revalidatePath("/admin");
-  revalidatePath(`/orders/${orderId}`);
-
-  return { success: true };
-}
+// অ্যাডমিন প্যানেল থেকে ম্যানুয়াল পেমেন্ট কনফার্ম করার অ্যাকশন
 export async function confirmManualPaymentAction(formData: FormData) {
   const supabase = createClient();
   const {
