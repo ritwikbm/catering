@@ -5,10 +5,12 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 
-export type OrderActionResult =
+export type ActionResult =
   | { error: Record<string, string[] | undefined> }
   | { success: true }
   | null;
+
+export type OrderActionResult = ActionResult;
 
 const orderSchema = z.object({
   vendor_id: z.string().uuid("Invalid vendor"),
@@ -21,6 +23,12 @@ const orderSchema = z.object({
   guest_count: z.coerce.number().int().min(1, "Guest count must be at least 1"),
   delivery_address: z.string().trim().min(5, "Enter delivery address"),
   special_instructions: z.string().trim().optional(),
+});
+
+const paymentProofSchema = z.object({
+  order_id: z.string().uuid("Invalid order"),
+  method: z.string().trim().min(1, "Select payment method"),
+  provider_ref: z.string().trim().min(3, "Enter a valid transaction reference"),
 });
 
 export async function createMenuOrderAction(
@@ -159,6 +167,64 @@ export async function createMenuOrderAction(
   redirect(`/orders/${order.id}?created=1`);
 }
 
+// কাস্টমার ম্যানুয়াল পেমেন্ট প্রুফ জমা দেওয়ার অ্যাকশন
+export async function submitPaymentProofAction(
+  _prev: ActionResult,
+  formData: FormData
+): Promise<ActionResult> {
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { error: { _form: ["Please login to submit payment proof"] } };
+  }
+
+  const parsed = paymentProofSchema.safeParse({
+    order_id: formData.get("order_id"),
+    method: formData.get("method"),
+    provider_ref: formData.get("provider_ref"),
+  });
+
+  if (!parsed.success) {
+    return { error: parsed.error.flatten().fieldErrors };
+  }
+
+  const { order_id, method, provider_ref } = parsed.data;
+
+  const { data: order } = await supabase
+    .from("orders")
+    .select("id, customer_id, grand_total, payment_status")
+    .eq("id", order_id)
+    .maybeSingle();
+
+  if (!order || order.customer_id !== user.id) {
+    return { error: { _form: ["Order not found or unauthorized"] } };
+  }
+
+  const { error: payErr } = await supabase.from("payments").insert({
+    order_id: order.id,
+    amount: Number(order.grand_total),
+    method,
+    status: "initiated",
+    provider_ref,
+  });
+
+  if (payErr) {
+    return { error: { _form: [payErr.message] } };
+  }
+
+  await supabase
+    .from("orders")
+    .update({ payment_status: "pending" })
+    .eq("id", order.id);
+
+  revalidatePath(`/orders/${order.id}`);
+  revalidatePath("/dashboard");
+  return { success: true };
+}
+
 // অর্ডারের স্ট্যাটাস আপডেট (ভেন্ডর/কাস্টমার/অ্যাডমিন)
 export async function updateOrderStatusAction(formData: FormData) {
   const supabase = createClient();
@@ -174,6 +240,24 @@ export async function updateOrderStatusAction(formData: FormData) {
   const status = String(formData.get("status") || "").trim();
 
   if (!orderId || !status) return;
+
+  const { data: order } = await supabase
+    .from("orders")
+    .select("id, customer_id, vendor_id")
+    .eq("id", orderId)
+    .maybeSingle();
+
+  if (!order) return;
+
+  const { data: isAdmin } = await supabase.rpc("is_admin");
+  const { data: isVendor } = await supabase.rpc("is_vendor_member", {
+    p_vendor: order.vendor_id,
+  });
+
+  const allowed =
+    order.customer_id === user.id || Boolean(isAdmin) || Boolean(isVendor);
+
+  if (!allowed) return;
 
   await supabase
     .from("orders")
@@ -195,14 +279,33 @@ export async function confirmManualPaymentAction(formData: FormData) {
 
   if (!user) return;
 
+  const { data: isAdmin } = await supabase.rpc("is_admin");
+  if (!isAdmin) return;
+
   const paymentId = String(formData.get("payment_id") || "").trim();
   if (!paymentId) return;
 
+  const { data: payment } = await supabase
+    .from("payments")
+    .select("id, order_id")
+    .eq("id", paymentId)
+    .maybeSingle();
+
+  if (!payment) return;
+
   await supabase
-    .from("orders")
-    .update({ payment_status: "paid" })
+    .from("payments")
+    .update({ status: "confirmed" })
     .eq("id", paymentId);
 
+  if (payment.order_id) {
+    await supabase
+      .from("orders")
+      .update({ payment_status: "paid" })
+      .eq("id", payment.order_id);
+
+    revalidatePath(`/orders/${payment.order_id}`);
+  }
+
   revalidatePath("/admin");
-  revalidatePath(`/orders/${paymentId}`);
 }
