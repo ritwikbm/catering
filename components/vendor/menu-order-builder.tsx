@@ -12,10 +12,10 @@ import { formatBDT } from "@/lib/utils";
 type MenuItem = {
   id: string;
   name: string;
-  description?: string | null;
-  price: number | string;
-  serving_size?: string | null;
-  min_quantity?: number | null;
+  description: string | null;
+  price: number;
+  serving_size: string | null;
+  min_quantity: number | null;
   categories?: { name?: string } | null;
 };
 
@@ -82,11 +82,9 @@ export function MenuOrderBuilder({
                     <span className="font-medium text-forest-deep">
                       {item.name}
                     </span>
-                    {item.description && (
-                      <span className="block text-xs text-muted">
-                        {item.description}
-                      </span>
-                    )}
+                    <span className="block text-xs text-muted">
+                      {item.description}
+                    </span>
                     {item.serving_size && (
                       <span className="block text-[11px] text-muted">
                         Serving: {item.serving_size}
