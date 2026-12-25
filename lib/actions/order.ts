@@ -159,7 +159,34 @@ export async function createMenuOrderAction(
   redirect(`/orders/${order.id}?created=1`);
 }
 
-// অ্যাডমিন প্যানেল থেকে ম্যানুয়াল পেমেন্ট কনফার্ম করার অ্যাকশন
+// অর্ডারের স্ট্যাটাস আপডেট (ভেন্ডর/কাস্টমার/অ্যাডমিন)
+export async function updateOrderStatusAction(formData: FormData) {
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return;
+
+  const orderId = String(
+    formData.get("order_id") || formData.get("id") || ""
+  ).trim();
+  const status = String(formData.get("status") || "").trim();
+
+  if (!orderId || !status) return;
+
+  await supabase
+    .from("orders")
+    .update({ status, updated_at: new Date().toISOString() })
+    .eq("id", orderId);
+
+  revalidatePath("/orders");
+  revalidatePath(`/orders/${orderId}`);
+  revalidatePath("/vendor/dashboard");
+  revalidatePath("/admin");
+}
+
+// অ্যাডমিন প্যানেল থেকে ম্যানুয়াল পেমেন্ট কনফার্ম
 export async function confirmManualPaymentAction(formData: FormData) {
   const supabase = createClient();
   const {
@@ -168,7 +195,7 @@ export async function confirmManualPaymentAction(formData: FormData) {
 
   if (!user) return;
 
-  const paymentId = String(formData.get("payment_id") || "");
+  const paymentId = String(formData.get("payment_id") || "").trim();
   if (!paymentId) return;
 
   await supabase
