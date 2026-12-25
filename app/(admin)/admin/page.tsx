@@ -1,108 +1,198 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { setVendorStatusAction } from "@/lib/actions/admin";
-import { confirmManualPaymentAction } from "@/lib/actions/order";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { getBusinessTypeLabel } from "@/lib/vendor-categories";
-import { formatBDT } from "@/lib/utils";
+import {
+  Users,
+  Store,
+  ShieldCheck,
+  FileText,
+  CalendarDays,
+  AlertTriangle,
+  Activity,
+  ClipboardList,
+  CheckCircle2,
+} from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminPage() {
+export default async function AdminOverviewPage() {
   const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   if (!user) redirect("/login");
+
   const { data: isAdmin } = await supabase.rpc("is_admin");
   if (!isAdmin) redirect("/dashboard");
 
-  const [{ data: vendors }, { data: pendingPayments }] = await Promise.all([
-    supabase.from("vendors").select("*").order("created_at", { ascending: false }),
+  const [
+    { count: customersCount },
+    { count: vendorsCount },
+    { count: pendingVendors },
+    { count: ordersCount },
+    { count: pendingOrders },
+    { count: completedOrders },
+    { count: requestsCount },
+    { count: eventsCount },
+    { count: disputesCount },
+    { data: recentOrders },
+    { data: recentVendors },
+    { data: recentActivity },
+  ] = await Promise.all([
+    supabase.from("profiles").select("id", { count: "exact", head: true }),
+    supabase.from("vendors").select("id", { count: "exact", head: true }),
     supabase
-      .from("payments")
-      .select("id, method, amount, provider_ref, initiated_at, orders(order_number)")
-      .eq("status", "initiated")
-      .order("initiated_at", { ascending: false }),
+      .from("vendors")
+      .select("id", { count: "exact", head: true })
+      .in("status", ["submitted", "pending", "under_review"]),
+    supabase.from("orders").select("id", { count: "exact", head: true }),
+    supabase
+      .from("orders")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "awaiting_confirmation"),
+    supabase
+      .from("orders")
+      .select("id", { count: "exact", head: true })
+      .in("status", ["completed", "delivered"]),
+    supabase.from("quotation_requests").select("id", { count: "exact", head: true }),
+    supabase.from("events").select("id", { count: "exact", head: true }),
+    supabase
+      .from("disputes")
+      .select("id", { count: "exact", head: true })
+      .neq("status", "closed"),
+    supabase
+      .from("orders")
+      .select("id, order_number, status, grand_total, created_at, vendors(business_name)")
+      .order("created_at", { ascending: false })
+      .limit(6),
+    supabase
+      .from("vendors")
+      .select("id, business_name, city, status, created_at")
+      .order("created_at", { ascending: false })
+      .limit(6),
+    supabase
+      .from("audit_logs")
+      .select("id, activity_type, description, created_at")
+      .order("created_at", { ascending: false })
+      .limit(8),
   ]);
 
+  const stats = [
+    { label: "Users", value: customersCount ?? 0, href: "/admin/users", icon: Users },
+    { label: "Vendors", value: vendorsCount ?? 0, href: "/admin/vendors", icon: Store },
+    { label: "Pending Vendors", value: pendingVendors ?? 0, href: "/admin/verifications", icon: ShieldCheck },
+    { label: "Orders", value: ordersCount ?? 0, href: "/admin/orders", icon: FileText },
+    { label: "Awaiting Confirm", value: pendingOrders ?? 0, href: "/admin/confirmations", icon: ClipboardList },
+    { label: "Completed Orders", value: completedOrders ?? 0, href: "/admin/orders", icon: CheckCircle2 },
+    { label: "Requests", value: requestsCount ?? 0, href: "/admin/quotations", icon: Activity },
+    { label: "Events", value: eventsCount ?? 0, href: "/admin/events", icon: CalendarDays },
+    { label: "Open Disputes", value: disputesCount ?? 0, href: "/admin/disputes", icon: AlertTriangle },
+  ];
+
   return (
-    <div className="mx-auto max-w-6xl px-4 py-12">
-      <h1 className="text-2xl font-semibold text-forest-deep">Admin Dashboard</h1>
-      <p className="mt-1 text-muted">Review vendor applications, verification states, and manual payments.</p>
+    <div className="mx-auto max-w-6xl px-4 py-8">
+      <h1 className="text-3xl font-semibold text-forest-deep">Admin Control Center</h1>
+      <p className="mt-1 text-sm text-muted">
+        Complete operational visibility over CaterHub BD — all numbers come from live database records.
+      </p>
 
-      {pendingPayments && pendingPayments.length > 0 && (
-        <section className="mt-8">
-          <h2 className="text-lg font-semibold text-forest-deep">Pending Manual Payments</h2>
-          <div className="mt-3 space-y-3">
-            {pendingPayments.map((p) => {
-              const order = p.orders as { order_number?: string } | null;
-              return (
-                <div key={p.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card">
-                  <div>
-                    <p className="font-medium">{order?.order_number ?? "Order"} â€” {String(p.method).toUpperCase()} ({p.provider_ref ?? "No ref"})</p>
-                    <p className="text-xs text-muted">Amount: {formatBDT(Number(p.amount))}</p>
-                  </div>
-                  <form action={confirmManualPaymentAction}>
-                    <input type="hidden" name="payment_id" value={p.id} />
-                    <Button size="sm" type="submit">Confirm Payment</Button>
-                  </form>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      <section className="mt-10">
-        <h2 className="text-lg font-semibold text-forest-deep">Vendor Verification Queue</h2>
-        <div className="mt-4 space-y-4">
-          {(vendors ?? []).map((v) => {
-            const details = (v.category_details as Record<string, string>) ?? {};
-            return (
-              <div key={v.id} className="rounded-2xl border border-charcoal/10 bg-white p-5 shadow-card">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-semibold text-forest-deep">{v.business_name}</p>
-                      <Badge variant={v.status === "verified" ? "success" : v.status === "action_required" ? "warning" : "outline"}>
-                        {String(v.status).replace(/_/g, " ")}
-                      </Badge>
-                      <Badge variant="outline">{getBusinessTypeLabel(v.business_type)}</Badge>
-                    </div>
-                    <p className="mt-1 text-sm text-muted">{v.city}, {v.district} â€¢ {v.tagline ?? "No tagline"}</p>
-                    <p className="mt-1 text-xs text-muted">
-                      Services: {(v.service_categories ?? []).join(", ") || "Not specified"}
-                    </p>
-                    {Object.keys(details).length > 0 && (
-                      <div className="mt-2 flex flex-wrap gap-2 text-xs text-muted">
-                        {Object.entries(details).slice(0, 4).map(([k, val]) => (
-                          <span key={k} className="rounded-lg bg-cream px-2 py-1">{k.replace(/_/g, " ")}: {val}</span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <form action={setVendorStatusAction} className="mt-4 flex flex-col gap-2 border-t border-charcoal/10 pt-3 md:flex-row md:items-center">
-                  <input type="hidden" name="vendor_id" value={v.id} />
-                  <input
-                    name="approval_notes"
-                    defaultValue={v.approval_notes ?? ""}
-                    placeholder="Admin note (shown when requesting info or rejecting)"
-                    className="h-10 flex-1 rounded-xl border border-charcoal/15 px-3 text-sm"
-                  />
-                  <div className="flex flex-wrap gap-2">
-                    <Button size="sm" type="submit" name="status" value="verified">Approve</Button>
-                    <Button size="sm" variant="secondary" type="submit" name="status" value="action_required">Request Info</Button>
-                    <Button size="sm" variant="secondary" type="submit" name="status" value="rejected">Reject</Button>
-                    <Button size="sm" variant="ghost" type="submit" name="status" value="suspended">Suspend</Button>
-                  </div>
-                </form>
+      <div className="mt-6 grid grid-cols-2 gap-4 md:grid-cols-3">
+        {stats.map((s) => {
+          const Icon = s.icon;
+          return (
+            <Link
+              key={s.label}
+              href={s.href}
+              className="rounded-2xl border border-charcoal/10 bg-white p-5 shadow-card hover:border-forest/40 transition"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-muted">{s.label}</span>
+                <Icon className="h-4 w-4 text-forest" />
               </div>
-            );
-          })}
+              <p className="mt-2 text-2xl font-bold text-forest-deep">{s.value}</p>
+            </Link>
+          );
+        })}
+      </div>
+
+      <div className="mt-8 grid gap-6 md:grid-cols-2">
+        <div className="rounded-2xl border border-charcoal/10 bg-white p-5 shadow-card">
+          <div className="flex items-center justify-between">
+            <h2 className="font-semibold text-forest-deep">Recent Orders</h2>
+            <Link href="/admin/orders" className="text-xs text-emerald-700 underline">
+              View all
+            </Link>
+          </div>
+          <ul className="mt-3 divide-y divide-charcoal/10 text-sm">
+            {(recentOrders ?? []).length === 0 && (
+              <li className="py-3 text-xs text-muted">No orders yet.</li>
+            )}
+            {(recentOrders ?? []).map((o: any) => (
+              <li key={o.id} className="flex items-center justify-between py-2.5">
+                <div>
+                  <p className="font-medium">#{o.order_number}</p>
+                  <p className="text-xs text-muted">
+                    {o.vendors?.business_name ?? "Vendor"} •{" "}
+                    {String(o.status).replace(/_/g, " ")}
+                  </p>
+                </div>
+                <Link href={`/orders/${o.id}`} className="text-xs text-emerald-700 underline">
+                  Open
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
-      </section>
+
+        <div className="rounded-2xl border border-charcoal/10 bg-white p-5 shadow-card">
+          <div className="flex items-center justify-between">
+            <h2 className="font-semibold text-forest-deep">Recent Vendor Registrations</h2>
+            <Link href="/admin/vendors" className="text-xs text-emerald-700 underline">
+              View all
+            </Link>
+          </div>
+          <ul className="mt-3 divide-y divide-charcoal/10 text-sm">
+            {(recentVendors ?? []).length === 0 && (
+              <li className="py-3 text-xs text-muted">No vendors yet.</li>
+            )}
+            {(recentVendors ?? []).map((v: any) => (
+              <li key={v.id} className="flex items-center justify-between py-2.5">
+                <div>
+                  <p className="font-medium">{v.business_name}</p>
+                  <p className="text-xs text-muted">
+                    {v.city ?? "—"} • {String(v.status).replace(/_/g, " ")}
+                  </p>
+                </div>
+                <Link href="/admin/verifications" className="text-xs text-emerald-700 underline">
+                  Review
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+
+      <div className="mt-8 rounded-2xl border border-charcoal/10 bg-white p-5 shadow-card">
+        <div className="flex items-center justify-between">
+          <h2 className="font-semibold text-forest-deep">Recent Admin Activity</h2>
+          <Link href="/admin/activity" className="text-xs text-emerald-700 underline">
+            Full log
+          </Link>
+        </div>
+        <ul className="mt-3 divide-y divide-charcoal/10 text-xs">
+          {(recentActivity ?? []).length === 0 && (
+            <li className="py-3 text-muted">No admin activity recorded yet.</li>
+          )}
+          {(recentActivity ?? []).map((a: any) => (
+            <li key={a.id} className="py-2.5">
+              <span className="font-medium">{a.activity_type}</span> — {a.description}
+              <span className="ml-2 text-muted">
+                {new Date(a.created_at).toLocaleString("en-BD")}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }

@@ -17,6 +17,7 @@ import {
   ShieldCheck,
   Menu,
   X,
+  Users,
 } from "lucide-react";
 
 type NavItem = {
@@ -46,13 +47,17 @@ const VENDOR_NAV: NavItem[] = [
 ];
 
 const ADMIN_NAV: NavItem[] = [
-  { href: "/admin", label: "Admin Overview", icon: ShieldCheck },
-  { href: "/admin/verifications", label: "Vendor Verification", icon: ShieldCheck },
-  { href: "/caterers", label: "Vendor Directory", icon: Search },
-  { href: "/packages", label: "Packages", icon: Package },
-  { href: "/dashboard/events", label: "Events", icon: CalendarDays },
-  { href: "/messages", label: "Messages", icon: MessageSquare },
-  { href: "/notifications", label: "Notifications", icon: Bell },
+  { href: "/admin", label: "Overview", icon: ShieldCheck },
+  { href: "/admin/registrations", label: "Registrations", icon: Users },
+  { href: "/admin/users", label: "Users", icon: Users },
+  { href: "/admin/vendors", label: "Vendors", icon: Store },
+  { href: "/admin/verifications", label: "Verifications", icon: ShieldCheck },
+  { href: "/admin/orders", label: "All Orders", icon: Package },
+  { href: "/admin/confirmations", label: "Confirmations", icon: FileText },
+  { href: "/admin/events", label: "Events", icon: CalendarDays },
+  { href: "/admin/quotations", label: "Quotations", icon: FileText },
+  { href: "/admin/disputes", label: "Disputes", icon: ShieldCheck },
+  { href: "/admin/activity", label: "Activity Log", icon: FileText },
 ];
 
 export function SidebarNav({
@@ -105,7 +110,6 @@ export function SidebarNav({
 
   return (
     <>
-      {/* Mobile top bar */}
       <div className="flex items-center justify-between border-b border-charcoal/10 bg-white px-4 py-3 md:hidden">
         <Link
           href={
@@ -154,7 +158,6 @@ export function SidebarNav({
         </div>
       )}
 
-      {/* Desktop sidebar */}
       <aside className="hidden w-64 shrink-0 flex-col border-r border-charcoal/10 bg-white md:flex">
         <div className="flex h-16 items-center gap-2 border-b border-charcoal/10 px-5 font-semibold text-forest">
           <span className="grid h-8 w-8 place-items-center rounded-lg bg-forest text-white">
