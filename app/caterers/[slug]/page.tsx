@@ -13,9 +13,8 @@ export const dynamic = "force-dynamic";
 export default async function VendorProfilePage({
   params,
 }: {
-  params: Promise<{ slug: string }>;
+  params: { slug: string };
 }) {
-  const { slug } = await params;
   const supabase = createClient();
 
   const { data: vendor } = await supabase
@@ -23,7 +22,7 @@ export default async function VendorProfilePage({
     .select(
       "id, business_name, slug, tagline, description, city, district, business_type, service_categories, portfolio_urls, min_order_quantity, lead_time_hours, status, phone, email, years_experience"
     )
-    .eq("slug", slug)
+    .eq("slug", params.slug)
     .maybeSingle();
 
   if (!vendor) notFound();
@@ -160,7 +159,7 @@ export default async function VendorProfilePage({
                   <p className="mt-1 text-xs text-muted">
                     Guests: {p.min_guests}
                     {p.max_guests ? `–${p.max_guests}` : "+"} • Delivery:{" "}
-                    {formatBDT(Number(p.delivery_charge))}
+                    {formatBDT(Number(p.delivery_charge || 0))}
                   </p>
                   {Array.isArray(p.includes) && p.includes.length > 0 && (
                     <ul className="mt-4 space-y-1 text-sm text-muted">
@@ -174,9 +173,7 @@ export default async function VendorProfilePage({
                   )}
                 </div>
                 <div className="mt-6">
-                  <Link
-                    href={`/quote?vendor=${vendor.id}&package=${p.id}`}
-                  >
+                  <Link href={`/quote?vendor=${vendor.id}&package=${p.id}`}>
                     <Button className="w-full">
                       Request Quote for this Package
                     </Button>
@@ -225,10 +222,7 @@ export default async function VendorProfilePage({
               ))}
             </div>
 
-            <MenuOrderBuilder
-              vendorId={vendor.id}
-              menuItems={menuItems as any}
-            />
+            <MenuOrderBuilder vendorId={vendor.id} menuItems={menuItems} />
           </>
         )}
       </section>
