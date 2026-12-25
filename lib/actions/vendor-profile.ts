@@ -28,6 +28,8 @@ export async function updateVendorProfileAction(formData: FormData) {
 
   if (!currentVendor) return;
 
+  const cv = currentVendor as any;
+
   const business_name = String(formData.get("business_name") || "").trim();
   const tagline = String(formData.get("tagline") || "").trim();
   const description = String(formData.get("description") || "").trim();
@@ -37,16 +39,26 @@ export async function updateVendorProfileAction(formData: FormData) {
   const yearsRaw = String(formData.get("years_experience") || "").trim();
   const years_experience = yearsRaw ? Number(yearsRaw) : null;
 
-  let logo_url = (currentVendor as any).logo_url || null;
-  let cover_url = (currentVendor as any).cover_url || null;
-  let gallery_urls: string[] = Array.isArray((currentVendor as any).gallery_urls)
-    ? (currentVendor as any).gallery_urls
+  // Specialties / service categories (comma separated)
+  const categoriesRaw = String(formData.get("service_categories") || "").trim();
+  const service_categories = categoriesRaw
+    ? categoriesRaw
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
     : [];
 
-  // File uploads -> Supabase Storage bucket "vendor-public"
+  let logo_url: string | null = cv.logo_url || null;
+  let cover_url: string | null = cv.cover_url || null;
+  let gallery_urls: string[] = Array.isArray(cv.gallery_urls)
+    ? [...cv.gallery_urls]
+    : [];
+
   const uploadFile = async (file: File, prefix: string) => {
     const ext = file.name.split(".").pop() || "jpg";
-    const path = `${vendorId}/${prefix}-${Date.now()}.${ext}`;
+    const path = `${vendorId}/${prefix}-${Date.now()}-${Math.random()
+      .toString(36)
+      .slice(2, 6)}.${ext}`;
     const { error } = await supabase.storage
       .from("vendor-public")
       .upload(path, file, { upsert: true });
@@ -60,25 +72,26 @@ export async function updateVendorProfileAction(formData: FormData) {
     return pub.publicUrl;
   };
 
-  const logoFile = formData.get("logo") as File | null;
-  if (logoFile && logoFile.size > 0) {
+  const logoFile = formData.get("logo");
+  if (logoFile instanceof File && logoFile.size > 0) {
     const url = await uploadFile(logoFile, "logo");
     if (url) logo_url = url;
   }
 
-  const coverFile = formData.get("cover") as File | null;
-  if (coverFile && coverFile.size > 0) {
+  const coverFile = formData.get("cover");
+  if (coverFile instanceof File && coverFile.size > 0) {
     const url = await uploadFile(coverFile, "cover");
     if (url) cover_url = url;
   }
 
-  const galleryFiles = formData.getAll("gallery") as File[];
+  const galleryFiles = formData
+    .getAll("gallery")
+    .filter((f): f is File => f instanceof File && f.size > 0);
+
   const uploadedGallery: string[] = [];
   for (const gf of galleryFiles) {
-    if (gf && gf.size > 0) {
-      const url = await uploadFile(gf, "gallery");
-      if (url) uploadedGallery.push(url);
-    }
+    const url = await uploadFile(gf, "gallery");
+    if (url) uploadedGallery.push(url);
   }
   if (uploadedGallery.length > 0) {
     gallery_urls = [...gallery_urls, ...uploadedGallery];
@@ -87,15 +100,17 @@ export async function updateVendorProfileAction(formData: FormData) {
   const { error } = await supabase
     .from("vendors")
     .update({
-      business_name: business_name || currentVendor.business_name,
+      business_name: business_name || cv.business_name,
       tagline: tagline || null,
       description: description || null,
-      city: city || currentVendor.city,
-      district: district || currentVendor.district,
-      phone: phone || currentVendor.phone,
-      years_experience: Number.isFinite(years_experience as number)
-        ? years_experience
-        : (currentVendor as any).years_experience ?? null,
+      city: city || cv.city,
+      district: district || cv.district,
+      phone: phone || cv.phone,
+      years_experience:
+        years_experience !== null && Number.isFinite(years_experience)
+          ? years_experience
+          : cv.years_experience ?? null,
+      service_categories,
       logo_url,
       cover_url,
       gallery_urls,
@@ -108,8 +123,8 @@ export async function updateVendorProfileAction(formData: FormData) {
   }
 
   revalidatePath("/vendor/profile-builder");
-  if (currentVendor.slug) {
-    revalidatePath(`/caterers/${currentVendor.slug}`);
-  }
   revalidatePath("/caterers");
+  if (cv.slug) {
+    revalidatePath(`/caterers/${cv.slug}`);
+  }
 }

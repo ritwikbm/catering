@@ -28,7 +28,8 @@ export default async function VendorProfileBuilderPage() {
           Business Profile Builder
         </h1>
         <p className="mt-2 text-sm text-muted">
-          You do not have an active vendor business profile yet. Complete onboarding first.
+          You do not have an active vendor business profile yet. Complete
+          onboarding first.
         </p>
         <Link
           href="/vendor/onboarding"
@@ -46,15 +47,31 @@ export default async function VendorProfileBuilderPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-forest-deep">
             Business Profile Builder
           </h1>
           <p className="mt-1 text-sm text-muted">
-            Customize your public business identity, logo, cover and food gallery.
+            Customize your public business identity, logo, cover and food
+            gallery.
           </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Link
+              href="/vendor/menu"
+              className="rounded-xl border border-charcoal/15 bg-white px-3 py-1.5 text-xs font-medium hover:bg-gray-50"
+            >
+              Manage Food Menu & Packages
+            </Link>
+            <Link
+              href="/vendor/onboarding"
+              className="rounded-xl border border-charcoal/15 bg-white px-3 py-1.5 text-xs font-medium hover:bg-gray-50"
+            >
+              Verification & Business Details
+            </Link>
+          </div>
         </div>
+
         {vendor.slug && (
           <Link
             href={`/caterers/${vendor.slug}`}
@@ -103,6 +120,22 @@ export default async function VendorProfileBuilderPage() {
           />
         </div>
 
+        <div>
+          <label className="text-sm font-medium">
+            Specialties / Service Categories (comma separated)
+          </label>
+          <input
+            name="service_categories"
+            defaultValue={
+              Array.isArray(vendor.service_categories)
+                ? vendor.service_categories.join(", ")
+                : ""
+            }
+            placeholder="e.g. Wedding Catering, Corporate Lunch, Kacchi Biryani"
+            className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 px-3 text-sm"
+          />
+        </div>
+
         <div className="grid gap-4 md:grid-cols-3">
           <div>
             <label className="text-sm font-medium">City</label>
@@ -142,15 +175,17 @@ export default async function VendorProfileBuilderPage() {
         </div>
 
         {/* Logo & Cover */}
-        <div className="grid gap-4 md:grid-cols-2 border-t border-charcoal/10 pt-4">
+        <div className="grid gap-4 border-t border-charcoal/10 pt-4 md:grid-cols-2">
           <div>
-            <label className="text-sm font-medium">Business Logo (image)</label>
+            <label className="text-sm font-medium">
+              Business Logo (image)
+            </label>
             {vendor.logo_url && (
               <div className="mt-2">
                 <img
                   src={vendor.logo_url}
                   alt="Logo"
-                  className="h-16 w-16 rounded-xl object-cover border border-charcoal/10"
+                  className="h-16 w-16 rounded-xl border border-charcoal/10 object-cover"
                 />
               </div>
             )}
@@ -162,13 +197,15 @@ export default async function VendorProfileBuilderPage() {
             />
           </div>
           <div>
-            <label className="text-sm font-medium">Cover / Banner Image</label>
+            <label className="text-sm font-medium">
+              Cover / Banner Image
+            </label>
             {vendor.cover_url && (
               <div className="mt-2">
                 <img
                   src={vendor.cover_url}
                   alt="Cover"
-                  className="h-20 w-full max-w-xs rounded-xl object-cover border border-charcoal/10"
+                  className="h-20 w-full max-w-xs rounded-xl border border-charcoal/10 object-cover"
                 />
               </div>
             )}
@@ -193,7 +230,7 @@ export default async function VendorProfileBuilderPage() {
                   key={i}
                   src={url}
                   alt={`Gallery ${i + 1}`}
-                  className="h-24 w-full rounded-xl object-cover border border-charcoal/10"
+                  className="h-24 w-full rounded-xl border border-charcoal/10 object-cover"
                 />
               ))}
             </div>
