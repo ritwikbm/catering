@@ -17,7 +17,9 @@ export default async function PackagesPage({
 
   let query = supabase
     .from("catering_packages")
-    .select("id, name, description, price, pricing_model, min_guests, max_guests, service_type, delivery_charge, includes, vendors(business_name, slug, status, city, district, business_type)")
+    .select(
+      "id, vendor_id, name, description, price, pricing_model, min_guests, max_guests, service_type, delivery_charge, includes, vendors(id, business_name, slug, status, city, district, business_type)"
+    )
     .eq("is_available", true)
     .order("price", { ascending: true });
 
@@ -35,8 +37,12 @@ export default async function PackagesPage({
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
-      <h1 className="text-3xl font-semibold text-forest-deep">Catering Packages</h1>
-      <p className="mt-1 text-sm text-muted">Fixed menus and per-person packages from verified caterers.</p>
+      <h1 className="text-3xl font-semibold text-forest-deep">
+        Catering Packages
+      </h1>
+      <p className="mt-1 text-sm text-muted">
+        Fixed menus and per-person packages from verified caterers.
+      </p>
 
       <form className="mt-6 flex flex-col gap-2 rounded-2xl border border-charcoal/10 bg-white p-3 shadow-card md:flex-row">
         <input
@@ -67,39 +73,86 @@ export default async function PackagesPage({
       ) : (
         <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {packages.map((p) => {
-            const vendor = p.vendors as { business_name?: string; slug?: string; city?: string; district?: string } | null;
-            const includes = Array.isArray(p.includes) ? (p.includes as string[]) : [];
+            const vendor = p.vendors as {
+              id?: string | number;
+              business_name?: string;
+              slug?: string;
+              city?: string;
+              district?: string;
+            } | null;
+
+            const includes = Array.isArray(p.includes)
+              ? (p.includes as string[])
+              : [];
+
+            const vendorParam =
+              (p as any).vendor_id ??
+              (p as any).vendorId ??
+              vendor?.id ??
+              vendor?.slug ??
+              "";
+
             return (
-              <div key={p.id} className="flex flex-col justify-between rounded-2xl border border-charcoal/10 bg-white p-6 shadow-card">
+              <div
+                key={p.id}
+                className="flex flex-col justify-between rounded-2xl border border-charcoal/10 bg-white p-6 shadow-card"
+              >
                 <div>
-                  <p className="text-xs text-muted">{vendor?.business_name} â€¢ {vendor?.city}</p>
-                  <h2 className="mt-1 text-lg font-semibold text-forest-deep">{p.name}</h2>
+                  <p className="text-xs text-muted">
+                    {vendor?.business_name} • {vendor?.city}
+                  </p>
+                  <h2 className="mt-1 text-lg font-semibold text-forest-deep">
+                    {p.name}
+                  </h2>
                   <p className="mt-1 text-sm text-muted">{p.description}</p>
                   <p className="mt-3 text-xl font-semibold text-forest">
                     {formatBDT(Number(p.price))}
                     <span className="text-xs font-normal text-muted">
-                      {p.pricing_model === "per_person" ? " / person" : " / package"}
+                      {p.pricing_model === "per_person"
+                        ? " / person"
+                        : " / package"}
                     </span>
                   </p>
-                  <p className="mt-1 text-xs text-muted">Min guests: {p.min_guests}{p.max_guests ? `â€“${p.max_guests}` : "+"}</p>
+                  <p className="mt-1 text-xs text-muted">
+                    Min guests: {p.min_guests}
+                    {p.max_guests ? `–${p.max_guests}` : "+"}
+                  </p>
                   {includes.length > 0 && (
                     <ul className="mt-3 space-y-1 text-xs text-muted">
                       {includes.slice(0, 4).map((inc, i) => (
-                        <li key={i}>â€¢ {inc}</li>
+                        <li key={i}>• {inc}</li>
                       ))}
                     </ul>
                   )}
                 </div>
+
                 <div className="mt-5 flex gap-2">
                   {vendor?.slug && (
-                    <Link href={`/caterers/${vendor.slug}`} className="flex-1">
-                      <Button variant="secondary" className="w-full">View Caterer</Button>
+                    <Link
+                      href={`/caterers/${vendor.slug}`}
+                      className="flex-1"
+                    >
+                      <Button variant="secondary" className="w-full">
+                        View Caterer
+                      </Button>
                     </Link>
                   )}
-                 <Link href={`/quote?vendor=${(p as any).vendor_id ?? (p as any).vendorId ?? ''}`} className="flex-1">
+
+                  <Link
+                    href={`/quote?vendor=${vendorParam}`}
+                    className="flex-1"
+                  >
                     <Button className="w-full">Get Quote</Button>
                   </Link>
                 </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
               </div>
             );
           })}
