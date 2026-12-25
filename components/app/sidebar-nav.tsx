@@ -39,6 +39,7 @@ const CUSTOMER_NAV: NavItem[] = [
 const VENDOR_NAV: NavItem[] = [
   { href: "/vendor/dashboard", label: "Overview", icon: LayoutDashboard },
   { href: "/vendor/onboarding", label: "Business Profile", icon: Store },
+  { href: "/vendor/profile-builder", label: "Profile Builder & Gallery", icon: Store },
   { href: "/vendor/menu", label: "Food Menu & Packages", icon: UtensilsCrossed },
   { href: "/messages", label: "Messages", icon: MessageSquare },
   { href: "/notifications", label: "Notifications", icon: Bell },
@@ -46,6 +47,7 @@ const VENDOR_NAV: NavItem[] = [
 
 const ADMIN_NAV: NavItem[] = [
   { href: "/admin", label: "Admin Overview", icon: ShieldCheck },
+  { href: "/admin/verifications", label: "Vendor Verification", icon: ShieldCheck },
   { href: "/caterers", label: "Vendor Directory", icon: Search },
   { href: "/packages", label: "Packages", icon: Package },
   { href: "/dashboard/events", label: "Events", icon: CalendarDays },
