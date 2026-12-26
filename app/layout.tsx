@@ -7,8 +7,10 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const bengali = Noto_Sans_Bengali({ subsets: ["bengali"], variable: "--font-bengali" });
 
 export const metadata: Metadata = {
-  title: "CaterHub BD â€” Great Food. Perfect Events. The Right Caterer.",
-  description: "Multi-vendor catering marketplace for Bangladesh. Discover verified caterers, create custom menus, receive quotations, and organize events.",
+  title: "CaterHub BD — Great Food. Perfect Events. The Right Caterer.",
+  description:
+    "Multi-vendor catering marketplace for Bangladesh. Discover verified caterers, create custom menus, receive quotations, and organize events.",
+  icons: { icon: "/icon.svg" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

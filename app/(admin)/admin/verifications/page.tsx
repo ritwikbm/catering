@@ -5,85 +5,90 @@ import { updateVendorVerificationAction } from "@/lib/actions/admin-verification
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminVerificationsPage() {
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+export default async function AdminVerificationsPage({ searchParams }: { searchParams?: any }) {
+  const sp = (await Promise.resolve(searchParams)) || {};
+  const filter = String(sp?.filter || "pending");
 
+  const supabase: any = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
   const { data: isAdmin } = await supabase.rpc("is_admin");
   if (!isAdmin) redirect("/dashboard");
 
-  const [{ data: vendors }, { data: documents }] = await Promise.all([
+  const [{ data: vendorsRaw }, { data: documentsRaw }] = await Promise.all([
     supabase.from("vendors").select("*").order("created_at", { ascending: false }),
     supabase.from("vendor_documents").select("*"),
   ]);
 
-  const vendorList = vendors ?? [];
-  const docsList = documents ?? [];
+  const allVendors: any[] = (vendorsRaw ?? []) as any[];
+  const docsList: any[] = (documentsRaw ?? []) as any[];
+
+  const pending = allVendors.filter((v) => ["submitted", "pending", "under_review"].includes(String(v.status || "").toLowerCase()));
+  const verified = allVendors.filter((v) => String(v.status || "").toLowerCase() === "verified");
+  const rejected = allVendors.filter((v) => String(v.status || "").toLowerCase() === "rejected");
+  const suspended = allVendors.filter((v) => String(v.status || "").toLowerCase() === "suspended");
+
+  const tabs = [
+    { key: "pending", label: "Pending", count: pending.length },
+    { key: "verified", label: "Approved", count: verified.length },
+    { key: "rejected", label: "Rejected", count: rejected.length },
+    { key: "suspended", label: "Suspended", count: suspended.length },
+    { key: "all", label: "All", count: allVendors.length },
+  ];
+
+  const vendors = filter === "pending" ? pending
+    : filter === "verified" ? verified
+    : filter === "rejected" ? rejected
+    : filter === "suspended" ? suspended
+    : allVendors;
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <Link href="/admin" className="text-xs text-emerald-700 hover:underline">
-            ← Back to Admin
+    <div className="mx-auto max-w-5xl px-4 py-8">
+      <Link href="/admin" className="text-xs text-emerald-700 underline">← Admin</Link>
+      <h1 className="mt-1 text-2xl font-semibold text-forest-deep">Vendor Verification Center</h1>
+      <p className="mt-1 text-sm text-muted">Review applications, inspect documents, and approve, reject, or suspend vendors.</p>
+
+      <div className="mt-5 flex flex-wrap gap-2 border-b border-charcoal/10 pb-px">
+        {tabs.map((t) => (
+          <Link key={t.key} href={`/admin/verifications?filter=${t.key}`}
+            className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${
+              filter === t.key ? "border-forest text-forest" : "border-transparent text-muted hover:text-forest"
+            }`}>
+            {t.label} <span className="ml-1 rounded-full bg-cream px-1.5 text-[10px]">{t.count}</span>
           </Link>
-          <h1 className="mt-1 text-2xl font-semibold text-forest-deep">
-            Vendor Verification Center
-          </h1>
-          <p className="mt-1 text-sm text-muted">
-            Inspect vendor applications, documents, and approve, reject or suspend vendors.
-          </p>
-        </div>
+        ))}
       </div>
 
-      {vendorList.length === 0 ? (
-        <p className="mt-8 text-sm text-muted">No vendors found.</p>
+      {vendors.length === 0 ? (
+        <p className="mt-8 text-sm text-muted">No vendors in this category.</p>
       ) : (
         <div className="mt-6 space-y-5">
-          {vendorList.map((v: any) => {
-            const vDocs = docsList.filter((d: any) => d.vendor_id === v.id);
+          {vendors.map((v) => {
+            const vDocs = docsList.filter((d) => String(d.vendor_id) === String(v.id));
             return (
-              <div
-                key={v.id}
-                className="rounded-2xl border border-charcoal/10 bg-white p-6 shadow-card"
-              >
+              <div key={v.id} className="rounded-2xl border border-charcoal/10 bg-white p-6 shadow-card">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <h2 className="text-lg font-semibold text-forest-deep">
-                      {v.business_name}
-                    </h2>
-                    <p className="text-xs text-muted">
-                      Type: {v.business_type ?? "—"} • {v.city ?? ""}
-                      {v.district ? `, ${v.district}` : ""}
-                    </p>
-                    <p className="mt-2 max-w-2xl text-sm text-muted">
-                      {v.description ?? v.tagline ?? "No description."}
-                    </p>
+                    <h2 className="text-lg font-semibold text-forest-deep">{v.business_name}</h2>
+                    <p className="text-xs text-muted">Type: {v.business_type || "—"} • {v.city || ""}{v.district ? `, ${v.district}` : ""}</p>
+                    <p className="mt-2 max-w-2xl text-sm text-muted">{v.description || v.tagline || "No description."}</p>
                     <p className="mt-2 text-xs text-muted">
-                      Phone: {v.phone ?? "—"} • Email: {v.email ?? "—"}
+                      Phone: {v.phone || "—"} • Email: {v.email || "—"}
                       {v.years_experience ? ` • ${v.years_experience}+ yrs` : ""}
                     </p>
                   </div>
                   <div className="flex flex-col items-end gap-2">
                     <span className="rounded-full bg-forest-soft px-3 py-1 text-xs font-medium capitalize text-forest">
-                      {String(v.status ?? "unknown").replace(/_/g, " ")}
+                      {String(v.status || "unknown").replace(/_/g, " ")}
                     </span>
                     {v.slug && (
-                      <Link
-                        href={`/caterers/${v.slug}`}
-                        target="_blank"
-                        className="text-xs text-emerald-700 underline"
-                      >
+                      <Link href={`/caterers/${v.slug}`} target="_blank" className="text-xs text-emerald-700 underline">
                         View Public Profile
                       </Link>
                     )}
                   </div>
                 </div>
 
-                {/* Documents */}
                 <div className="mt-4 border-t border-charcoal/10 pt-4">
                   <p className="text-xs font-semibold uppercase tracking-wide text-muted">
                     Submitted Documents ({vDocs.length})
@@ -92,9 +97,8 @@ export default async function AdminVerificationsPage() {
                     <p className="mt-1 text-xs text-muted">No documents uploaded.</p>
                   ) : (
                     <ul className="mt-2 space-y-1 text-xs">
-                      {vDocs.map((doc: any) => {
-                        const url =
-                          doc.file_url || doc.document_url || doc.url || doc.path || "";
+                      {vDocs.map((doc) => {
+                        const url = doc.file_url || doc.document_url || doc.url || doc.path || "";
                         return (
                           <li key={doc.id} className="flex items-center justify-between gap-2 rounded-lg border border-charcoal/10 px-3 py-2">
                             <span>
@@ -102,12 +106,7 @@ export default async function AdminVerificationsPage() {
                               {doc.status ? `(${doc.status})` : ""}
                             </span>
                             {url ? (
-                              <a
-                                href={url}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="font-medium text-emerald-700 underline"
-                              >
+                              <a href={url} target="_blank" rel="noreferrer" className="font-medium text-emerald-700 underline">
                                 Open
                               </a>
                             ) : (
@@ -120,55 +119,25 @@ export default async function AdminVerificationsPage() {
                   )}
                 </div>
 
-                {/* Admin actions */}
-                <form
-                  action={updateVendorVerificationAction}
-                  className="mt-5 space-y-3 border-t border-charcoal/10 pt-4"
-                >
+                <form action={updateVendorVerificationAction} className="mt-5 space-y-3 border-t border-charcoal/10 pt-4">
                   <input type="hidden" name="vendor_id" value={v.id} />
                   <div>
-                    <label className="text-xs font-medium text-muted">
-                      Admin note / reason (shown to vendor in notification)
-                    </label>
-                    <textarea
-                      name="note"
-                      rows={2}
-                      defaultValue={v.admin_notes ?? ""}
+                    <label className="text-xs font-medium text-muted">Admin note / reason</label>
+                    <textarea name="note" rows={2} defaultValue={v.admin_notes ?? ""}
                       placeholder="e.g. Trade license unclear, please re-upload..."
-                      className="mt-1 w-full rounded-xl border border-charcoal/15 p-2 text-sm"
-                    />
+                      className="mt-1 w-full rounded-xl border border-charcoal/15 p-2 text-sm" />
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <button
-                      type="submit"
-                      name="action"
-                      value="approve"
-                      className="rounded-xl bg-emerald-700 px-4 py-2 text-xs font-medium text-white hover:bg-emerald-800"
-                    >
-                      Approve (Verify)
+                    <button type="submit" name="action" value="approve" className="rounded-xl bg-emerald-700 px-4 py-2 text-xs font-medium text-white hover:bg-emerald-800">
+                      Approve
                     </button>
-                    <button
-                      type="submit"
-                      name="action"
-                      value="request_action"
-                      className="rounded-xl border border-charcoal/20 bg-white px-4 py-2 text-xs font-medium text-charcoal hover:bg-gray-50"
-                    >
+                    <button type="submit" name="action" value="request_action" className="rounded-xl border border-charcoal/20 bg-white px-4 py-2 text-xs font-medium hover:bg-gray-50">
                       Request Action
                     </button>
-                    <button
-                      type="submit"
-                      name="action"
-                      value="reject"
-                      className="rounded-xl bg-terracotta px-4 py-2 text-xs font-medium text-white hover:opacity-90"
-                    >
+                    <button type="submit" name="action" value="reject" className="rounded-xl bg-terracotta px-4 py-2 text-xs font-medium text-white hover:opacity-90">
                       Reject
                     </button>
-                    <button
-                      type="submit"
-                      name="action"
-                      value="suspend"
-                      className="rounded-xl border border-red-300 bg-red-50 px-4 py-2 text-xs font-medium text-red-700 hover:bg-red-100"
-                    >
+                    <button type="submit" name="action" value="suspend" className="rounded-xl border border-red-300 bg-red-50 px-4 py-2 text-xs font-medium text-red-700 hover:bg-red-100">
                       Suspend
                     </button>
                   </div>

@@ -1,214 +1,282 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { MapPin, Users, Clock, ArrowRight, Filter, Sparkles, Send } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { formatBDT } from "@/lib/utils";
-import { getBusinessTypeLabel } from "@/lib/vendor-categories";
 
 export const dynamic = "force-dynamic";
 
-type Invited = {
-  id: string;
-  quotation_request_id: string;
-  status: string;
-  quotation_requests?: {
-    event_type?: string;
-    event_date?: string;
-    guest_count?: number;
-    event_location?: string;
-  } | null;
-};
-type OrderRow = {
-  id: string;
-  order_number: string;
-  status: string;
-  payment_status: string;
-  grand_total: number;
-  event_type: string | null;
-};
+export default async function VendorDashboardPage({
+  searchParams,
+}: {
+  searchParams?: any;
+}) {
+  const sp = (await Promise.resolve(searchParams)) || {};
+  const tab = String(sp?.tab || "new");
 
-export default async function VendorDashboard() {
-  const supabase = createClient();
+  const supabase: any = createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const { data: member } = await supabase
+  const { data: vmRaw } = await supabase
     .from("vendor_members")
-    .select("vendor_id, vendors(id, business_name, status, city, district, slug, business_type, tagline, description, phone, email, service_categories, approval_notes, onboarding_step)")
+    .select(
+      "vendor_id, vendors(id, business_name, status, city, district, business_type, service_categories)"
+    )
     .eq("user_id", user.id)
     .eq("is_active", true)
     .maybeSingle();
+  const vm = vmRaw as any;
 
-  const vendor = (member as { vendors?: {
-    id: string; business_name: string; status: string; city: string; district: string;
-    slug: string; business_type: string; tagline: string | null; description: string | null;
-    phone: string | null; email: string | null; service_categories: string[] | null;
-    approval_notes: string | null; onboarding_step: number;
-  } } | null)?.vendors;
-
-  if (!vendor) {
+  if (!vm?.vendor_id) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-12">
+      <div className="mx-auto max-w-2xl px-4 py-12">
         <h1 className="text-2xl font-semibold text-forest-deep">Vendor Dashboard</h1>
-        <p className="mt-2 text-muted">No catering business linked to this account yet.</p>
-        <Link href="/vendor/onboarding" className="mt-4 inline-block">
-          <Button>Start Vendor Onboarding</Button>
+        <p className="mt-2 text-sm text-muted">
+          Complete your vendor onboarding to start receiving opportunities.
+        </p>
+        <Link
+          href="/vendor/onboarding"
+          className="mt-4 inline-block rounded-xl bg-forest px-4 py-2 text-sm font-medium text-white"
+        >
+          Complete Onboarding
         </Link>
       </div>
     );
   }
 
-  const [{ data: invited }, { data: orders }] = await Promise.all([
-    supabase
-      .from("quotation_recipients")
-      .select("id, quotation_request_id, status, quotation_requests(event_type, event_date, guest_count, event_location)")
-      .eq("vendor_id", vendor.id)
-      .order("created_at", { ascending: false }),
-    supabase
-      .from("orders")
-      .select("id, order_number, status, payment_status, grand_total, event_type")
-      .eq("vendor_id", vendor.id)
-      .order("created_at", { ascending: false }),
-  ]);
+  const vendorId = String(vm.vendor_id);
+  const vendor: any = vm.vendors || {};
+  const isVerified = String(vendor.status || "") === "verified";
 
-  const rfqs = (invited ?? []) as Invited[];
-  const orderList = (orders ?? []) as OrderRow[];
+  const [{ data: quotesRaw }, { data: invitedRaw }, { data: publicRaw }] =
+    await Promise.all([
+      supabase
+        .from("quotations")
+        .select("quotation_request_id, status, total_amount, created_at, notes")
+        .eq("vendor_id", vendorId),
+      supabase
+        .from("quotation_recipients")
+        .select("quotation_request_id, quotation_requests(*)")
+        .eq("vendor_id", vendorId),
+      supabase
+        .from("quotation_requests")
+        .select("*")
+        .eq("is_public", true)
+        .eq("status", "open")
+        .order("event_date", { ascending: true })
+        .limit(50),
+    ]);
 
-  // Profile completion calculation
-  const checks = [
-    !!vendor.business_name,
-    !!vendor.tagline,
-    !!vendor.description,
-    !!vendor.phone,
-    !!vendor.email,
-    (vendor.service_categories ?? []).length > 0,
-  ];
-  const completion = Math.round((checks.filter(Boolean).length / checks.length) * 100);
+  const quoteMap = new Map<string, any>();
+  ((quotesRaw ?? []) as any[]).forEach((q) => {
+    if (q?.quotation_request_id) quoteMap.set(String(q.quotation_request_id), q);
+  });
 
-  const statusLabel = String(vendor.status).replace(/_/g, " ");
-  const statusDesc =
-    vendor.status === "draft"
-      ? "Your onboarding is in draft. Complete all steps and submit for verification."
-      : vendor.status === "pending_verification"
-      ? "Your application is Under Review. An administrator will review your profile shortly."
-      : vendor.status === "action_required"
-      ? vendor.approval_notes || "Our team needs additional information to complete your verification."
-      : vendor.status === "verified"
-      ? "Congratulations! Your vendor profile is approved and publicly listed."
-      : vendor.status === "rejected"
-      ? vendor.approval_notes || "Your application was not approved at this time."
-      : "Your account is currently suspended.";
+  const allRequests = new Map<string, any>();
+  ((invitedRaw ?? []) as any[]).forEach((r) => {
+    const req = r?.quotation_requests;
+    if (req?.id) allRequests.set(String(req.id), { ...req, isInvited: true });
+  });
+  ((publicRaw ?? []) as any[]).forEach((req) => {
+    if (req?.id && !allRequests.has(String(req.id))) {
+      allRequests.set(String(req.id), { ...req, isInvited: false });
+    }
+  });
+
+  const vendorCats = (
+    Array.isArray(vendor.service_categories) ? vendor.service_categories : []
+  )
+    .join(" ")
+    .toLowerCase();
+  const vendorType = String(vendor.business_type || "").toLowerCase();
+  const vendorCity = String(vendor.city || "").toLowerCase();
+  const vendorDistrict = String(vendor.district || "").toLowerCase();
+
+  const score = (r: any): number => {
+    let s = 0;
+    if (r?.isInvited) s += 1000;
+    const reqType = String(r?.event_type || "").toLowerCase();
+    const reqTitle = String(r?.title || "").toLowerCase();
+    if (vendorCats && (vendorCats.includes(reqType) || reqTitle.includes(vendorType))) {
+      s += 100;
+    }
+    const reqLoc = String(r?.event_location || "").toLowerCase();
+    if (vendorCity && reqLoc.includes(vendorCity)) s += 50;
+    if (vendorDistrict && reqLoc.includes(vendorDistrict)) s += 30;
+    return s;
+  };
+
+  const allList: any[] = Array.from(allRequests.values());
+  const newList = allList
+    .filter((r) => !quoteMap.has(String(r.id)))
+    .sort((a, b) => score(b) - score(a));
+
+  const appliedList = allList
+    .filter((r) => quoteMap.has(String(r.id)))
+    .map((r) => ({ ...r, quote: quoteMap.get(String(r.id)) }))
+    .sort(
+      (a, b) =>
+        new Date(b.quote?.created_at || 0).getTime() -
+        new Date(a.quote?.created_at || 0).getTime()
+    );
+
+  const activeList: any[] = tab === "applied" ? appliedList : newList;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="mx-auto max-w-2xl px-4 py-6">
+      <div className="flex items-center justify-between">
         <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-semibold text-forest-deep">{vendor.business_name}</h1>
-            <Badge variant={vendor.status === "verified" ? "success" : vendor.status === "action_required" ? "warning" : "outline"}>
-              {statusLabel}
-            </Badge>
-            <Badge variant="outline">{getBusinessTypeLabel(vendor.business_type)}</Badge>
-          </div>
-          <p className="mt-1 text-sm text-muted">{vendor.city}, {vendor.district}</p>
+          <h1 className="text-xl font-semibold text-forest-deep md:text-2xl">
+            Opportunities
+          </h1>
+          <p className="text-xs text-muted">{vendor.business_name || ""}</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Link href="/vendor/onboarding"><Button variant="secondary">Edit Profile / Onboarding</Button></Link>
-          <Link href="/vendor/menu"><Button>Menu & Packages</Button></Link>
-          {vendor.status === "verified" && (
-            <Link href={`/caterers/${vendor.slug}`}><Button variant="ghost">View Public Profile</Button></Link>
-          )}
-        </div>
+        <Link
+          href="/vendor/rfqs"
+          className="inline-flex items-center gap-1 rounded-xl border border-charcoal/15 bg-white px-3 py-1.5 text-xs font-medium"
+        >
+          <Filter className="h-3.5 w-3.5" /> Discover
+        </Link>
       </div>
 
-      {/* Status explanation banner */}
-      <div className={`mt-5 rounded-2xl px-4 py-3 text-sm ${
-        vendor.status === "verified"
-          ? "bg-forest-soft text-forest"
-          : vendor.status === "action_required" || vendor.status === "rejected"
-          ? "bg-terracotta-soft text-terracotta"
-          : "bg-amber-50 text-amber-800"
-      }`}>
-        {statusDesc}
-        {(vendor.status === "draft" || vendor.status === "action_required") && (
-          <div className="mt-2">
-            <Link href="/vendor/onboarding" className="font-medium underline">Go to Onboarding / Update Information â†’</Link>
-          </div>
-        )}
+      {!isVerified && (
+        <div className="mt-3 rounded-2xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+          Verification <strong>{String(vendor.status || "").replace(/_/g, " ")}</strong>.
+          You can browse opportunities but cannot submit quotations yet.{" "}
+          <Link href="/vendor/onboarding" className="font-medium underline">
+            View status
+          </Link>
+        </div>
+      )}
+
+      <div className="mt-4 flex gap-2 border-b border-charcoal/10">
+        <Link
+          href="/vendor/dashboard?tab=new"
+          className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${
+            tab === "new" ? "border-forest text-forest" : "border-transparent text-muted"
+          }`}
+        >
+          New
+          <span className="ml-1 rounded-full bg-cream px-1.5 text-[10px]">
+            {newList.length}
+          </span>
+        </Link>
+        <Link
+          href="/vendor/dashboard?tab=applied"
+          className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${
+            tab === "applied" ? "border-forest text-forest" : "border-transparent text-muted"
+          }`}
+        >
+          Applied
+          <span className="ml-1 rounded-full bg-cream px-1.5 text-[10px]">
+            {appliedList.length}
+          </span>
+        </Link>
       </div>
 
-      {/* Overview stats */}
-      <div className="mt-8 grid gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-charcoal/10 bg-white p-5 shadow-card">
-          <p className="text-xs text-muted">Profile Completion</p>
-          <p className="mt-1 text-2xl font-semibold text-forest">{completion}%</p>
-          <div className="mt-2 h-2 w-full rounded-full bg-forest-soft">
-            <div className="h-2 rounded-full bg-forest" style={{ width: `${completion}%` }} />
-          </div>
+      {activeList.length === 0 ? (
+        <div className="mt-6 rounded-2xl border border-charcoal/10 bg-white p-6 text-center text-sm text-muted shadow-card">
+          {tab === "new"
+            ? "No new opportunities right now. Check back soon."
+            : "You haven't applied to any opportunities yet."}
         </div>
-        <div className="rounded-2xl border border-charcoal/10 bg-white p-5 shadow-card">
-          <p className="text-xs text-muted">Customer Requests</p>
-          <p className="mt-1 text-2xl font-semibold text-forest">{rfqs.length}</p>
-        </div>
-        <div className="rounded-2xl border border-charcoal/10 bg-white p-5 shadow-card">
-          <p className="text-xs text-muted">Orders</p>
-          <p className="mt-1 text-2xl font-semibold text-forest">{orderList.length}</p>
-        </div>
-      </div>
-
-      {/* Customer Requests */}
-      <section className="mt-10">
-        <h2 className="text-lg font-semibold text-forest-deep">Customer Requests & Quotations</h2>
-        {rfqs.length === 0 ? (
-          <p className="mt-3 text-sm text-muted">
-            No quotation requests yet. Once customers submit RFQs, they will appear here.
-          </p>
-        ) : (
-          <div className="mt-4 space-y-3">
-            {rfqs.map((r) => (
-              <div key={r.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-charcoal/10 bg-white p-5 shadow-card">
-                <div>
-                  <p className="font-medium">{r.quotation_requests?.event_type} â€¢ {r.quotation_requests?.guest_count} guests</p>
-                  <p className="mt-1 text-sm text-muted">{r.quotation_requests?.event_date} â€” {r.quotation_requests?.event_location}</p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Badge variant="default">{r.status}</Badge>
-                  <Link href={`/vendor/rfqs/${r.quotation_request_id}`}>
-                    <Button size="sm">{r.status === "quoted" ? "Revise Quote" : "Send Quotation"}</Button>
-                  </Link>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* Orders */}
-      <section className="mt-10">
-        <h2 className="text-lg font-semibold text-forest-deep">Bookings</h2>
-        {orderList.length === 0 ? (
-          <p className="mt-3 text-sm text-muted">No confirmed orders yet.</p>
-        ) : (
-          <div className="mt-4 space-y-3">
-            {orderList.map((o) => (
-              <Link key={o.id} href={`/orders/${o.id}`} className="block rounded-2xl border border-charcoal/10 bg-white p-5 shadow-card hover:border-forest/40">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <p className="font-medium text-forest-deep">{o.order_number}</p>
-                    <p className="text-sm text-muted">{o.event_type ?? "Catering"}</p>
+      ) : (
+        <div className="mt-4 space-y-3">
+          {activeList.map((r: any) => {
+            const quote = r.quote;
+            return (
+              <Link
+                key={String(r.id)}
+                href={`/vendor/rfqs/${r.id}`}
+                className="block rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card hover:border-forest/40 transition"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <h3 className="font-semibold text-forest-deep">
+                        {r.title || `${r.event_type || "Catering"} request`}
+                      </h3>
+                      {r.isInvited && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-800">
+                          <Sparkles className="h-3 w-3" /> Direct
+                        </span>
+                      )}
+                    </div>
+                    {r.event_type && (
+                      <p className="mt-0.5 text-xs text-muted">{r.event_type}</p>
+                    )}
+                    <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-muted">
+                      {r.event_date && (
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="h-3 w-3" />
+                          {r.event_date}
+                        </span>
+                      )}
+                      {r.guest_count && (
+                        <span className="inline-flex items-center gap-1">
+                          <Users className="h-3 w-3" />
+                          {r.guest_count} guests
+                        </span>
+                      )}
+                      {r.event_location && (
+                        <span className="inline-flex items-center gap-1">
+                          <MapPin className="h-3 w-3" />
+                          {r.event_location}
+                        </span>
+                      )}
+                    </div>
+                    {r.additional_instructions && (
+                      <p className="mt-2 text-xs text-charcoal line-clamp-2">
+                        {r.additional_instructions}
+                      </p>
+                    )}
+                    {(r.budget_min || r.budget_max) && (
+                      <p className="mt-1 text-xs text-muted">
+                        Budget: {r.budget_min ? formatBDT(Number(r.budget_min)) : "—"} –{" "}
+                        {r.budget_max ? formatBDT(Number(r.budget_max)) : "—"}
+                      </p>
+                    )}
+                    {quote && (
+                      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                        <span
+                          className={`rounded-full px-2 py-0.5 font-medium ${
+                            String(quote.status || "").toLowerCase() === "accepted"
+                              ? "bg-emerald-100 text-emerald-800"
+                              : String(quote.status || "").toLowerCase() === "rejected"
+                              ? "bg-red-100 text-red-700"
+                              : "bg-cream text-forest"
+                          }`}
+                        >
+                          Quote: {String(quote.status || "sent").replace(/_/g, " ")}
+                        </span>
+                        {quote.total_amount && (
+                          <span className="font-semibold text-forest">
+                            {formatBDT(Number(quote.total_amount))}
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
-                  <div className="text-right">
-                    <p className="font-semibold text-forest">{formatBDT(Number(o.grand_total))}</p>
-                    <p className="text-xs capitalize text-muted">{String(o.status).replace(/_/g, " ")} â€¢ Payment: {String(o.payment_status).replace(/_/g, " ")}</p>
+                  <div className="flex flex-col items-end gap-1">
+                    {!quote && isVerified ? (
+                      <span className="inline-flex items-center gap-1 rounded-xl bg-forest px-3 py-1.5 text-[11px] font-medium text-white">
+                        <Send className="h-3 w-3" /> Quote
+                      </span>
+                    ) : !quote && !isVerified ? (
+                      <span className="rounded-xl border border-amber-300 bg-amber-50 px-2 py-1 text-[10px] font-medium text-amber-800">
+                        Verify to bid
+                      </span>
+                    ) : (
+                      <ArrowRight className="h-4 w-4 text-muted" />
+                    )}
                   </div>
                 </div>
               </Link>
-            ))}
-          </div>
-        )}
-      </section>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

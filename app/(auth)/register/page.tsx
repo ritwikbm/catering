@@ -1,108 +1,107 @@
 "use client";
-
-import { useFormState, useFormStatus } from "react-dom";
 import { useState } from "react";
+import { useFormState, useFormStatus } from "react-dom";
 import Link from "next/link";
-import { registerAction, type ActionResult } from "@/lib/actions/auth";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Building2, User, Store } from "lucide-react";
+import { registerCustomerAction, type RegisterResult } from "@/lib/actions/customer-register";
 
-function SubmitButton() {
+function SubmitBtn() {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" className="w-full" disabled={pending}>
-      {pending ? "Creating account..." : "Create account"}
-    </Button>
+    <button type="submit" disabled={pending} className="w-full rounded-xl bg-forest px-4 py-3 text-sm font-medium text-white disabled:opacity-60">
+      {pending ? "Creating account..." : "Create Account"}
+    </button>
   );
 }
 
 export default function RegisterPage() {
-  const [state, formAction] = useFormState<ActionResult, FormData>(registerAction, null);
-  const [accountType, setAccountType] = useState<"customer" | "vendor">("customer");
+  const [type, setType] = useState<"individual" | "organization">("individual");
+  const [state, formAction] = useFormState<RegisterResult, FormData>(registerCustomerAction, null);
   const errors = state && "error" in state ? state.error : {};
 
   return (
-    <div className="mx-auto flex max-w-md flex-col justify-center px-4 py-14">
+    <div className="mx-auto max-w-md px-4 py-10">
       <h1 className="text-2xl font-semibold text-forest-deep">Create your account</h1>
-      <p className="mt-1 text-sm text-muted">Join CaterHub BD as a customer or catering partner.</p>
+      <p className="mt-1 text-sm text-muted">Join CaterHub BD to find catering offers for your events.</p>
 
-      <div className="mt-6 grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          onClick={() => setAccountType("customer")}
-          className={`rounded-xl border px-3 py-2 text-sm font-medium transition ${
-            accountType === "customer"
-              ? "border-forest bg-forest text-white"
-              : "border-charcoal/15 bg-white text-charcoal"
-          }`}
-        >
-          I need catering
+      <div className="mt-6 grid grid-cols-2 gap-3">
+        <button type="button" onClick={() => setType("individual")}
+          className={`rounded-2xl border p-4 text-left text-sm ${type === "individual" ? "border-forest bg-forest-soft" : "border-charcoal/15 bg-white"}`}>
+          <User className="h-4 w-4 text-forest" />
+          <p className="mt-2 font-semibold text-forest-deep">Individual</p>
+          <p className="text-xs text-muted">Personal account</p>
         </button>
-        <button
-          type="button"
-          onClick={() => setAccountType("vendor")}
-          className={`rounded-xl border px-3 py-2 text-sm font-medium transition ${
-            accountType === "vendor"
-              ? "border-forest bg-forest text-white"
-              : "border-charcoal/15 bg-white text-charcoal"
-          }`}
-        >
-          I am a caterer
+        <button type="button" onClick={() => setType("organization")}
+          className={`rounded-2xl border p-4 text-left text-sm ${type === "organization" ? "border-forest bg-forest-soft" : "border-charcoal/15 bg-white"}`}>
+          <Building2 className="h-4 w-4 text-forest" />
+          <p className="mt-2 font-semibold text-forest-deep">Organization</p>
+          <p className="text-xs text-muted">Company, NGO, university</p>
         </button>
       </div>
 
-      {accountType === "vendor" && (
-        <p className="mt-3 rounded-xl bg-forest-soft px-3 py-2 text-xs text-forest">
-          After creating your account, you&apos;ll go through multi-step vendor onboarding (business type, dynamic info, services, portfolio & verification).
-        </p>
-      )}
+      <Link href="/vendor/register" className="mt-3 flex items-center gap-2 rounded-2xl border border-charcoal/15 bg-white p-3 text-sm hover:border-forest/40">
+        <Store className="h-4 w-4 text-forest" />
+        <span><strong>I am a Caterer / Business</strong> — register as a vendor</span>
+      </Link>
 
-      <form action={formAction} className="mt-6 space-y-4">
-        <input type="hidden" name="accountType" value={accountType === "vendor" ? "vendor" : "customer"} />
+      <form action={formAction} className="mt-5 space-y-4 rounded-2xl border border-charcoal/10 bg-white p-5 shadow-card">
+        <input type="hidden" name="customer_type" value={type} />
 
         {errors._form && (
-          <p className="rounded-xl bg-terracotta-soft px-4 py-2 text-sm text-terracotta">{errors._form[0]}</p>
+          <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{errors._form[0]}</div>
         )}
 
-        <div>
-          <label htmlFor="fullName" className="text-sm font-medium">Full name</label>
-          <Input id="fullName" name="fullName" required />
-          {errors.fullName && <p className="mt-1 text-xs text-terracotta">{errors.fullName[0]}</p>}
-        </div>
-
-        {accountType === "vendor" && (
+        {type === "individual" ? (
           <div>
-            <label htmlFor="businessName" className="text-sm font-medium">Business / Display name</label>
-            <Input id="businessName" name="businessName" required placeholder="e.g. Dhaka Royal Catering" />
-            {errors.businessName && <p className="mt-1 text-xs text-terracotta">{errors.businessName[0]}</p>}
+            <label className="text-sm font-medium">Full name *</label>
+            <input name="full_name" required className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
           </div>
+        ) : (
+          <>
+            <div>
+              <label className="text-sm font-medium">Organization name *</label>
+              <input name="org_name" required className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
+            </div>
+            <div>
+              <label className="text-sm font-medium">Organization type *</label>
+              <select name="org_type" required className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 bg-white px-3 text-sm">
+                <option value="">Select type</option>
+                <option value="corporate">Corporate Company</option>
+                <option value="university">University / Institution</option>
+                <option value="ngo">NGO / Non-profit</option>
+                <option value="government">Government / Public Institution</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+            <div>
+              <label className="text-sm font-medium">Contact person *</label>
+              <input name="contact_person" required className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
+            </div>
+          </>
         )}
 
         <div>
-          <label htmlFor="email" className="text-sm font-medium">Email</label>
-          <Input id="email" name="email" type="email" required autoComplete="email" />
-          {errors.email && <p className="mt-1 text-xs text-terracotta">{errors.email[0]}</p>}
+          <label className="text-sm font-medium">{type === "organization" ? "Official email *" : "Email *"}</label>
+          <input name="email" type="email" required className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
         </div>
 
         <div>
-          <label htmlFor="phone" className="text-sm font-medium">Phone</label>
-          <Input id="phone" name="phone" placeholder="+8801XXXXXXXXX" required />
-          {errors.phone && <p className="mt-1 text-xs text-terracotta">{errors.phone[0]}</p>}
+          <label className="text-sm font-medium">Phone *</label>
+          <input name="phone" required placeholder="01XXXXXXXXX" className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
         </div>
 
         <div>
-          <label htmlFor="password" className="text-sm font-medium">Password</label>
-          <Input id="password" name="password" type="password" required autoComplete="new-password" />
-          {errors.password && <p className="mt-1 text-xs text-terracotta">{errors.password[0]}</p>}
+          <label className="text-sm font-medium">Password *</label>
+          <input name="password" type="password" required minLength={6} className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
+          <p className="mt-1 text-xs text-muted">Minimum 6 characters</p>
         </div>
 
-        <SubmitButton />
+        <SubmitBtn />
+
+        <p className="text-center text-xs text-muted">
+          Already have an account? <Link href="/login" className="text-emerald-700 underline">Sign in</Link>
+        </p>
       </form>
-
-      <p className="mt-6 text-center text-sm text-muted">
-        Already have an account?{" "}
-        <Link href="/login" className="font-medium text-forest hover:underline">Sign in</Link>
-      </p>
     </div>
   );
 }

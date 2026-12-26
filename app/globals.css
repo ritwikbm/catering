@@ -2,22 +2,14 @@
 @tailwind components;
 @tailwind utilities;
 
-@layer base {
-  :root {
-    --forest: #1F4E3D;
-    --forest-deep: #143A2C;
-    --cream: #FBF7F0;
-    --terracotta: #C86B4A;
-    --charcoal: #1A1A1A;
-    --muted: #6B6B6B;
-  }
-  html {
-    scroll-behavior: smooth;
-  }
-  body {
-    @apply bg-cream text-charcoal antialiased;
-  }
-  h1, h2, h3 {
-    @apply tracking-tight;
-  }
+html {
+  font-family: var(--font-inter), var(--font-bengali), system-ui, -apple-system, sans-serif;
 }
+
+body {
+  min-height: 100vh;
+}
+
+/* Utility fallback for custom classes if needed */
+.bg-cream { background-color: #faf7f2; }
+.text-charcoal { color: #2b2b2b; }

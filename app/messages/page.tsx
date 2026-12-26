@@ -7,141 +7,117 @@ export const dynamic = "force-dynamic";
 
 async function sendMessage(formData: FormData) {
   "use server";
-  const supabase = createClient();
+  const supabase: any = createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return;
-
   const recipient_id = String(formData.get("recipient_id") || "");
   const quotation_request_id = String(formData.get("quotation_request_id") || "") || null;
   const body = String(formData.get("body") || "").trim();
-
   if (!recipient_id || !body) return;
-
-  await supabase.from("messages").insert({
-    sender_id: user.id,
-    recipient_id,
-    quotation_request_id,
-    body,
-  });
-
+  await supabase.from("messages").insert({ sender_id: user.id, recipient_id, quotation_request_id, body });
   revalidatePath("/messages");
 }
 
-export default async function MessagesPage({
-  searchParams,
-}: {
-  searchParams?: Promise<{ with?: string; request?: string }>;
-}) {
-  const supabase = createClient();
+export default async function MessagesPage({ searchParams }: { searchParams?: any }) {
+  const sp = (await Promise.resolve(searchParams)) || {};
+  const activePartner = String(sp?.with || "");
+
+  const supabase: any = createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const sp = searchParams ? await searchParams : {};
-  const activePartner = sp?.with ?? "";
-
-  const { data: messages } = await supabase
-    .from("messages")
-    .select("id, sender_id, recipient_id, quotation_request_id, body, created_at")
+  const { data: msgsRaw } = await supabase.from("messages")
+    .select("id, sender_id, recipient_id, quotation_request_id, body, created_at, is_read")
     .or(`sender_id.eq.${user.id},recipient_id.eq.${user.id}`)
     .order("created_at", { ascending: true });
+  const list: any[] = (msgsRaw ?? []) as any[];
 
-  const list = messages ?? [];
+  const partnerIds = new Set<string>();
+  list.forEach((m) => {
+    const pid = m.sender_id === user.id ? m.recipient_id : m.sender_id;
+    if (pid) partnerIds.add(String(pid));
+  });
 
-  // কথোপকথন গ্রুপিং (প্রতিটি ভেন্ডর/পার্টনারের আলাদা থ্রেড)
-  const threads = new Map<string, { partnerId: string; requestId: string | null; lastMsg: any }>();
-  for (const m of list) {
-    const partnerId = m.sender_id === user.id ? m.recipient_id : m.sender_id;
-    const key = `${partnerId}:${m.quotation_request_id ?? ""}`;
-    threads.set(key, {
-      partnerId,
-      requestId: m.quotation_request_id,
-      lastMsg: m,
+  const partnerNames = new Map<string, string>();
+  if (partnerIds.size) {
+    const pidArr = Array.from(partnerIds);
+    const [{ data: vmRaw }, { data: proRaw }] = await Promise.all([
+      supabase.from("vendor_members").select("user_id, vendors(business_name)").in("user_id", pidArr),
+      supabase.from("profiles").select("id, full_name, org_name").in("id", pidArr),
+    ]);
+    ((vmRaw ?? []) as any[]).forEach((v) => {
+      if (v.user_id && v.vendors?.business_name) partnerNames.set(String(v.user_id), v.vendors.business_name);
+    });
+    ((proRaw ?? []) as any[]).forEach((p) => {
+      if (p.id && !partnerNames.has(String(p.id))) partnerNames.set(String(p.id), p.full_name || p.org_name || "User");
     });
   }
 
+  const threads = new Map<string, { partnerId: string; lastMsg: any; unread: number }>();
+  list.forEach((m) => {
+    const partnerId = String(m.sender_id === user.id ? m.recipient_id : m.sender_id);
+    if (!partnerId) return;
+    const existing = threads.get(partnerId);
+    const unread = (existing?.unread || 0) + (m.recipient_id === user.id && !m.is_read ? 1 : 0);
+    threads.set(partnerId, { partnerId, lastMsg: m, unread });
+  });
+  const threadList = Array.from(threads.values()).sort(
+    (a, b) => new Date(b.lastMsg.created_at).getTime() - new Date(a.lastMsg.created_at).getTime()
+  );
+
   const activeMessages = list.filter((m) => {
     const partnerId = m.sender_id === user.id ? m.recipient_id : m.sender_id;
-    const matchPartner = !activePartner || partnerId === activePartner;
-    const matchReq = !sp?.request || m.quotation_request_id === sp.request;
-    return matchPartner && matchReq;
+    return !activePartner || partnerId === activePartner;
   });
 
+  const activeName = activePartner ? (partnerNames.get(activePartner) || activePartner.slice(0, 8)) : "";
+
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10">
+    <div className="mx-auto max-w-5xl px-4 py-8">
       <h1 className="text-2xl font-semibold text-forest-deep">Messages</h1>
-      <p className="mt-1 text-sm text-muted">
-        Direct communication between customers and vendors.
-      </p>
+      <p className="mt-1 text-sm text-muted">Direct chat with your caterers.</p>
 
       <div className="mt-6 grid gap-6 md:grid-cols-3">
-        <div className="rounded-2xl border border-charcoal/10 bg-white p-4">
+        <div className="rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card">
           <h2 className="text-sm font-semibold">Conversations</h2>
           <div className="mt-3 space-y-2">
-            {Array.from(threads.values()).length === 0 && (
-              <p className="text-xs text-muted">No conversations yet.</p>
-            )}
-            {Array.from(threads.values()).map((t) => {
-              const href = `/messages?with=${t.partnerId}${t.requestId ? `&request=${t.requestId}` : ""}`;
+            {threadList.length === 0 && <p className="text-xs text-muted">No conversations yet.</p>}
+            {threadList.map((t) => {
+              const name = partnerNames.get(t.partnerId) || `User ${t.partnerId.slice(0, 6)}`;
+              const active = t.partnerId === activePartner;
               return (
-                <Link
-                  key={`${t.partnerId}-${t.requestId ?? ""}`}
-                  href={href}
-                  className="block rounded-xl border border-charcoal/10 p-3 text-xs hover:bg-gray-50"
-                >
-                  <p className="font-medium truncate">Vendor/Customer: {t.partnerId.slice(0, 8)}…</p>
-                  <p className="text-muted truncate">{t.lastMsg.body}</p>
+                <Link key={t.partnerId} href={`/messages?with=${t.partnerId}`}
+                  className={`block rounded-xl border p-3 text-xs ${active ? "border-forest bg-forest-soft" : "border-charcoal/10 hover:bg-gray-50"}`}>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="truncate font-medium">{name}</p>
+                    {t.unread > 0 && <span className="rounded-full bg-terracotta px-1.5 text-[10px] text-white">{t.unread}</span>}
+                  </div>
+                  <p className="mt-0.5 truncate text-muted">{t.lastMsg.body}</p>
                 </Link>
               );
             })}
           </div>
         </div>
 
-        <div className="md:col-span-2 rounded-2xl border border-charcoal/10 bg-white p-4 flex flex-col">
-          <h2 className="text-sm font-semibold">
-            {activePartner ? `Chat with ${activePartner.slice(0, 8)}…` : "Select a conversation"}
-          </h2>
-
-          <div className="mt-4 flex-1 space-y-3 overflow-y-auto max-h-[420px]">
+        <div className="flex flex-col rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card md:col-span-2">
+          <h2 className="text-sm font-semibold">{activePartner ? `Chat with ${activeName}` : "Select a conversation"}</h2>
+          <div className="mt-4 max-h-[420px] flex-1 space-y-3 overflow-y-auto">
             {activeMessages.map((m) => {
               const mine = m.sender_id === user.id;
               return (
-                <div
-                  key={m.id}
-                  className={`max-w-[80%] rounded-xl px-3 py-2 text-sm ${
-                    mine
-                      ? "ml-auto bg-emerald-700 text-white"
-                      : "bg-gray-100 text-gray-900"
-                  }`}
-                >
+                <div key={m.id} className={`max-w-[80%] rounded-xl px-3 py-2 text-sm ${mine ? "ml-auto bg-emerald-700 text-white" : "bg-gray-100 text-gray-900"}`}>
                   <p>{m.body}</p>
-                  <p className="mt-1 text-[10px] opacity-70">
-                    {new Date(m.created_at).toLocaleString()}
-                  </p>
+                  <p className="mt-1 text-[10px] opacity-70">{new Date(m.created_at).toLocaleString()}</p>
                 </div>
               );
             })}
           </div>
-
           {activePartner && (
             <form action={sendMessage} className="mt-4 flex gap-2">
               <input type="hidden" name="recipient_id" value={activePartner} />
-              <input
-                type="hidden"
-                name="quotation_request_id"
-                value={sp?.request ?? ""}
-              />
-              <input
-                name="body"
-                required
-                placeholder="Write a message..."
-                className="h-10 flex-1 rounded-xl border border-charcoal/15 px-3 text-sm"
-              />
-              <button
-                type="submit"
-                className="h-10 rounded-xl bg-emerald-700 px-4 text-sm font-medium text-white hover:bg-emerald-800"
-              >
-                Send
-              </button>
+              <input type="hidden" name="quotation_request_id" value={sp?.request ?? ""} />
+              <input name="body" required placeholder="Write a message..." className="h-10 flex-1 rounded-xl border border-charcoal/15 px-3 text-sm" />
+              <button type="submit" className="h-10 rounded-xl bg-emerald-700 px-4 text-sm font-medium text-white">Send</button>
             </form>
           )}
         </div>

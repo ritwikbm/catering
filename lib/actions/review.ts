@@ -1,0 +1,28 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+
+export async function submitReviewAction(formData: FormData): Promise<void> {
+  const supabase: any = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const order_id = String(formData.get("order_id") || "").trim();
+  const rating = Number(formData.get("rating") || 0);
+  const comment = String(formData.get("comment") || "").trim();
+  if (!order_id || rating < 1 || rating > 5) return;
+
+  const { data: order } = await supabase.from("orders").select("id, customer_id, vendor_id, status").eq("id", order_id).maybeSingle();
+  if (!order || order.customer_id !== user.id) return;
+  if (!["delivered", "completed"].includes(String(order.status))) return;
+
+  const { data: existing } = await supabase.from("reviews").select("id").eq("order_id", order_id).maybeSingle();
+  if (existing?.id) {
+    await supabase.from("reviews").update({ rating, comment }).eq("id", existing.id);
+  } else {
+    await supabase.from("reviews").insert({ order_id, customer_id: user.id, vendor_id: order.vendor_id, rating, comment });
+  }
+  revalidatePath(`/orders/${order_id}/review`);
+  redirect(`/orders/${order_id}?reviewed=1`);
+}
