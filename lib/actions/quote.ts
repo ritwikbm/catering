@@ -15,14 +15,14 @@ const quoteSchema = z.object({
   targeting: z
     .enum(["direct_vendor", "public_open", "selected_only", "selected_open"])
     .default("public_open"),
-  event_type: z.string().trim().min(1, "Select an event type"),
+  event_type: z.string().trim().min(1, "Please select what kind of event it is"),
   event_date: z
     .string()
     .trim()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Select a valid date"),
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Please select a valid date"),
   event_time: z.string().trim().optional(),
-  event_location: z.string().trim().min(3, "Enter event location"),
-  guest_count: z.coerce.number().int().min(1, "Guest count must be at least 1"),
+  event_location: z.string().trim().min(3, "Please enter where the event will be"),
+  guest_count: z.coerce.number().int().min(1, "How many guests?"),
   budget_min: z.string().optional(),
   budget_max: z.string().optional(),
   cuisine_preferences: z.string().optional(),
@@ -35,13 +35,13 @@ export async function createQuotationRequestAction(
   _prev: ActionResult,
   formData: FormData
 ): Promise<ActionResult> {
-  const supabase = createClient();
+  const supabase: any = createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/login?next=/quote");
 
-  const raw = Object.fromEntries(formData);
+  const raw = Object.fromEntries(formData.entries());
   const parsed = quoteSchema.safeParse(raw);
   if (!parsed.success) {
     return { error: parsed.error.flatten().fieldErrors };
@@ -55,32 +55,27 @@ export async function createQuotationRequestAction(
     .map((v) => String(v))
     .filter(Boolean);
 
-  // টার্গেটিং অনুযায়ী ভ্যালিডেশন
   if (targeting === "direct_vendor" && vendorIds.length !== 1) {
     return {
       error: {
-        vendor_ids: ["Select exactly one caterer for a direct custom request"],
+        vendor_ids: ["Please choose the one caterer you want to ask"],
       },
     };
   }
+
   if (
     (targeting === "selected_only" || targeting === "selected_open") &&
     vendorIds.length === 0
   ) {
     return {
       error: {
-        vendor_ids: ["Select at least one caterer for this targeting mode"],
+        vendor_ids: ["Please select at least one caterer"],
       },
     };
   }
 
   const customEventType = String(formData.get("event_type_custom") || "").trim();
   const eventTypeFinal = customEventType || d.event_type;
-  if (d.event_type === "Other" && !customEventType) {
-    return {
-      error: { event_type: ["Please specify the custom event type"] },
-    };
-  }
 
   const isPublic =
     targeting === "public_open" || targeting === "selected_open";
@@ -97,11 +92,11 @@ export async function createQuotationRequestAction(
   const budgetMin = d.budget_min ? Number(d.budget_min) : null;
   const budgetMax = d.budget_max ? Number(d.budget_max) : null;
 
-  const { data: inserted, error } = await supabase
+  const { data: insertedRaw, error } = await supabase
     .from("quotation_requests")
     .insert({
       customer_id: user.id,
-      title: d.title || null,
+      title: d.title || `${eventTypeFinal} catering`,
       event_type: eventTypeFinal,
       event_date: d.event_date,
       event_time: d.event_time || null,
@@ -120,15 +115,15 @@ export async function createQuotationRequestAction(
     .select("id")
     .single();
 
+  const inserted = insertedRaw as any;
   if (error || !inserted) {
     return {
       error: {
-        _form: [error?.message ?? "Failed to submit quotation request"],
+        _form: ["Could not submit your request. Please try again."],
       },
     };
   }
 
-  // ভেন্ডর রিসিপিয়েন্ট যোগ (থাকলে)
   if (vendorIds.length > 0) {
     const recipients = vendorIds.map((vendor_id) => ({
       quotation_request_id: inserted.id,
@@ -141,9 +136,10 @@ export async function createQuotationRequestAction(
       .insert(recipients);
 
     if (recErr) {
-      // ব্যর্থ হলে তৈরি হওয়া রিকোয়েস্ট মুছে ফেলা
       await supabase.from("quotation_requests").delete().eq("id", inserted.id);
-      return { error: { _form: [recErr.message] } };
+      return {
+        error: { _form: ["Could not invite the selected caterers. Please try again."] },
+      };
     }
   }
 

@@ -2,14 +2,19 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { updateVendorProfileAction } from "@/lib/actions/vendor-profile";
+import { getBusinessTypeLabel } from "@/lib/vendor-categories";
+import { Badge } from "@/components/ui/badge";
+import { ShieldCheck } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
-export default async function VendorProfileBuilderPage() {
+export default async function VendorProfileBuilderPage({
+  searchParams,
+}: {
+  searchParams?: { saved?: string; error?: string };
+}) {
   const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
   const { data: membership } = await supabase
@@ -25,11 +30,10 @@ export default async function VendorProfileBuilderPage() {
     return (
       <div className="mx-auto max-w-2xl px-4 py-12">
         <h1 className="text-2xl font-semibold text-forest-deep">
-          Business Profile Builder
+          My Business Profile
         </h1>
         <p className="mt-2 text-sm text-muted">
-          You do not have an active vendor business profile yet. Complete
-          onboarding first.
+          You do not have an active vendor business profile yet. Complete onboarding first.
         </p>
         <Link
           href="/vendor/onboarding"
@@ -41,20 +45,70 @@ export default async function VendorProfileBuilderPage() {
     );
   }
 
+  const [{ data: areas }, { data: typeRows }, { data: categories }] = await Promise.all([
+    supabase
+      .from("vendor_service_areas")
+      .select("area, city")
+      .eq("vendor_id", vendor.id)
+      .eq("is_active", true),
+    supabase.from("vendors").select("business_type").not("business_type", "is", null).limit(200),
+    supabase.from("categories").select("id, name").order("name"),
+  ]);
+
   const gallery: string[] = Array.isArray(vendor.gallery_urls)
     ? vendor.gallery_urls
     : [];
+  const areasString = (areas ?? [])
+    .map((a: any) => (a.area ? a.area : a.city))
+    .filter(Boolean)
+    .join(", ");
+
+  const uniqueTypes = Array.from(
+    new Set(
+      [
+        vendor.business_type,
+        ...((typeRows ?? []).map((r: any) => r.business_type) as string[]),
+      ].filter(Boolean)
+    )
+  );
+
+  const isVerified = vendor.status === "verified";
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
+      {searchParams?.saved && (
+        <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+          Business profile saved successfully.
+        </div>
+      )}
+      {searchParams?.error && (
+        <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {searchParams.error === "business_type_locked"
+            ? "Business type is locked after verification. Contact admin to change it."
+            : searchParams.error === "invalid_image"
+            ? "Invalid image file. Use JPG/PNG/WebP under 5 MB."
+            : decodeURIComponent(searchParams.error)}
+        </div>
+      )}
+
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-forest-deep">
-            Business Profile Builder
-          </h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-semibold text-forest-deep">
+              My Business Profile
+            </h1>
+            {isVerified ? (
+              <Badge variant="success">
+                <ShieldCheck className="h-3.5 w-3.5" /> Verified
+              </Badge>
+            ) : (
+              <Badge variant="outline">
+                {getBusinessTypeLabel(vendor.status)}
+              </Badge>
+            )}
+          </div>
           <p className="mt-1 text-sm text-muted">
-            Customize your public business identity, logo, cover and food
-            gallery.
+            Manage your public business identity, logo, cover, gallery, specialties and service areas.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <Link
@@ -72,15 +126,12 @@ export default async function VendorProfileBuilderPage() {
           </div>
         </div>
 
-        {vendor.slug && (
-          <Link
-            href={`/caterers/${vendor.slug}`}
-            target="_blank"
-            className="rounded-xl border border-charcoal/15 px-3 py-2 text-xs font-medium hover:bg-gray-50"
-          >
-            Preview Public Profile
-          </Link>
-        )}
+        <Link
+          href="/vendor/preview"
+          className="rounded-xl bg-forest px-4 py-2 text-sm font-medium text-white hover:bg-forest-deep"
+        >
+          Preview Public Profile
+        </Link>
       </div>
 
       <form
@@ -97,6 +148,11 @@ export default async function VendorProfileBuilderPage() {
               required
               className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 px-3 text-sm"
             />
+            {isVerified && (
+              <p className="mt-1 text-[11px] text-muted">
+                Changing a verified business name is recorded in admin notes for review.
+              </p>
+            )}
           </div>
           <div>
             <label className="text-sm font-medium">Tagline</label>
@@ -120,18 +176,61 @@ export default async function VendorProfileBuilderPage() {
           />
         </div>
 
+        <div className="grid gap-4 md:grid-cols-2">
+          <div>
+            <label className="text-sm font-medium">Business type</label>
+            {isVerified ? (
+              <>
+                <input
+                  value={getBusinessTypeLabel(vendor.business_type)}
+                  disabled
+                  className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 bg-gray-50 px-3 text-sm text-muted"
+                />
+                <p className="mt-1 text-[11px] text-muted">
+                  Locked after verification. Contact admin to change business type.
+                </p>
+              </>
+            ) : (
+              <select
+                name="business_type"
+                defaultValue={vendor.business_type ?? ""}
+                className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 bg-white px-3 text-sm"
+              >
+                <option value="">Select business type</option>
+                {uniqueTypes.map((t) => (
+                  <option key={String(t)} value={String(t)}>
+                    {getBusinessTypeLabel(String(t))}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+
+          <div>
+            <label className="text-sm font-medium">
+              Specialties / Service Categories (comma separated)
+            </label>
+            <input
+              name="service_categories"
+              defaultValue={
+                Array.isArray(vendor.service_categories)
+                  ? vendor.service_categories.join(", ")
+                  : ""
+              }
+              placeholder="e.g. Wedding Catering, Corporate Lunch, Kacchi Biryani"
+              className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 px-3 text-sm"
+            />
+          </div>
+        </div>
+
         <div>
           <label className="text-sm font-medium">
-            Specialties / Service Categories (comma separated)
+            Service areas (comma separated, e.g. Gulshan, Banani, Uttara)
           </label>
           <input
-            name="service_categories"
-            defaultValue={
-              Array.isArray(vendor.service_categories)
-                ? vendor.service_categories.join(", ")
-                : ""
-            }
-            placeholder="e.g. Wedding Catering, Corporate Lunch, Kacchi Biryani"
+            name="service_areas"
+            defaultValue={areasString}
+            placeholder="e.g. Gulshan, Banani, Uttara"
             className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 px-3 text-sm"
           />
         </div>
@@ -174,74 +273,81 @@ export default async function VendorProfileBuilderPage() {
           />
         </div>
 
-        {/* Logo & Cover */}
         <div className="grid gap-4 border-t border-charcoal/10 pt-4 md:grid-cols-2">
           <div>
-            <label className="text-sm font-medium">
-              Business Logo (image)
-            </label>
+            <label className="text-sm font-medium">Business Logo</label>
             {vendor.logo_url && (
-              <div className="mt-2">
+              <div className="mt-2 space-y-2">
                 <img
                   src={vendor.logo_url}
                   alt="Logo"
                   className="h-16 w-16 rounded-xl border border-charcoal/10 object-cover"
                 />
+                <label className="flex items-center gap-2 text-xs text-muted">
+                  <input type="checkbox" name="remove_logo" /> Remove current logo
+                </label>
               </div>
             )}
             <input
               type="file"
               name="logo"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp"
               className="mt-2 block w-full text-xs"
             />
           </div>
           <div>
-            <label className="text-sm font-medium">
-              Cover / Banner Image
-            </label>
+            <label className="text-sm font-medium">Cover / Banner Image</label>
             {vendor.cover_url && (
-              <div className="mt-2">
+              <div className="mt-2 space-y-2">
                 <img
                   src={vendor.cover_url}
                   alt="Cover"
                   className="h-20 w-full max-w-xs rounded-xl border border-charcoal/10 object-cover"
                 />
+                <label className="flex items-center gap-2 text-xs text-muted">
+                  <input type="checkbox" name="remove_cover" /> Remove current cover
+                </label>
               </div>
             )}
             <input
               type="file"
               name="cover"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp"
               className="mt-2 block w-full text-xs"
             />
           </div>
         </div>
 
-        {/* Gallery */}
         <div className="border-t border-charcoal/10 pt-4">
           <label className="text-sm font-medium">
-            Food / Event Gallery (multiple images)
+            Food / Event Gallery
           </label>
           {gallery.length > 0 && (
-            <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
               {gallery.map((url, i) => (
-                <img
-                  key={i}
-                  src={url}
-                  alt={`Gallery ${i + 1}`}
-                  className="h-24 w-full rounded-xl border border-charcoal/10 object-cover"
-                />
+                <div key={url} className="space-y-1">
+                  <img
+                    src={url}
+                    alt={`Gallery ${i + 1}`}
+                    className="h-24 w-full rounded-xl border border-charcoal/10 object-cover"
+                  />
+                  <label className="flex items-center gap-1.5 text-[11px] text-muted">
+                    <input type="checkbox" name="remove_gallery" value={url} /> Remove
+                  </label>
+                </div>
               ))}
             </div>
           )}
           <input
             type="file"
             name="gallery"
-            accept="image/*"
+            accept="image/jpeg,image/png,image/webp"
             multiple
             className="mt-2 block w-full text-xs"
           />
+          <p className="mt-1 text-[11px] text-muted">
+            JPG/PNG/WebP, max 5 MB per image.
+          </p>
         </div>
 
         <button
