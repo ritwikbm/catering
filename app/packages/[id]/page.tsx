@@ -1,109 +1,106 @@
-"use server";
-import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { MapPin, Clock, Users, ShieldCheck, CheckCircle2, ShoppingBag, MessageSquare, ArrowLeft } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { formatBDT } from "@/lib/utils";
+import { PackageCodeCopy } from "@/components/packages/package-code-copy";
 
-export async function createPackageOrderAction(formData: FormData): Promise<void> {
+export const dynamic = "force-dynamic";
+
+export default async function PackageDetailPage({ params }: { params: any }) {
+  const resolved = await Promise.resolve(params);
+  const id = String(resolved?.id || "");
   const supabase: any = createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
-
-  const package_id = String(formData.get("package_id") || "").trim();
-  const quantity = Number(formData.get("quantity") || 0);
-  const delivery_date = String(formData.get("delivery_date") || "").trim();
-  const delivery_time = String(formData.get("delivery_time") || "").trim() || null;
-  const delivery_address = String(formData.get("delivery_address") || "").trim();
-  const special_instructions = String(formData.get("special_instructions") || "").trim() || null;
-
-  if (!package_id || !Number.isFinite(quantity) || quantity <= 0 || !delivery_date || !delivery_address) {
-    redirect(`/packages/${package_id}/order?error=missing`);
-  }
+  if (!user) redirect(`/login?next=/packages/${id}`);
 
   const { data: pkgRaw } = await supabase
     .from("catering_packages")
-    .select("*, vendors(id, business_name)")
-    .eq("id", package_id).maybeSingle();
+    .select("*, vendors(id, business_name, slug, city, district, logo_url, status)")
+    .eq("id", id).maybeSingle();
   const pkg = pkgRaw as any;
-  if (!pkg) redirect("/packages");
-  if (!pkg.is_available) redirect(`/packages/${package_id}/order?error=unavailable`);
-  if (pkg.min_guests && quantity < Number(pkg.min_guests)) {
-    redirect(`/packages/${package_id}/order?error=below_min`);
-  }
-  if (pkg.max_guests && quantity > Number(pkg.max_guests)) {
-    redirect(`/packages/${package_id}/order?error=above_max`);
-  }
+  if (!pkg) notFound();
 
-  const price = Number(pkg.price || 0);
-  const delivery_charge = Number(pkg.delivery_charge || 0);
-  const subtotal = quantity * price;
-  const grand_total = subtotal + delivery_charge;
+  const vendor = pkg.vendors || {};
+  const isVerified = vendor.status === "verified";
   const isPerPerson = pkg.pricing_model === "per_person";
 
-  const orderNumber = `ORD-${Date.now().toString().slice(-6)}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
+  const { data: vmRaw } = await supabase.from("vendor_members").select("user_id")
+    .eq("vendor_id", pkg.vendor_id).eq("is_active", true).limit(1).maybeSingle();
+  const vendorUserId = vmRaw?.user_id as string | undefined;
+  const messageHref = vendorUserId
+    ? `/messages?with=${vendorUserId}${pkg.package_code ? `&package=${pkg.package_code}` : ""}`
+    : "#";
 
-  const { data: order, error } = await supabase.from("orders").insert({
-    order_number: orderNumber,
-    customer_id: user.id,
-    vendor_id: pkg.vendor_id,
-    package_id: pkg.id,
-    event_id: null,
-    status: "awaiting_confirmation",
-    payment_status: "unpaid",
-    event_type: "Package Order",
-    event_date: delivery_date,
-    event_time: delivery_time,
-    guest_count: isPerPerson ? quantity : null,
-    delivery_address,
-    special_instructions:
-      (special_instructions ? special_instructions + "\n\n" : "") +
-      `Package: ${pkg.name}${pkg.package_code ? ` (${pkg.package_code})` : ""}`,
-    subtotal,
-    discount_total: 0,
-    delivery_charge,
-    service_charge: 0,
-    tax_total: 0,
-    platform_commission: 0,
-    vendor_payable: subtotal,
-    grand_total,
-    currency: "BDT",
-    ordering_method: "package_direct",
-  }).select("id").single();
-
-  if (error || !order) redirect(`/packages/${package_id}/order?error=${encodeURIComponent(error?.message || "failed")}`);
-
-  try {
-    await supabase.from("order_items").insert({
-      order_id: order.id,
-      description: `${pkg.name} × ${quantity} ${isPerPerson ? "persons" : "packages"}`,
-      quantity,
-      unit_price: price,
-      per_person: isPerPerson,
-      line_total: subtotal,
-      sort_order: 0,
-    });
-  } catch {}
-
-  try {
-    await supabase.from("order_status_history").insert({
-      order_id: order.id,
-      to_status: "awaiting_confirmation",
-      note: "Standalone package order placed",
-    });
-  } catch {}
-
-  const { data: vms } = await supabase.from("vendor_members").select("user_id").eq("vendor_id", pkg.vendor_id).eq("is_active", true);
-  const userIds = Array.from(new Set(((vms ?? []) as any[]).map((m) => String(m.user_id)).filter(Boolean)));
-  if (userIds.length) {
-    await supabase.from("notifications").insert(
-      userIds.map((uid) => ({
-        user_id: uid, type: "order", title: "New Package Order",
-        body: `${pkg.name} — ${quantity} ${isPerPerson ? "persons" : "packages"}`,
-        link: `/orders/${order.id}`,
-      }))
-    );
-  }
-
-  revalidatePath("/vendor/my-work");
-  revalidatePath("/dashboard");
-  redirect(`/orders/${order.id}?created=1`);
+  return (
+    <div className="mx-auto max-w-3xl px-4 py-8">
+      <Link href="/packages" className="inline-flex items-center gap-1 text-xs text-emerald-700 underline">
+        <ArrowLeft className="h-3 w-3" /> All Packages
+      </Link>
+      <div className="mt-3 overflow-hidden rounded-3xl border border-charcoal/10 bg-white shadow-card">
+        {pkg.image_url && <img src={pkg.image_url} alt={pkg.name} className="h-56 w-full object-cover" />}
+        <div className="p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h1 className="text-2xl font-semibold text-forest-deep">{pkg.name}</h1>
+              <Link href={vendor.slug ? `/caterers/${vendor.slug}` : "#"}
+                className="mt-1 inline-flex items-center gap-1.5 text-sm text-muted hover:text-forest">
+                {vendor.logo_url ? (
+                  <img src={vendor.logo_url} alt={vendor.business_name} className="h-6 w-6 rounded-md object-cover" />
+                ) : (
+                  <span className="grid h-6 w-6 place-items-center rounded-md bg-forest text-[10px] font-bold text-white">
+                    {String(vendor.business_name || "V").charAt(0).toUpperCase()}
+                  </span>
+                )}
+                {vendor.business_name || "Vendor"}
+                {isVerified && <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />}
+              </Link>
+            </div>
+            {pkg.package_code && (
+              <div className="text-right">
+                <p className="text-[10px] uppercase tracking-wide text-muted">Package Code</p>
+                <PackageCodeCopy code={pkg.package_code} />
+              </div>
+            )}
+          </div>
+          {pkg.description && <p className="mt-3 text-sm text-charcoal">{pkg.description}</p>}
+          <div className="mt-5 flex flex-wrap items-baseline gap-3">
+            <p className="text-3xl font-bold text-forest">{formatBDT(Number(pkg.price || 0))}</p>
+            <span className="text-sm text-muted">{isPerPerson ? "/ person" : "/ package"}</span>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-4 text-sm text-muted">
+            {vendor.city && <span className="inline-flex items-center gap-1"><MapPin className="h-4 w-4" />{vendor.city}{vendor.district ? `, ${vendor.district}` : ""}</span>}
+            <span className="inline-flex items-center gap-1"><Users className="h-4 w-4" />Min {pkg.min_guests || 1}{pkg.max_guests ? `, max ${pkg.max_guests}` : "+"}</span>
+            {pkg.delivery_charge > 0 && <span className="inline-flex items-center gap-1"><Clock className="h-4 w-4" />Delivery: {formatBDT(Number(pkg.delivery_charge))}</span>}
+          </div>
+          {Array.isArray(pkg.includes) && pkg.includes.length > 0 && (
+            <div className="mt-5 border-t border-charcoal/10 pt-4">
+              <p className="text-xs font-medium uppercase tracking-wide text-muted">Includes</p>
+              <ul className="mt-2 grid gap-1.5 text-sm sm:grid-cols-2">
+                {pkg.includes.map((inc: any, i: number) => (
+                  <li key={i} className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-forest" /> {String(inc)}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <div className="mt-6 flex flex-wrap gap-2">
+            <Link href={`/packages/${pkg.id}/order`} className="inline-flex items-center gap-2 rounded-xl bg-forest px-5 py-2.5 text-sm font-medium text-white hover:bg-forest-deep">
+              <ShoppingBag className="h-4 w-4" /> Order this Package
+            </Link>
+            {vendorUserId && (
+              <Link href={messageHref} className="inline-flex items-center gap-2 rounded-xl border border-charcoal/15 bg-white px-5 py-2.5 text-sm font-medium hover:bg-gray-50">
+                <MessageSquare className="h-4 w-4" /> Message Vendor
+              </Link>
+            )}
+            {vendor.slug && (
+              <Link href={`/caterers/${vendor.slug}`} className="inline-flex items-center gap-2 rounded-xl border border-charcoal/15 bg-white px-5 py-2.5 text-sm font-medium hover:bg-gray-50">
+                View Vendor
+              </Link>
+            )}
+          </div>
+          <p className="mt-3 text-xs text-muted">No event required — order standalone. Mention package code in messages if you have questions.</p>
+        </div>
+      </div>
+    </div>
+  );
 }
