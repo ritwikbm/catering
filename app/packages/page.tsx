@@ -1,94 +1,114 @@
 import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { MapPin, Clock, Users, ShieldCheck, CheckCircle2, ShoppingBag, MessageSquare, ArrowLeft } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { Button } from "@/components/ui/button";
 import { formatBDT } from "@/lib/utils";
-import { EmptyState } from "@/components/ui/empty-state";
+import { PackageCodeCopy } from "@/components/packages/package-code-copy";
 
 export const dynamic = "force-dynamic";
 
-export default async function PackagesPage({ searchParams }: { searchParams?: any }) {
-  const sp = (await Promise.resolve(searchParams)) || {};
-  const q = String(sp?.q || "").trim();
-  const maxPrice = Number(sp?.max_price || "");
+export default async function PackageDetailPage({ params }: { params: any }) {
+  const resolved = await Promise.resolve(params);
+  const id = String(resolved?.id || "");
 
   const supabase: any = createClient();
-  let query = supabase
-    .from("catering_packages")
-    .select("id, name, description, price, pricing_model, min_guests, max_guests, delivery_charge, includes, image_url, package_code, vendors(business_name, slug, status, city, district)")
-    .eq("is_available", true)
-    .order("price", { ascending: true });
-  if (q) query = query.ilike("name", `%${q}%`);
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect(`/login?next=/packages/${id}`);
 
-  const { data } = await query;
-  let packages: any[] = ((data ?? []) as any[]).filter((p) => {
-    const v = p.vendors as { status?: string } | null;
-    return v?.status === "verified";
-  });
-  if (Number.isFinite(maxPrice) && maxPrice > 0) {
-    packages = packages.filter((p) => Number(p.price) <= maxPrice);
-  }
+  const { data: pkgRaw } = await supabase
+    .from("catering_packages")
+    .select("*, vendors(id, business_name, slug, city, district, logo_url, status)")
+    .eq("id", id).maybeSingle();
+  const pkg = pkgRaw as any;
+  if (!pkg) notFound();
+
+  const vendor = pkg.vendors || {};
+  const isVerified = vendor.status === "verified";
+  const isPerPerson = pkg.pricing_model === "per_person";
+
+  const { data: vmRaw } = await supabase.from("vendor_members").select("user_id")
+    .eq("vendor_id", pkg.vendor_id).eq("is_active", true).limit(1).maybeSingle();
+  const vendorUserId = vmRaw?.user_id as string | undefined;
+  const messageHref = vendorUserId
+    ? `/messages?with=${vendorUserId}${pkg.package_code ? `&package=${pkg.package_code}` : ""}`
+    : "#";
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10">
-      <h1 className="text-3xl font-semibold text-forest-deep">Catering Packages</h1>
-      <p className="mt-1 text-sm text-muted">Fixed menus and per-person packages — order directly, no event needed.</p>
+    <div className="mx-auto max-w-3xl px-4 py-8">
+      <Link href="/packages" className="inline-flex items-center gap-1 text-xs text-emerald-700 underline">
+        <ArrowLeft className="h-3 w-3" /> All Packages
+      </Link>
 
-      <form className="mt-6 flex flex-col gap-2 rounded-2xl border border-charcoal/10 bg-white p-3 shadow-card md:flex-row">
-        <input name="q" defaultValue={q} placeholder="Search package name (e.g. Buffet, Kacchi)"
-          className="h-10 flex-1 rounded-xl border border-charcoal/15 px-3 text-sm" />
-        <input name="max_price" type="number" defaultValue={sp?.max_price ?? ""} placeholder="Max price"
-          className="h-10 rounded-xl border border-charcoal/15 px-3 text-sm md:w-56" />
-        <Button type="submit">Filter</Button>
-      </form>
-
-      {packages.length === 0 ? (
-        <div className="mt-8">
-          <EmptyState title="No packages found" description="Try adjusting your filter or request a custom quote." actionLabel="Request Custom Quote" actionHref="/quote" />
-        </div>
-      ) : (
-        <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {packages.map((p) => {
-            const vendor = p.vendors as { business_name?: string; slug?: string; city?: string } | null;
-            const includes: string[] = Array.isArray(p.includes) ? p.includes : [];
-            return (
-              <div key={p.id} className="flex flex-col justify-between overflow-hidden rounded-2xl border border-charcoal/10 bg-white shadow-card">
-                {p.image_url && (
-                  <img src={p.image_url} alt={p.name} className="h-40 w-full object-cover" />
+      <div className="mt-3 overflow-hidden rounded-3xl border border-charcoal/10 bg-white shadow-card">
+        {pkg.image_url && <img src={pkg.image_url} alt={pkg.name} className="h-56 w-full object-cover" />}
+        <div className="p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h1 className="text-2xl font-semibold text-forest-deep">{pkg.name}</h1>
+              <Link href={vendor.slug ? `/caterers/${vendor.slug}` : "#"}
+                className="mt-1 inline-flex items-center gap-1.5 text-sm text-muted hover:text-forest">
+                {vendor.logo_url ? (
+                  <img src={vendor.logo_url} alt={vendor.business_name} className="h-6 w-6 rounded-md object-cover" />
+                ) : (
+                  <span className="grid h-6 w-6 place-items-center rounded-md bg-forest text-[10px] font-bold text-white">
+                    {String(vendor.business_name || "V").charAt(0).toUpperCase()}
+                  </span>
                 )}
-                <div className="flex flex-1 flex-col justify-between p-6">
-                  <div>
-                    <p className="text-xs text-muted">{vendor?.business_name} • {vendor?.city}</p>
-                    <h2 className="mt-1 text-lg font-semibold text-forest-deep">{p.name}</h2>
-                    <p className="mt-1 text-sm text-muted line-clamp-2">{p.description}</p>
-                    <p className="mt-3 text-xl font-semibold text-forest">
-                      {formatBDT(Number(p.price))}
-                      <span className="text-xs font-normal text-muted">
-                        {p.pricing_model === "per_person" ? " / person" : " / package"}
-                      </span>
-                    </p>
-                    <p className="mt-1 text-xs text-muted">
-                      Min guests: {p.min_guests}{p.max_guests ? `–${p.max_guests}` : "+"}
-                    </p>
-                    {p.package_code && (
-                      <p className="mt-1 font-mono text-[10px] text-muted">Code: {p.package_code}</p>
-                    )}
-                    {includes.length > 0 && (
-                      <ul className="mt-3 space-y-1 text-xs text-muted">
-                        {includes.slice(0, 3).map((inc, i) => <li key={i}>• {inc}</li>)}
-                      </ul>
-                    )}
-                  </div>
-                  <div className="mt-5 flex gap-2">
-                    <Link href={`/packages/${p.id}`} className="flex-1">
-                      <Button className="w-full">View & Order</Button>
-                    </Link>
-                  </div>
-                </div>
+                {vendor.business_name || "Vendor"}
+                {isVerified && <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />}
+              </Link>
+            </div>
+            {pkg.package_code && (
+              <div className="text-right">
+                <p className="text-[10px] uppercase tracking-wide text-muted">Package Code</p>
+                <PackageCodeCopy code={pkg.package_code} />
               </div>
-            );
-          })}
+            )}
+          </div>
+
+          {pkg.description && <p className="mt-3 text-sm text-charcoal">{pkg.description}</p>}
+
+          <div className="mt-5 flex flex-wrap items-baseline gap-3">
+            <p className="text-3xl font-bold text-forest">{formatBDT(Number(pkg.price || 0))}</p>
+            <span className="text-sm text-muted">{isPerPerson ? "/ person" : "/ package"}</span>
+          </div>
+
+          <div className="mt-3 flex flex-wrap gap-4 text-sm text-muted">
+            {vendor.city && <span className="inline-flex items-center gap-1"><MapPin className="h-4 w-4" />{vendor.city}{vendor.district ? `, ${vendor.district}` : ""}</span>}
+            <span className="inline-flex items-center gap-1"><Users className="h-4 w-4" />Min {pkg.min_guests || 1}{pkg.max_guests ? `, max ${pkg.max_guests}` : "+"}</span>
+            {pkg.delivery_charge > 0 && <span className="inline-flex items-center gap-1"><Clock className="h-4 w-4" />Delivery: {formatBDT(Number(pkg.delivery_charge))}</span>}
+          </div>
+
+          {Array.isArray(pkg.includes) && pkg.includes.length > 0 && (
+            <div className="mt-5 border-t border-charcoal/10 pt-4">
+              <p className="text-xs font-medium uppercase tracking-wide text-muted">Includes</p>
+              <ul className="mt-2 grid gap-1.5 text-sm sm:grid-cols-2">
+                {pkg.includes.map((inc: any, i: number) => (
+                  <li key={i} className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-forest" /> {String(inc)}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <div className="mt-6 flex flex-wrap gap-2">
+            <Link href={`/packages/${pkg.id}/order`} className="inline-flex items-center gap-2 rounded-xl bg-forest px-5 py-2.5 text-sm font-medium text-white hover:bg-forest-deep">
+              <ShoppingBag className="h-4 w-4" /> Order this Package
+            </Link>
+            {vendorUserId && (
+              <Link href={messageHref} className="inline-flex items-center gap-2 rounded-xl border border-charcoal/15 bg-white px-5 py-2.5 text-sm font-medium hover:bg-gray-50">
+                <MessageSquare className="h-4 w-4" /> Message Vendor
+              </Link>
+            )}
+            {vendor.slug && (
+              <Link href={`/caterers/${vendor.slug}`} className="inline-flex items-center gap-2 rounded-xl border border-charcoal/15 bg-white px-5 py-2.5 text-sm font-medium hover:bg-gray-50">
+                View Vendor
+              </Link>
+            )}
+          </div>
+
+          <p className="mt-3 text-xs text-muted">No event required — order standalone. Mention package code in messages if you have questions.</p>
         </div>
-      )}
+      </div>
     </div>
   );
 }
