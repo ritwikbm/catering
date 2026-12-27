@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { ShoppingBag } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +22,7 @@ async function sendMessage(formData: FormData) {
 export default async function MessagesPage({ searchParams }: { searchParams?: any }) {
   const sp = (await Promise.resolve(searchParams)) || {};
   const activePartner = String(sp?.with || "");
+  const packageCode = String(sp?.package || "").trim();
 
   const supabase: any = createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -37,6 +39,7 @@ export default async function MessagesPage({ searchParams }: { searchParams?: an
     const pid = m.sender_id === user.id ? m.recipient_id : m.sender_id;
     if (pid) partnerIds.add(String(pid));
   });
+  if (activePartner) partnerIds.add(activePartner);
 
   const partnerNames = new Map<string, string>();
   if (partnerIds.size) {
@@ -70,12 +73,23 @@ export default async function MessagesPage({ searchParams }: { searchParams?: an
     return !activePartner || partnerId === activePartner;
   });
 
-  const activeName = activePartner ? (partnerNames.get(activePartner) || activePartner.slice(0, 8)) : "";
+  const activeName = activePartner ? partnerNames.get(activePartner) || activePartner.slice(0, 8) : "";
+  const defaultBody = packageCode ? `Hi, I'm interested in package ${packageCode}.` : "";
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">
       <h1 className="text-2xl font-semibold text-forest-deep">Messages</h1>
       <p className="mt-1 text-sm text-muted">Direct chat with your caterers.</p>
+
+      {packageCode && activePartner && (
+        <div className="mt-4 flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4">
+          <ShoppingBag className="mt-0.5 h-5 w-5 text-amber-700" />
+          <div>
+            <p className="font-semibold text-amber-900">Asking about package <span className="font-mono">{packageCode}</span></p>
+            <p className="mt-0.5 text-xs text-amber-900">Mention this code in your message so the vendor knows exactly which package you mean.</p>
+          </div>
+        </div>
+      )}
 
       <div className="mt-6 grid gap-6 md:grid-cols-3">
         <div className="rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card">
@@ -116,7 +130,8 @@ export default async function MessagesPage({ searchParams }: { searchParams?: an
             <form action={sendMessage} className="mt-4 flex gap-2">
               <input type="hidden" name="recipient_id" value={activePartner} />
               <input type="hidden" name="quotation_request_id" value={sp?.request ?? ""} />
-              <input name="body" required placeholder="Write a message..." className="h-10 flex-1 rounded-xl border border-charcoal/15 px-3 text-sm" />
+              <input name="body" required placeholder="Write a message..." defaultValue={defaultBody}
+                className="h-10 flex-1 rounded-xl border border-charcoal/15 px-3 text-sm" />
               <button type="submit" className="h-10 rounded-xl bg-emerald-700 px-4 text-sm font-medium text-white">Send</button>
             </form>
           )}
