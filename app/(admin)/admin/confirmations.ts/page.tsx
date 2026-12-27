@@ -52,7 +52,7 @@ export default async function AdminConfirmationsPage() {
                 Event: {o.event_date ?? "—"} • Total: {formatBDT(Number(o.grand_total || 0))} • Status: {String(o.status).replace(/_/g, " ")}
               </p>
             </div>
-            <Link href={`/orders/${o.id}`} className="text-xs text-emerald-700 underline">Open</Link>
+            <Link href={`/admin/orders/${o.id}`} className="text-xs text-emerald-700 underline">Open</Link>
           </div>
         ))}
         {list.length === 0 && <p className="text-sm text-muted">No confirmation records yet.</p>}

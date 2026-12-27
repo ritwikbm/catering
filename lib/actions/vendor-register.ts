@@ -34,13 +34,7 @@ export async function registerVendorAction(formData: FormData): Promise<void> {
     },
   });
 
-  if (suErr) {
-    redirect(`/vendor/register?error=${encodeURIComponent(suErr.message)}`);
-  }
-
-  if (signup?.session) {
-    redirect("/vendor/onboarding?welcome=1");
-  }
-
-  redirect("/login?check_email=1");
+  if (suErr) redirect(`/vendor/register?error=${encodeURIComponent(suErr.message)}`);
+  if (signup?.session) redirect("/vendor/onboarding?welcome=1");
+  redirect("/login?check_email=1&role=vendor");
 }

@@ -1,3 +1,5 @@
+"use client";
+
 import { switchRoleModeAction } from "@/lib/actions/role-switch";
 
 export function RoleSwitcher({ activeMode, canAdmin }: { activeMode: string; canAdmin: boolean }) {

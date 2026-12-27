@@ -1,35 +1,52 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { Star, MapPin, ShieldCheck, MessageSquare, ExternalLink } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { formatBDT } from "@/lib/utils";
 import { customerStatusLabel } from "@/lib/status-labels";
-import {
-  respondToQuotationAction,
-  closeRequestAction,
-} from "@/lib/actions/quotation-response";
+import { respondToQuotationAction, closeRequestAction } from "@/lib/actions/quotation-response";
 
 export const dynamic = "force-dynamic";
 
-export default async function RequestDetailPage({ params }: { params: any }) {
+export default async function RequestDetailPage({
+  params,
+  searchParams,
+}: {
+  params: any;
+  searchParams?: any;
+}) {
   const resolved = await Promise.resolve(params);
   const id = String(resolved?.id || "");
+  const sp = (await Promise.resolve(searchParams)) || {};
 
   const supabase: any = createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const { data: reqRaw } = await supabase
-    .from("quotation_requests").select("*")
-    .eq("id", id).eq("customer_id", user.id).maybeSingle();
-  const request = reqRaw as any;
+  const { data: requestRaw } = await supabase
+    .from("quotation_requests")
+    .select("*")
+    .eq("id", id)
+    .eq("customer_id", user.id)
+    .maybeSingle();
+  const request = requestRaw as any;
   if (!request) notFound();
 
+  // Mark all "sent" quotations as viewed (fire-and-forget style update)
+  await supabase
+    .from("quotations")
+    .update({ status: "viewed" })
+    .eq("quotation_request_id", id)
+    .eq("status", "sent");
+
   const [{ data: qRaw }, { data: rRaw }] = await Promise.all([
-    supabase.from("quotations")
-      .select("*, vendors(id, business_name, city, slug)")
+    supabase
+      .from("quotations")
+      .select("*, vendors(id, business_name, slug, city, district, status, years_experience, logo_url)")
       .eq("quotation_request_id", id)
       .order("created_at", { ascending: false }),
-    supabase.from("quotation_recipients")
+    supabase
+      .from("quotation_recipients")
       .select("vendor_id, status, vendors(business_name)")
       .eq("quotation_request_id", id),
   ]);
@@ -38,28 +55,97 @@ export default async function RequestDetailPage({ params }: { params: any }) {
   const recipients: any[] = (rRaw ?? []) as any[];
 
   const vendorIds = quotations.map((q) => q.vendor_id).filter(Boolean);
-  let vendorUserMap = new Map<string, string>();
+  const ratingsByVendor = new Map<string, { avg: number; count: number }>();
+  const vendorUserMap = new Map<string, string>();
+  const orderByQuotation = new Map<string, string>();
+
   if (vendorIds.length) {
-    const { data: vm } = await supabase
-      .from("vendor_members").select("vendor_id, user_id")
-      .in("vendor_id", vendorIds).eq("is_active", true);
-    (vm ?? []).forEach((m: any) => {
-      if (!vendorUserMap.has(m.vendor_id)) vendorUserMap.set(m.vendor_id, m.user_id);
+    const acceptedIds = quotations
+      .filter((q) => String(q.status || "").toLowerCase() === "accepted")
+      .map((q) => q.id);
+
+    const promises: any[] = [
+      supabase.from("reviews").select("vendor_id, rating").in("vendor_id", vendorIds),
+      supabase.from("vendor_members").select("vendor_id, user_id").in("vendor_id", vendorIds).eq("is_active", true),
+    ];
+    if (acceptedIds.length) {
+      promises.push(supabase.from("orders").select("id, quotation_id").in("quotation_id", acceptedIds));
+    }
+
+    const results = await Promise.all(promises);
+    const revRaw = results[0]?.data;
+    const vmRaw = results[1]?.data;
+    const ordRaw = results[2]?.data;
+
+    const grouped = new Map<string, number[]>();
+    ((revRaw ?? []) as any[]).forEach((r) => {
+      const arr = grouped.get(String(r.vendor_id)) ?? [];
+      arr.push(Number(r.rating || 0));
+      grouped.set(String(r.vendor_id), arr);
+    });
+    grouped.forEach((arr, key) => {
+      ratingsByVendor.set(key, { avg: arr.reduce((a, b) => a + b, 0) / arr.length, count: arr.length });
+    });
+    ((vmRaw ?? []) as any[]).forEach((m) => {
+      if (m.vendor_id && m.user_id && !vendorUserMap.has(String(m.vendor_id))) {
+        vendorUserMap.set(String(m.vendor_id), String(m.user_id));
+      }
+    });
+    ((ordRaw ?? []) as any[]).forEach((o) => {
+      if (o.quotation_id && o.id) orderByQuotation.set(String(o.quotation_id), String(o.id));
     });
   }
 
-  const total = (q: any) =>
-    Number(q.total_amount ?? q.grand_total ?? q.amount ?? 0);
+  const total = (q: any) => Number(q?.total_amount ?? q?.grand_total ?? q?.amount ?? 0);
+  const sort = String(sp?.sort || "recent");
+  const sorted = [...quotations].sort((a, b) => {
+    if (sort === "price_asc") return total(a) - total(b);
+    if (sort === "price_desc") return total(b) - total(a);
+    if (sort === "rating") {
+      return (ratingsByVendor.get(String(b.vendor_id))?.avg || 0) - (ratingsByVendor.get(String(a.vendor_id))?.avg || 0);
+    }
+    return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+  });
+
+  const cheapest = quotations.length ? Math.min(...quotations.map(total)) : 0;
+  const highestRated = quotations.length
+    ? quotations.reduce((best, q) => {
+        const br = ratingsByVendor.get(String(best.vendor_id))?.avg || 0;
+        const qr = ratingsByVendor.get(String(q.vendor_id))?.avg || 0;
+        return qr > br ? q : best;
+      }, quotations[0])
+    : null;
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
       <Link href="/dashboard" className="text-xs text-emerald-700 underline">← Dashboard</Link>
-      <h1 className="mt-1 text-2xl font-semibold text-forest-deep">
+
+      {sp.responded === "accept" && (
+        <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+          Quotation accepted. An order has been created and the caterer has been notified.
+        </div>
+      )}
+      {sp.responded === "reject" && (
+        <div className="mt-3 rounded-xl border border-charcoal/15 bg-white px-3 py-2 text-sm text-muted">
+          Quotation rejected.
+        </div>
+      )}
+      {sp.closed && (
+        <div className="mt-3 rounded-xl border border-charcoal/15 bg-white px-3 py-2 text-sm text-muted">
+          Request closed. No more offers will be accepted.
+        </div>
+      )}
+      {sp.error === "order_failed" && (
+        <div className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+          Could not create the order. Please contact support.
+        </div>
+      )}
+
+      <h1 className="mt-2 text-2xl font-semibold text-forest-deep">
         {request.title || "Catering Request"}
       </h1>
       <p className="mt-1 text-sm text-muted">
-        {request.event_type} • {request.event_date} {request.event_time || ""} •{" "}
-        {request.guest_count} guests • {request.event_location}
+        {request.event_type} • {request.event_date} {request.event_time || ""} • {request.guest_count} guests • {request.event_location}
       </p>
       <p className="mt-1 text-xs text-muted">Status: {customerStatusLabel(request.status)}</p>
 
@@ -70,19 +156,47 @@ export default async function RequestDetailPage({ params }: { params: any }) {
         </div>
       )}
 
-      <div className="mt-6 flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-forest-deep">
-          Offers ({quotations.length})
-        </h2>
-        {request.status === "open" && (
-          <form action={closeRequestAction}>
-            <input type="hidden" name="request_id" value={request.id} />
-            <button type="submit" className="rounded-lg border border-charcoal/15 px-3 py-1.5 text-xs hover:bg-gray-50">
-              Close request
-            </button>
-          </form>
-        )}
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-semibold text-forest-deep">Offers ({quotations.length})</h2>
+        <div className="flex flex-wrap gap-2">
+          {quotations.length > 1 && (
+            <>
+              <Link href={`/dashboard/requests/${request.id}?sort=price_asc`}
+                className={`rounded-xl px-3 py-1.5 text-xs font-medium ${sort === "price_asc" ? "bg-forest text-white" : "border border-charcoal/15 bg-white"}`}>
+                Lowest price
+              </Link>
+              <Link href={`/dashboard/requests/${request.id}?sort=rating`}
+                className={`rounded-xl px-3 py-1.5 text-xs font-medium ${sort === "rating" ? "bg-forest text-white" : "border border-charcoal/15 bg-white"}`}>
+                Highest rated
+              </Link>
+              <Link href={`/dashboard/requests/${request.id}?sort=recent`}
+                className={`rounded-xl px-3 py-1.5 text-xs font-medium ${sort === "recent" ? "bg-forest text-white" : "border border-charcoal/15 bg-white"}`}>
+                Newest
+              </Link>
+            </>
+          )}
+          {request.status === "open" && (
+            <form action={closeRequestAction}>
+              <input type="hidden" name="request_id" value={request.id} />
+              <button type="submit" className="rounded-xl border border-charcoal/15 bg-white px-3 py-1.5 text-xs font-medium hover:bg-gray-50">
+                Close request
+              </button>
+            </form>
+          )}
+        </div>
       </div>
+
+      {quotations.length > 1 && (
+        <div className="mt-3 flex flex-wrap gap-3 text-xs text-muted">
+          <span>Lowest: <strong className="text-forest">{formatBDT(cheapest)}</strong></span>
+          {highestRated && (ratingsByVendor.get(String(highestRated.vendor_id))?.count || 0) > 0 && (
+            <span>
+              Highest rated: <strong className="text-forest">{highestRated.vendors?.business_name}</strong>{" "}
+              ({ratingsByVendor.get(String(highestRated.vendor_id))?.avg.toFixed(1)}★)
+            </span>
+          )}
+        </div>
+      )}
 
       {quotations.length === 0 && (
         <div className="mt-3 rounded-2xl border border-charcoal/10 bg-white p-6 text-sm text-muted shadow-card">
@@ -94,28 +208,76 @@ export default async function RequestDetailPage({ params }: { params: any }) {
       )}
 
       <div className="mt-3 space-y-4">
-        {quotations.map((q) => {
+        {sorted.map((q) => {
           const st = String(q.status || "sent").toLowerCase();
           const canAct = ["sent", "viewed", "revised"].includes(st) && request.status === "open";
-          const vName = q.vendors?.business_name || "Caterer";
-          const vUid = q.vendor_id ? vendorUserMap.get(q.vendor_id) : "";
+          const v = q.vendors || {};
+          const vName = v.business_name || "Caterer";
+          const rating = ratingsByVendor.get(String(q.vendor_id));
+          const vUid = vendorUserMap.get(String(q.vendor_id));
+          const amount = total(q);
+          const isCheapest = amount === cheapest && quotations.length > 1;
+          const isVerified = v.status === "verified";
+          const isHighestRated = Boolean(highestRated && q.vendor_id === highestRated.vendor_id && (rating?.count || 0) > 0 && quotations.length > 1);
+          const orderId = orderByQuotation.get(String(q.id));
+
           return (
-            <div key={q.id} className="rounded-2xl border border-charcoal/10 bg-white p-5 shadow-card">
+            <div key={q.id} className={`rounded-2xl border bg-white p-5 shadow-card ${st === "accepted" ? "border-emerald-300" : "border-charcoal/10"}`}>
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <p className="font-semibold text-forest-deep">{vName}</p>
-                  {q.vendors?.city && <p className="text-xs text-muted">{q.vendors.city}</p>}
-                  <p className="mt-2 text-lg font-semibold text-forest">{formatBDT(total(q))}</p>
+                <div className="flex min-w-0 flex-1 items-start gap-3">
+                  {v.logo_url ? (
+                    <img src={v.logo_url} alt={vName} className="h-12 w-12 rounded-xl border border-charcoal/10 object-cover" />
+                  ) : (
+                    <div className="grid h-12 w-12 place-items-center rounded-xl bg-forest text-lg font-bold text-white">
+                      {vName.charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <p className="font-semibold text-forest-deep">{vName}</p>
+                      {isVerified && (
+                        <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-medium text-emerald-800">
+                          <ShieldCheck className="h-3 w-3" /> Verified
+                        </span>
+                      )}
+                      {isCheapest && (
+                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-800">Lowest price</span>
+                      )}
+                      {isHighestRated && (
+                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-800">Top rated</span>
+                      )}
+                    </div>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-3 text-xs text-muted">
+                      {v.city && (
+                        <span className="inline-flex items-center gap-1">
+                          <MapPin className="h-3 w-3" />
+                          {v.city}{v.district ? `, ${v.district}` : ""}
+                        </span>
+                      )}
+                      {rating && rating.count > 0 && (
+                        <span className="inline-flex items-center gap-1 text-amber-600">
+                          <Star className="h-3 w-3 fill-amber-500 text-amber-500" />
+                          {rating.avg.toFixed(1)} ({rating.count})
+                        </span>
+                      )}
+                      {v.years_experience && <span>{v.years_experience}+ yrs</span>}
+                    </div>
+                  </div>
                 </div>
                 <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${
                   st === "accepted" ? "bg-emerald-100 text-emerald-800"
                   : st === "rejected" ? "bg-red-100 text-red-700"
                   : "bg-amber-100 text-amber-800"
-                }`}>{st}</span>
+                }`}>{st.replace(/_/g, " ")}</span>
+              </div>
+
+              <div className="mt-4 flex flex-wrap items-baseline gap-2">
+                <p className="text-2xl font-bold text-forest">{formatBDT(amount)}</p>
+                <p className="text-xs text-muted">total offer</p>
               </div>
 
               {(q.notes || q.message) && (
-                <p className="mt-2 text-sm text-muted">{q.notes || q.message}</p>
+                <p className="mt-2 whitespace-pre-line text-sm text-muted">{q.notes || q.message}</p>
               )}
 
               <div className="mt-4 flex flex-wrap gap-2">
@@ -126,7 +288,7 @@ export default async function RequestDetailPage({ params }: { params: any }) {
                       <input type="hidden" name="request_id" value={request.id} />
                       <input type="hidden" name="response" value="accept" />
                       <button type="submit" className="rounded-xl bg-emerald-700 px-4 py-2 text-xs font-medium text-white hover:bg-emerald-800">
-                        Accept this offer
+                        Accept & Create Order
                       </button>
                     </form>
                     <form action={respondToQuotationAction}>
@@ -140,19 +302,21 @@ export default async function RequestDetailPage({ params }: { params: any }) {
                   </>
                 )}
                 {vUid && (
-                  <Link
-                    href={`/messages?with=${vUid}&request=${request.id}`}
-                    className="rounded-xl border border-charcoal/15 px-4 py-2 text-xs font-medium hover:bg-gray-50"
-                  >
-                    Message {vName}
+                  <Link href={`/messages?with=${vUid}&request=${request.id}`}
+                    className="inline-flex items-center gap-1 rounded-xl border border-charcoal/15 px-4 py-2 text-xs font-medium hover:bg-gray-50">
+                    <MessageSquare className="h-3 w-3" /> Message
                   </Link>
                 )}
-                {q.vendors?.slug && (
-                  <Link
-                    href={`/caterers/${q.vendors.slug}`}
-                    className="rounded-xl border border-charcoal/15 px-4 py-2 text-xs font-medium hover:bg-gray-50"
-                  >
-                    View Caterer
+                {v.slug && (
+                  <Link href={`/caterers/${v.slug}`}
+                    className="inline-flex items-center gap-1 rounded-xl border border-charcoal/15 px-4 py-2 text-xs font-medium hover:bg-gray-50">
+                    <ExternalLink className="h-3 w-3" /> View Caterer
+                  </Link>
+                )}
+                {st === "accepted" && orderId && (
+                  <Link href={`/orders/${orderId}`}
+                    className="rounded-xl bg-forest px-4 py-2 text-xs font-medium text-white">
+                    Open Order
                   </Link>
                 )}
               </div>
