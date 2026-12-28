@@ -29,7 +29,7 @@ export default async function AdminEventsPage() {
   });
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
+    <div className="mx-auto w-full max-w-6xl px-3 py-6 sm:px-4 sm:py-8">
       <Link href="/admin" className="text-xs text-emerald-700 underline">← Admin</Link>
       <h1 className="mt-1 text-2xl font-semibold text-forest-deep">Multi-Vendor Events</h1>
 
@@ -38,8 +38,8 @@ export default async function AdminEventsPage() {
           const suborders = ordersByEvent.get(String(ev.id)) ?? [];
           const total = suborders.reduce((s, o) => s + Number(o?.grand_total || 0), 0);
           return (
-            <div key={ev.id} className="rounded-2xl border border-charcoal/10 bg-white p-5 shadow-card">
-              <div className="flex flex-wrap items-start justify-between gap-3">
+            <div key={ev.id} className="min-w-0 rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card sm:p-5">
+              <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-start">
                 <div>
                   <h2 className="font-semibold text-forest-deep">{ev.event_name}</h2>
                   <p className="text-xs text-muted">
