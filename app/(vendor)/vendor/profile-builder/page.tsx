@@ -131,6 +131,12 @@ export default async function VendorProfileBuilderPage({
 
           <div className="mt-3 flex flex-wrap gap-2">
             <Link
+              href="/profile/settings"
+              className="rounded-xl border border-charcoal/15 bg-white px-3 py-2 text-xs font-medium hover:bg-gray-50"
+            >
+              Account Settings
+            </Link>
+            <Link
               href="/vendor/menu"
               className="rounded-xl border border-charcoal/15 bg-white px-3 py-2 text-xs font-medium hover:bg-gray-50"
             >
