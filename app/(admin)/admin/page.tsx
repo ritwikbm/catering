@@ -56,7 +56,7 @@ export default async function AdminOverviewPage() {
     supabase
       .from("vendors")
       .select("id", { count: "exact", head: true })
-      .in("status", ["submitted", "pending", "under_review"]),
+      .in("status", ["submitted", "pending", "pending_verification", "under_review", "action_required"]),
 
     supabase.from("orders").select("id", { count: "exact", head: true }),
 
