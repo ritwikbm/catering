@@ -78,7 +78,7 @@ export default async function AdminRegistrationsPage({ searchParams }: { searchP
                     <td className="px-4 py-2.5">{p.phone || "—"}</td>
                     <td className="px-4 py-2.5">{p.created_at ? new Date(p.created_at).toLocaleDateString("en-BD") : "—"}</td>
                     <td className="px-4 py-2.5 text-right">
-                      <Link href={`/admin/users/${p.id}`} className="text-emerald-700 underline">View</Link>
+                      <Link href={`/admin/users.ts?q=${encodeURIComponent(p.email || p.full_name || "")}`} className="text-emerald-700 underline">View</Link>
                     </td>
                   </tr>
                 ))}
