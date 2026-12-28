@@ -247,6 +247,13 @@ export function SidebarNav({
         <p className="mt-1 truncate text-[13px] font-semibold text-[#263A30]">
           {userName || role}
         </p>
+        <Link
+          href="/profile/settings"
+          className="mt-3 inline-flex min-h-9 items-center gap-2 rounded-lg px-2 text-xs font-semibold text-[#77746E] transition-colors hover:bg-[#F5F1EB] hover:text-[#263A30]"
+        >
+          <Settings className="h-3.5 w-3.5" />
+          Profile settings
+        </Link>
       </div>
     </aside>
   );
