@@ -112,17 +112,23 @@ export function AppShellChrome({
       <div className="min-h-screen bg-[#FCFAF7]">
         <header className="border-b border-[#EEE7DE] bg-white/95 backdrop-blur">
           <div className="mx-auto flex h-14 max-w-4xl items-center justify-between gap-3 px-4 sm:h-16 sm:px-5">
-            <Link
-              href={dashboardHref}
-              className="min-w-0 truncate text-sm font-semibold text-[#263A30] hover:text-[#B96748]"
-            >
-              ← Back to{" "}
-              {role === "vendor"
-                ? "Vendor Dashboard"
-                : role === "admin"
-                  ? "Admin"
-                  : "Dashboard"}
-            </Link>
+            {pathname === "/account-suspended" ? (
+              <span className="text-sm font-bold tracking-tight text-[#263A30]">
+                CaterHub<span className="text-[#B96748]">.</span>
+              </span>
+            ) : (
+              <Link
+                href={dashboardHref}
+                className="min-w-0 truncate text-sm font-semibold text-[#263A30] hover:text-[#B96748]"
+              >
+                ← Back to{" "}
+                {role === "vendor"
+                  ? "Vendor Dashboard"
+                  : role === "admin"
+                    ? "Admin"
+                    : "Dashboard"}
+              </Link>
+            )}
 
             <span className="max-w-[42%] truncate text-xs text-[#89847C]">
               {userName}
