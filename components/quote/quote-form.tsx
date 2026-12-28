@@ -8,6 +8,7 @@ import {
   type ActionResult,
 } from "@/lib/actions/quote";
 import { Button } from "@/components/ui/button";
+import { ReferencePhotoPicker } from "@/components/quote/reference-photo-picker";
 
 type VendorOption = {
   id: string;
@@ -75,11 +76,10 @@ export function QuoteForm({
   return (
     <form
       action={formAction}
-      className="mt-6 space-y-6 rounded-2xl border border-charcoal/10 bg-white p-5 shadow-card md:p-6"
+      encType="multipart/form-data"
+      className="mt-6 space-y-6 rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card sm:p-5 md:p-6"
     >
       <input type="hidden" name="targeting" value={targeting} />
-
-      {/* Pass the selected existing Event to the server action. */}
       <input type="hidden" name="event_id" value={eventId} />
 
       {errors._form && (
@@ -404,6 +404,11 @@ export function QuoteForm({
             placeholder="e.g. Halal, less spicy, vegetarian options"
             className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 px-3 text-sm"
           />
+        </div>
+
+        {/* Reference photo upload */}
+        <div className="border-t border-charcoal/10 pt-5">
+          <ReferencePhotoPicker />
         </div>
       </div>
 

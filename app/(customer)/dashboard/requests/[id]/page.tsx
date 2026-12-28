@@ -7,6 +7,7 @@ import {
   ShieldCheck,
   MessageSquare,
   ExternalLink,
+  Image as ImageIcon,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { formatBDT } from "@/lib/utils";
@@ -17,6 +18,62 @@ import {
 } from "@/lib/actions/quotation-response";
 
 export const dynamic = "force-dynamic";
+
+const ATTACHMENT_BUCKET = "quotation-attachments";
+const SIGNED_URL_TTL = 60 * 10;
+
+function getAttachmentPaths(value: unknown): string[] {
+  if (typeof value !== "string" || !value.trim()) return [];
+
+  try {
+    const parsed = JSON.parse(value);
+
+    if (Array.isArray(parsed)) {
+      return parsed.filter(
+        (item): item is string =>
+          typeof item === "string" && item.trim().length > 0
+      );
+    }
+
+    if (typeof parsed === "string" && parsed.trim()) {
+      return [parsed];
+    }
+  } catch {
+    return [value.trim()];
+  }
+
+  return [];
+}
+
+async function getRequestPhotos(
+  supabase: any,
+  attachmentValue: unknown,
+  customerId: string,
+  requestId: string
+): Promise<string[]> {
+  const prefix = `${customerId}/${requestId}/`;
+
+  const paths = getAttachmentPaths(attachmentValue).filter(
+    (path) => path.startsWith(prefix)
+  );
+
+  if (!paths.length) return [];
+
+  const results = await Promise.all(
+    paths.map(async (path) => {
+      const { data, error } = await supabase.storage
+        .from(ATTACHMENT_BUCKET)
+        .createSignedUrl(path, SIGNED_URL_TTL);
+
+      if (error || !data?.signedUrl) return null;
+      return data.signedUrl as string;
+    })
+  );
+
+  return results.filter(
+    (url): url is string => typeof url === "string"
+  );
+}
 
 export default async function RequestDetailPage({
   params,
@@ -46,6 +103,14 @@ export default async function RequestDetailPage({
 
   const request = requestRaw as any;
   if (!request) notFound();
+
+  // The customer ownership check above happens before generating signed URLs.
+  const referencePhotos = await getRequestPhotos(
+    supabase,
+    request.attachment_path,
+    user.id,
+    request.id
+  );
 
   const [
     { data: qRaw },
@@ -91,10 +156,6 @@ export default async function RequestDetailPage({
 
   const isItemWise = event?.procurement_structure === "item_wise";
 
-  // Rendering this page must remain read-only. Quotation status changes
-  // happen only through the explicit customer actions below.
-
-  // Use Array.from so this works with the current TypeScript target.
   const vendorIds = Array.from(
     new Set(quotations.map((q) => q.vendor_id).filter(Boolean))
   );
@@ -235,7 +296,6 @@ export default async function RequestDetailPage({
   }) {
     const st = String(q.status || "sent").toLowerCase();
 
-    // Only a currently sent quotation can be accepted or rejected.
     const canAct =
       st === "sent" &&
       request.status === "open" &&
@@ -247,16 +307,16 @@ export default async function RequestDetailPage({
     const vUid = vendorUserMap.get(String(q.vendor_id));
     const amount = total(q);
 
-    // Compare offers only within the same procurement level. In item-wise
-    // procurement, prices for different items are not directly comparable.
     const comparableQuotes = quotations.filter(
       (candidate) =>
         String(candidate.event_item_id || "") ===
         String(q.event_item_id || "")
     );
+
     const comparableLowest = comparableQuotes.length
       ? Math.min(...comparableQuotes.map(total))
       : 0;
+
     const comparableHighestRated = comparableQuotes.length
       ? comparableQuotes.reduce((best, candidate) => {
           const bestRating =
@@ -284,7 +344,7 @@ export default async function RequestDetailPage({
     return (
       <div
         key={q.id}
-        className={`rounded-2xl border bg-white p-5 shadow-card ${
+        className={`rounded-2xl border bg-white p-4 sm:p-5 shadow-card ${
           st === "accepted"
             ? "border-emerald-300"
             : "border-charcoal/10"
@@ -382,21 +442,9 @@ export default async function RequestDetailPage({
           {canAct && (
             <>
               <form action={respondToQuotationAction}>
-                <input
-                  type="hidden"
-                  name="quotation_id"
-                  value={q.id}
-                />
-                <input
-                  type="hidden"
-                  name="request_id"
-                  value={request.id}
-                />
-                <input
-                  type="hidden"
-                  name="response"
-                  value="accept"
-                />
+                <input type="hidden" name="quotation_id" value={q.id} />
+                <input type="hidden" name="request_id" value={request.id} />
+                <input type="hidden" name="response" value="accept" />
                 <button
                   type="submit"
                   className="min-h-11 rounded-xl bg-emerald-700 px-4 py-3 text-sm font-medium text-white hover:bg-emerald-800"
@@ -406,21 +454,9 @@ export default async function RequestDetailPage({
               </form>
 
               <form action={respondToQuotationAction}>
-                <input
-                  type="hidden"
-                  name="quotation_id"
-                  value={q.id}
-                />
-                <input
-                  type="hidden"
-                  name="request_id"
-                  value={request.id}
-                />
-                <input
-                  type="hidden"
-                  name="response"
-                  value="reject"
-                />
+                <input type="hidden" name="quotation_id" value={q.id} />
+                <input type="hidden" name="request_id" value={request.id} />
+                <input type="hidden" name="response" value="reject" />
                 <button
                   type="submit"
                   className="min-h-11 rounded-xl border border-charcoal/15 px-4 py-3 text-sm font-medium hover:bg-gray-50"
@@ -440,7 +476,7 @@ export default async function RequestDetailPage({
           {vUid && (
             <Link
               href={`/messages?with=${vUid}&request=${request.id}`}
-              className="inline-flex items-center gap-1 rounded-xl border border-charcoal/15 px-4 py-2 text-xs font-medium hover:bg-gray-50"
+              className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-charcoal/15 px-4 py-2 text-xs font-medium hover:bg-gray-50"
             >
               <MessageSquare className="h-3 w-3" /> Message
             </Link>
@@ -449,7 +485,7 @@ export default async function RequestDetailPage({
           {v.slug && (
             <Link
               href={`/caterers/${v.slug}`}
-              className="inline-flex items-center gap-1 rounded-xl border border-charcoal/15 px-4 py-2 text-xs font-medium hover:bg-gray-50"
+              className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-charcoal/15 px-4 py-2 text-xs font-medium hover:bg-gray-50"
             >
               <ExternalLink className="h-3 w-3" /> View Caterer
             </Link>
@@ -458,7 +494,7 @@ export default async function RequestDetailPage({
           {st === "accepted" && orderId && (
             <Link
               href={`/orders/${orderId}`}
-              className="rounded-xl bg-forest px-4 py-2 text-xs font-medium text-white"
+              className="inline-flex min-h-10 items-center rounded-xl bg-forest px-4 py-2 text-xs font-medium text-white"
             >
               Open Order
             </Link>
@@ -469,7 +505,7 @@ export default async function RequestDetailPage({
   }
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8">
+    <div className="mx-auto max-w-4xl px-4 py-6 sm:py-8">
       <Link
         href="/dashboard"
         className="text-xs text-emerald-700 underline"
@@ -557,6 +593,41 @@ export default async function RequestDetailPage({
         Status: {customerStatusLabel(request.status)}
       </p>
 
+      {referencePhotos.length > 0 && (
+        <section className="mt-5 rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card sm:p-5">
+          <div className="flex items-center gap-2">
+            <ImageIcon className="h-4 w-4 text-forest" />
+            <h2 className="font-semibold text-forest-deep">
+              Reference photos
+            </h2>
+            <span className="text-xs text-muted">
+              ({referencePhotos.length})
+            </span>
+          </div>
+
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {referencePhotos.map((url, index) => (
+              <a
+                key={`${url}-${index}`}
+                href={url}
+                target="_blank"
+                rel="noreferrer"
+                className="group overflow-hidden rounded-xl border border-charcoal/10 bg-cream"
+              >
+                <img
+                  src={url}
+                  alt={`Request reference photo ${index + 1}`}
+                  className="aspect-square w-full object-cover transition-transform group-hover:scale-[1.02]"
+                />
+              </a>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-muted">
+            Tap a photo to view it in full size.
+          </p>
+        </section>
+      )}
+
       {request.additional_instructions && (
         <div className="mt-4 rounded-2xl border border-charcoal/10 bg-white p-4 text-sm shadow-card">
           <p className="text-xs font-medium text-muted">
@@ -568,7 +639,7 @@ export default async function RequestDetailPage({
         </div>
       )}
 
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+      <div className="mt-6 flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:items-center">
         <h2 className="text-lg font-semibold text-forest-deep">
           {isItemWise
             ? `Item-wise Offers (${quotations.length})`
@@ -580,7 +651,7 @@ export default async function RequestDetailPage({
             <>
               <Link
                 href={`/dashboard/requests/${request.id}?sort=price_asc`}
-                className={`rounded-xl px-3 py-1.5 text-xs font-medium ${
+                className={`rounded-xl px-3 py-2 text-xs font-medium ${
                   sort === "price_asc"
                     ? "bg-forest text-white"
                     : "border border-charcoal/15 bg-white"
@@ -591,7 +662,7 @@ export default async function RequestDetailPage({
 
               <Link
                 href={`/dashboard/requests/${request.id}?sort=rating`}
-                className={`rounded-xl px-3 py-1.5 text-xs font-medium ${
+                className={`rounded-xl px-3 py-2 text-xs font-medium ${
                   sort === "rating"
                     ? "bg-forest text-white"
                     : "border border-charcoal/15 bg-white"
@@ -602,7 +673,7 @@ export default async function RequestDetailPage({
 
               <Link
                 href={`/dashboard/requests/${request.id}?sort=recent`}
-                className={`rounded-xl px-3 py-1.5 text-xs font-medium ${
+                className={`rounded-xl px-3 py-2 text-xs font-medium ${
                   sort === "recent"
                     ? "bg-forest text-white"
                     : "border border-charcoal/15 bg-white"
@@ -615,14 +686,10 @@ export default async function RequestDetailPage({
 
           {request.status === "open" && (
             <form action={closeRequestAction}>
-              <input
-                type="hidden"
-                name="request_id"
-                value={request.id}
-              />
+              <input type="hidden" name="request_id" value={request.id} />
               <button
                 type="submit"
-                className="min-h-11 rounded-xl border border-charcoal/15 bg-white px-3 py-2.5 text-sm font-medium hover:bg-gray-50"
+                className="min-h-10 rounded-xl border border-charcoal/15 bg-white px-3 py-2 text-sm font-medium hover:bg-gray-50"
               >
                 Close request
               </button>

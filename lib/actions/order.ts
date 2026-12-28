@@ -1,3 +1,4 @@
+
 "use server";
 
 import { redirect } from "next/navigation";
@@ -30,6 +31,28 @@ const paymentProofSchema = z.object({
   method: z.string().trim().min(1, "Select payment method"),
   provider_ref: z.string().trim().min(3, "Enter a valid transaction reference"),
 });
+
+const ALLOWED_ORDER_STATUSES = [
+  "awaiting_confirmation",
+  "confirmed",
+  "preparing",
+  "ready_for_dispatch",
+  "out_for_delivery",
+  "delivered",
+  "completed",
+  "cancellation_requested",
+  "cancelled",
+  "disputed",
+  "refunded",
+] as const;
+
+const VENDOR_TRANSITIONS: Record<string, string[]> = {
+  confirmed: ["preparing"],
+  preparing: ["ready_for_dispatch"],
+  ready_for_dispatch: ["out_for_delivery"],
+  out_for_delivery: ["delivered"],
+  delivered: ["completed"],
+};
 
 export async function createMenuOrderAction(
   _prev: OrderActionResult,
@@ -167,7 +190,6 @@ export async function createMenuOrderAction(
   redirect(`/orders/${order.id}?created=1`);
 }
 
-// কাস্টমার ম্যানুয়াল পেমেন্ট প্রুফ জমা দেওয়ার অ্যাকশন
 export async function submitPaymentProofAction(
   _prev: ActionResult,
   formData: FormData
@@ -199,8 +221,12 @@ export async function submitPaymentProofAction(
     .eq("id", order_id)
     .maybeSingle();
 
-  if (!order || order.customer_id !== user.id) {
+  if (order?.customer_id !== user.id) {
     return { error: { _form: ["Order not found or unauthorized"] } };
+  }
+
+  if (["paid", "refunded"].includes(String(order.payment_status))) {
+    return { error: { _form: ["This order cannot accept another payment proof"] } };
   }
 
   const { error: payErr } = await supabase.from("payments").insert({
@@ -218,14 +244,20 @@ export async function submitPaymentProofAction(
   await supabase
     .from("orders")
     .update({ payment_status: "pending" })
-    .eq("id", order.id);
+    .eq("id", order.id)
+    .eq("customer_id", user.id);
 
   revalidatePath(`/orders/${order.id}`);
   revalidatePath("/dashboard");
   return { success: true };
 }
 
-// অর্ডারের স্ট্যাটাস আপডেট (ভেন্ডর/কাস্টমার/অ্যাডমিন)
+/**
+ * Order status changes are restricted by role:
+ * - Customers cannot change order status.
+ * - Vendors can only move an order through the next delivery stage.
+ * - Admins can apply an allowed status when operationally necessary.
+ */
 export async function updateOrderStatusAction(formData: FormData) {
   const supabase = createClient();
   const {
@@ -239,38 +271,58 @@ export async function updateOrderStatusAction(formData: FormData) {
   ).trim();
   const status = String(formData.get("status") || "").trim();
 
-  if (!orderId || !status) return;
+  if (
+    !orderId ||
+    !ALLOWED_ORDER_STATUSES.includes(
+      status as (typeof ALLOWED_ORDER_STATUSES)[number]
+    )
+  ) {
+    return;
+  }
 
   const { data: order } = await supabase
     .from("orders")
-    .select("id, customer_id, vendor_id")
+    .select("id, customer_id, vendor_id, status")
     .eq("id", orderId)
     .maybeSingle();
 
   if (!order) return;
 
-  const { data: isAdmin } = await supabase.rpc("is_admin");
-  const { data: isVendor } = await supabase.rpc("is_vendor_member", {
-    p_vendor: order.vendor_id,
-  });
+  const [{ data: isAdmin }, { data: isVendor }] = await Promise.all([
+    supabase.rpc("is_admin"),
+    supabase.rpc("is_vendor_member", { p_vendor: order.vendor_id }),
+  ]);
 
-  const allowed =
-    order.customer_id === user.id || Boolean(isAdmin) || Boolean(isVendor);
+  const currentStatus = String(order.status || "");
 
-  if (!allowed) return;
+  if (Boolean(isAdmin)) {
+    // Admin may correct an operational status, but cannot submit unknown values.
+  } else if (Boolean(isVendor)) {
+    const permittedNextStatuses = VENDOR_TRANSITIONS[currentStatus] || [];
+    if (!permittedNextStatuses.includes(status)) return;
+  } else {
+    // Being the customer does not grant permission to alter order status.
+    return;
+  }
 
-  await supabase
+  if (currentStatus === status) return;
+
+  const { error } = await supabase
     .from("orders")
     .update({ status, updated_at: new Date().toISOString() })
-    .eq("id", orderId);
+    .eq("id", orderId)
+    .eq("status", currentStatus);
+
+  if (error) return;
 
   revalidatePath("/orders");
   revalidatePath(`/orders/${orderId}`);
+  revalidatePath("/dashboard");
   revalidatePath("/vendor/dashboard");
+  revalidatePath("/vendor/my-work");
   revalidatePath("/admin");
 }
 
-// অ্যাডমিন প্যানেল থেকে ম্যানুয়াল পেমেন্ট কনফার্ম
 export async function confirmManualPaymentAction(formData: FormData) {
   const supabase = createClient();
   const {
@@ -293,10 +345,12 @@ export async function confirmManualPaymentAction(formData: FormData) {
 
   if (!payment) return;
 
-  await supabase
+  const { error: paymentError } = await supabase
     .from("payments")
     .update({ status: "confirmed" })
     .eq("id", paymentId);
+
+  if (paymentError) return;
 
   if (payment.order_id) {
     await supabase

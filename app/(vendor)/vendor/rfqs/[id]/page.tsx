@@ -10,12 +10,69 @@ import {
   CalendarDays,
   MapPin,
   Users,
+  Image as ImageIcon,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { formatBDT } from "@/lib/utils";
 import { submitQuotationAction } from "@/lib/actions/vendor-quotation";
 
 export const dynamic = "force-dynamic";
+
+const ATTACHMENT_BUCKET = "quotation-attachments";
+const SIGNED_URL_TTL = 60 * 10;
+
+function getAttachmentPaths(value: unknown): string[] {
+  if (typeof value !== "string" || !value.trim()) return [];
+
+  try {
+    const parsed = JSON.parse(value);
+
+    if (Array.isArray(parsed)) {
+      return parsed.filter(
+        (item): item is string =>
+          typeof item === "string" && item.trim().length > 0
+      );
+    }
+
+    if (typeof parsed === "string" && parsed.trim()) {
+      return [parsed];
+    }
+  } catch {
+    return [value.trim()];
+  }
+
+  return [];
+}
+
+async function getRequestPhotos(
+  supabase: any,
+  attachmentValue: unknown,
+  customerId: string,
+  requestId: string
+): Promise<string[]> {
+  const prefix = `${customerId}/${requestId}/`;
+
+  const paths = getAttachmentPaths(attachmentValue).filter(
+    (path) => path.startsWith(prefix)
+  );
+
+  if (!paths.length) return [];
+
+  const results = await Promise.all(
+    paths.map(async (path) => {
+      const { data, error } = await supabase.storage
+        .from(ATTACHMENT_BUCKET)
+        .createSignedUrl(path, SIGNED_URL_TTL);
+
+      if (error || !data?.signedUrl) return null;
+      return data.signedUrl as string;
+    })
+  );
+
+  return results.filter(
+    (url): url is string => typeof url === "string"
+  );
+}
 
 export default async function VendorRfqDetailPage({
   params,
@@ -68,6 +125,7 @@ export default async function VendorRfqDetailPage({
     .eq("vendor_id", vendorId)
     .maybeSingle();
 
+  // Access must be established before creating signed URLs.
   if (!invite && !req.is_public) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-12">
@@ -87,6 +145,13 @@ export default async function VendorRfqDetailPage({
     );
   }
 
+  const referencePhotos = await getRequestPhotos(
+    supabase,
+    req.attachment_path,
+    String(req.customer_id),
+    String(req.id)
+  );
+
   const [
     { data: quotesRaw },
     { data: eventRaw },
@@ -101,7 +166,11 @@ export default async function VendorRfqDetailPage({
       .eq("vendor_id", vendorId),
 
     req.event_id
-      ? supabase.from("events").select("*").eq("id", req.event_id).maybeSingle()
+      ? supabase
+          .from("events")
+          .select("*")
+          .eq("id", req.event_id)
+          .maybeSingle()
       : Promise.resolve({ data: null }),
 
     supabase
@@ -158,9 +227,11 @@ export default async function VendorRfqDetailPage({
   });
 
   function getItemQuote(itemId: string) {
-    return quotes.find(
-      (q) => String(q.event_item_id || "") === String(itemId)
-    ) || null;
+    return (
+      quotes.find(
+        (q) => String(q.event_item_id || "") === String(itemId)
+      ) || null
+    );
   }
 
   function isLocked(quote: any) {
@@ -181,7 +252,7 @@ export default async function VendorRfqDetailPage({
     return (
       <form
         action={submitQuotationAction}
-        className="mt-3 space-y-4 rounded-2xl border border-charcoal/10 bg-white p-5 shadow-card"
+        className="mt-3 space-y-4 rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card sm:p-5"
       >
         <input type="hidden" name="request_id" value={req.id} />
 
@@ -237,7 +308,7 @@ export default async function VendorRfqDetailPage({
         ) : (
           <button
             type="submit"
-            className="rounded-xl bg-forest px-5 py-2.5 text-sm font-medium text-white"
+            className="min-h-11 w-full rounded-xl bg-forest px-5 py-2.5 text-sm font-medium text-white sm:w-auto"
           >
             {quote ? "Update Quotation" : "Send Quotation"}
           </button>
@@ -247,8 +318,11 @@ export default async function VendorRfqDetailPage({
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8">
-      <Link href="/vendor/rfqs" className="text-xs text-emerald-700 underline">
+    <div className="mx-auto max-w-3xl px-4 py-6 sm:py-8">
+      <Link
+        href="/vendor/rfqs"
+        className="text-xs text-emerald-700 underline"
+      >
         ← All Requests
       </Link>
 
@@ -282,7 +356,7 @@ export default async function VendorRfqDetailPage({
         </div>
       )}
 
-      <div className="mt-1 flex flex-wrap items-start justify-between gap-3">
+      <div className="mt-2 flex flex-col items-start justify-between gap-3 sm:flex-row">
         <div>
           <h1 className="text-2xl font-semibold text-forest-deep">
             {req.title || `${req.event_type || "Catering"} request`}
@@ -316,6 +390,41 @@ export default async function VendorRfqDetailPage({
           )}
         </div>
       </div>
+
+      {referencePhotos.length > 0 && (
+        <section className="mt-5 rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card sm:p-5">
+          <div className="flex items-center gap-2">
+            <ImageIcon className="h-4 w-4 text-forest" />
+            <h2 className="font-semibold text-forest-deep">
+              Customer reference photos
+            </h2>
+            <span className="text-xs text-muted">
+              ({referencePhotos.length})
+            </span>
+          </div>
+
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {referencePhotos.map((url, index) => (
+              <a
+                key={`${url}-${index}`}
+                href={url}
+                target="_blank"
+                rel="noreferrer"
+                className="group overflow-hidden rounded-xl border border-charcoal/10 bg-cream"
+              >
+                <img
+                  src={url}
+                  alt={`Customer reference photo ${index + 1}`}
+                  className="aspect-square w-full object-cover transition-transform group-hover:scale-[1.02]"
+                />
+              </a>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-muted">
+            These photos are provided by the customer as references.
+          </p>
+        </section>
+      )}
 
       {event && (
         <div className="mt-4 rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card">
@@ -414,7 +523,7 @@ export default async function VendorRfqDetailPage({
 
           <Link
             href={`/customers/${req.customer_id}`}
-            className="rounded-xl border border-charcoal/15 bg-white px-3 py-1.5 text-xs font-medium hover:bg-gray-50"
+            className="rounded-xl border border-charcoal/15 bg-white px-3 py-2 text-xs font-medium hover:bg-gray-50"
           >
             View Customer
           </Link>
@@ -422,7 +531,7 @@ export default async function VendorRfqDetailPage({
       )}
 
       {items.length > 0 && (
-        <div className="mt-5 rounded-2xl border border-charcoal/10 bg-white p-5 shadow-card">
+        <div className="mt-5 rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card sm:p-5">
           <p className="text-xs font-semibold uppercase text-muted">
             Items Requested ({items.length})
           </p>
@@ -458,7 +567,7 @@ export default async function VendorRfqDetailPage({
         req.budget_min ||
         req.budget_max ||
         req.dietary_requirements) && (
-        <div className="mt-5 space-y-4 rounded-2xl border border-charcoal/10 bg-white p-5 shadow-card">
+        <div className="mt-5 space-y-4 rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card sm:p-5">
           {req.additional_instructions && (
             <div>
               <p className="text-xs font-medium text-muted">
@@ -541,7 +650,7 @@ export default async function VendorRfqDetailPage({
               return (
                 <section
                   key={item.id}
-                  className="rounded-2xl border border-charcoal/10 bg-white p-5 shadow-card"
+                  className="rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card sm:p-5"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>

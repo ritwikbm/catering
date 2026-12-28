@@ -1,4 +1,3 @@
-
 "use server";
 
 import { redirect } from "next/navigation";
@@ -23,6 +22,7 @@ const schema = z.object({
     .default("public_open"),
   title: z.string().optional(),
   event_type: z.string().optional(),
+  event_type_custom: z.string().optional(),
   event_date: z.string().optional(),
   event_time: z.string().optional(),
   event_location: z.string().optional(),
@@ -33,6 +33,14 @@ const schema = z.object({
   dietary_requirements: z.string().optional(),
   additional_instructions: z.string().optional(),
 });
+
+const MAX_PHOTOS = 5;
+const MAX_PHOTO_SIZE = 5 * 1024 * 1024;
+const ALLOWED_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+];
 
 export async function createQuotationRequestAction(
   _prev: ActionResult,
@@ -56,6 +64,37 @@ export async function createQuotationRequestAction(
   const d = parsed.data;
   const targeting = d.targeting;
 
+  const photos = formData
+    .getAll("reference_photos")
+    .filter(
+      (value): value is File =>
+        value instanceof File && value.size > 0
+    );
+
+  if (photos.length > MAX_PHOTOS) {
+    return {
+      error: {
+        _form: ["You can upload a maximum of 5 reference photos."],
+      },
+    };
+  }
+
+  if (
+    photos.some(
+      (file) =>
+        !ALLOWED_TYPES.includes(file.type) ||
+        file.size > MAX_PHOTO_SIZE
+    )
+  ) {
+    return {
+      error: {
+        _form: [
+          "Use JPG, PNG or WebP photos under 5 MB each.",
+        ],
+      },
+    };
+  }
+
   const vendorIds = Array.from(
     new Set(
       formData
@@ -66,9 +105,10 @@ export async function createQuotationRequestAction(
   );
 
   const eventId =
-    d.event_id && d.event_id.trim() ? d.event_id.trim() : null;
+    d.event_id && d.event_id.trim()
+      ? d.event_id.trim()
+      : null;
 
-  // A direct request must go to exactly one vendor.
   if (targeting === "direct_vendor" && vendorIds.length !== 1) {
     return {
       error: {
@@ -77,7 +117,6 @@ export async function createQuotationRequestAction(
     };
   }
 
-  // Selected-vendor modes require at least one vendor.
   if (
     (targeting === "selected_only" ||
       targeting === "selected_open") &&
@@ -92,7 +131,6 @@ export async function createQuotationRequestAction(
 
   let ev: any = null;
 
-  // Load and verify ownership of the selected Event.
   if (eventId) {
     const { data, error } = await supabase
       .from("events")
@@ -104,15 +142,15 @@ export async function createQuotationRequestAction(
     if (error || !data) {
       return {
         error: {
-          _form: ["Selected event was not found or does not belong to you."],
+          _form: [
+            "Selected event was not found or does not belong to you.",
+          ],
         },
       };
     }
 
     ev = data;
 
-    // Existing Events must use the direct-vendor journey.
-    // Public Event procurement is configured separately.
     if (targeting !== "direct_vendor") {
       return {
         error: {
@@ -124,24 +162,28 @@ export async function createQuotationRequestAction(
     }
   }
 
-  // Verify every selected vendor is currently verified.
   if (vendorIds.length > 0) {
-    const { data: verifiedVendors, error: vendorError } = await supabase
-      .from("vendors")
-      .select("id")
-      .in("id", vendorIds)
-      .eq("status", "verified");
+    const { data: verifiedVendors, error: vendorError } =
+      await supabase
+        .from("vendors")
+        .select("id")
+        .in("id", vendorIds)
+        .eq("status", "verified");
 
     if (vendorError) {
       return {
         error: {
-          _form: ["Could not verify the selected caterers. Please try again."],
+          _form: [
+            "Could not verify the selected caterers. Please try again.",
+          ],
         },
       };
     }
 
     const verifiedIds = new Set(
-      (verifiedVendors ?? []).map((vendor: any) => String(vendor.id))
+      (verifiedVendors ?? []).map((vendor: any) =>
+        String(vendor.id)
+      )
     );
 
     if (vendorIds.some((id) => !verifiedIds.has(id))) {
@@ -155,8 +197,12 @@ export async function createQuotationRequestAction(
     }
   }
 
-  // Existing Event details take priority over manually entered details.
-  const event_type = ev?.event_type || d.event_type;
+  const event_type =
+    ev?.event_type ||
+    (d.event_type === "Other"
+      ? d.event_type_custom
+      : d.event_type);
+
   const event_date = ev?.event_date || d.event_date;
   const event_time = ev?.event_time || d.event_time || null;
   const event_location = ev?.event_location || d.event_location;
@@ -179,10 +225,12 @@ export async function createQuotationRequestAction(
   }
 
   const budgetMin =
-    ev?.budget_min ?? (d.budget_min ? Number(d.budget_min) : null);
+    ev?.budget_min ??
+    (d.budget_min ? Number(d.budget_min) : null);
 
   const budgetMax =
-    ev?.budget_max ?? (d.budget_max ? Number(d.budget_max) : null);
+    ev?.budget_max ??
+    (d.budget_max ? Number(d.budget_max) : null);
 
   if (
     budgetMin !== null &&
@@ -213,7 +261,9 @@ export async function createQuotationRequestAction(
   ) {
     return {
       error: {
-        budget_max: ["Maximum budget must be greater than minimum budget."],
+        budget_max: [
+          "Maximum budget must be greater than minimum budget.",
+        ],
       },
     };
   }
@@ -226,15 +276,14 @@ export async function createQuotationRequestAction(
     : [];
 
   const isPublic =
-    targeting === "public_open" || targeting === "selected_open";
+    targeting === "public_open" ||
+    targeting === "selected_open";
 
   const orderingMethod =
     targeting === "direct_vendor"
       ? "direct_custom"
       : "public_bidding";
 
-  // Existing Event requests remain private.
-  // Standalone public requests have no Event relationship.
   const { data: inserted, error } = await supabase
     .from("quotation_requests")
     .insert({
@@ -251,8 +300,10 @@ export async function createQuotationRequestAction(
       budget_min: budgetMin,
       budget_max: budgetMax,
       cuisine_preferences: cuisines,
-      dietary_requirements: d.dietary_requirements || null,
-      additional_instructions: d.additional_instructions || null,
+      dietary_requirements:
+        d.dietary_requirements || null,
+      additional_instructions:
+        d.additional_instructions || null,
       status: "open",
       ordering_method: orderingMethod,
       is_public: isPublic,
@@ -263,12 +314,87 @@ export async function createQuotationRequestAction(
   if (error || !inserted) {
     return {
       error: {
-        _form: ["Could not submit your request. Please try again."],
+        _form: [
+          "Could not submit your request. Please try again.",
+        ],
       },
     };
   }
 
-  // Create vendor invitations.
+  const uploadedPaths: string[] = [];
+
+  if (photos.length > 0) {
+    for (const photo of photos) {
+      const extension =
+        photo.type === "image/jpeg"
+          ? "jpg"
+          : photo.type === "image/png"
+            ? "png"
+            : "webp";
+
+      const path = `${user.id}/${inserted.id}/${crypto.randomUUID()}.${extension}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from("quotation-attachments")
+        .upload(path, photo, {
+          contentType: photo.type,
+          upsert: false,
+        });
+
+      if (uploadError) {
+        if (uploadedPaths.length > 0) {
+          await supabase.storage
+            .from("quotation-attachments")
+            .remove(uploadedPaths);
+        }
+
+        await supabase
+          .from("quotation_requests")
+          .delete()
+          .eq("id", inserted.id)
+          .eq("customer_id", user.id);
+
+        return {
+          error: {
+            _form: [
+              "One or more photos could not be uploaded. Please try again.",
+            ],
+          },
+        };
+      }
+
+      uploadedPaths.push(path);
+    }
+
+    const { error: attachmentError } = await supabase
+      .from("quotation_requests")
+      .update({
+        attachment_path: JSON.stringify(uploadedPaths),
+      })
+      .eq("id", inserted.id)
+      .eq("customer_id", user.id);
+
+    if (attachmentError) {
+      await supabase.storage
+        .from("quotation-attachments")
+        .remove(uploadedPaths);
+
+      await supabase
+        .from("quotation_requests")
+        .delete()
+        .eq("id", inserted.id)
+        .eq("customer_id", user.id);
+
+      return {
+        error: {
+          _form: [
+            "Photos were uploaded but could not be attached to the request. Please try again.",
+          ],
+        },
+      };
+    }
+  }
+
   if (vendorIds.length > 0) {
     const { error: recipientError } = await supabase
       .from("quotation_recipients")
@@ -281,6 +407,10 @@ export async function createQuotationRequestAction(
       );
 
     if (recipientError) {
+      await supabase.storage
+        .from("quotation-attachments")
+        .remove(uploadedPaths);
+
       await supabase
         .from("quotation_requests")
         .delete()
@@ -289,7 +419,9 @@ export async function createQuotationRequestAction(
 
       return {
         error: {
-          _form: ["Could not invite the selected caterers. Please try again."],
+          _form: [
+            "Could not invite the selected caterers. Please try again.",
+          ],
         },
       };
     }
@@ -323,6 +455,7 @@ export async function createQuotationRequestAction(
 
   revalidatePath("/dashboard");
   revalidatePath("/dashboard/requests");
+  revalidatePath("/vendor/rfqs");
 
   if (eventId) {
     revalidatePath(`/events/${eventId}`);

@@ -1,7 +1,9 @@
+
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { updateCustomerProfileAction } from "@/lib/actions/customer-profile";
+import { ImageUploadField } from "@/components/shared/image-upload-field";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +43,7 @@ export default async function ProfilePage({
   }
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-6 pb-12 sm:py-9">
+    <main className="mx-auto max-w-3xl px-3 py-5 pb-12 sm:px-5 sm:py-9">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-forest-deep">
@@ -71,10 +73,10 @@ export default async function ProfilePage({
           {params.error === "invalid_image"
             ? "Please upload a JPG, PNG or WebP image under 5 MB."
             : params.error === "upload_failed"
-            ? "Image upload failed. Please try again."
-            : params.error === "profile_unavailable"
-            ? "Your profile could not be loaded."
-            : "Could not update your profile. Please try again."}
+              ? "Image upload failed. Please try again."
+              : params.error === "profile_unavailable"
+                ? "Your profile could not be loaded."
+                : "Could not update your profile. Please try again."}
         </div>
       )}
 
@@ -83,72 +85,35 @@ export default async function ProfilePage({
         encType="multipart/form-data"
         className="space-y-6 rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card sm:p-7"
       >
-        <section>
-          <h2 className="text-base font-semibold text-forest-deep">
-            Profile appearance
-          </h2>
-
-          <div className="mt-3">
-            {profile.cover_url ? (
-              <img
-                src={profile.cover_url}
-                alt="Current cover"
-                className="h-36 w-full rounded-xl object-cover"
-              />
-            ) : (
-              <div className="flex h-32 items-center justify-center rounded-xl bg-[#E9EFE8] text-sm text-muted">
-                No cover photo added
-              </div>
-            )}
-
-            <label className="mt-3 block text-sm font-medium">
-              Cover photo
-              <input
-                type="file"
-                name="cover"
-                accept="image/png,image/jpeg,image/webp"
-                className="mt-2 block w-full text-sm"
-              />
-            </label>
-
-            {profile.cover_url && (
-              <label className="mt-2 flex items-center gap-2 text-sm text-muted">
-                <input type="checkbox" name="remove_cover" />
-                Remove current cover
-              </label>
-            )}
+        <section className="space-y-5">
+          <div>
+            <h2 className="text-base font-semibold text-forest-deep">
+              Profile appearance
+            </h2>
+            <p className="mt-1 text-xs text-muted">
+              Add photos to make your profile recognizable.
+            </p>
           </div>
 
-          <div className="mt-5 flex items-center gap-4">
-            {profile.avatar_url ? (
-              <img
-                src={profile.avatar_url}
-                alt="Profile photo"
-                className="h-20 w-20 rounded-2xl object-cover"
-              />
-            ) : (
-              <div className="grid h-20 w-20 place-items-center rounded-2xl bg-[#E9EFE8] text-2xl font-semibold text-forest">
-                {(profile.full_name || "C").charAt(0).toUpperCase()}
-              </div>
-            )}
+          <ImageUploadField
+            name="cover"
+            label="Cover photo"
+            currentImages={profile.cover_url ? [profile.cover_url] : []}
+            removalName="remove_cover"
+            multiple={false}
+            helperText="A wide photo works best. JPG, PNG or WebP · Max 5 MB."
+          />
 
-            <label className="min-w-0 flex-1 text-sm font-medium">
-              Profile photo
-              <input
-                type="file"
-                name="avatar"
-                accept="image/png,image/jpeg,image/webp"
-                className="mt-2 block w-full text-xs"
-              />
-            </label>
+          <div className="border-t border-charcoal/10 pt-5">
+            <ImageUploadField
+              name="avatar"
+              label="Profile photo"
+              currentImages={profile.avatar_url ? [profile.avatar_url] : []}
+              removalName="remove_avatar"
+              multiple={false}
+              helperText="Choose a clear photo. JPG, PNG or WebP · Max 5 MB."
+            />
           </div>
-
-          {profile.avatar_url && (
-            <label className="mt-2 flex items-center gap-2 text-sm text-muted">
-              <input type="checkbox" name="remove_avatar" />
-              Remove current photo
-            </label>
-          )}
         </section>
 
         <div className="border-t border-charcoal/10" />
@@ -245,7 +210,9 @@ export default async function ProfilePage({
               <option value="corporate">Corporate Company</option>
               <option value="university">University / Institution</option>
               <option value="ngo">NGO / Non-profit</option>
-              <option value="government">Government / Public Institution</option>
+              <option value="government">
+                Government / Public Institution
+              </option>
               <option value="other">Other</option>
             </select>
           </label>
