@@ -25,7 +25,7 @@ async function getCtx() {
 export async function saveVendorOnboardingAction(formData: FormData): Promise<void> {
   const { supabase, vendorId } = await getCtx();
   const business_name = String(formData.get("business_name") || "").trim();
-  const business_type = String(formData.get("business_type") || "").trim() || null;
+  const requestedBusinessType = String(formData.get("business_type") || "").trim();
   const description = String(formData.get("description") || "").trim() || null;
   const city = String(formData.get("city") || "").trim() || null;
   const district = String(formData.get("district") || "").trim() || null;
@@ -35,12 +35,50 @@ export async function saveVendorOnboardingAction(formData: FormData): Promise<vo
   const yearsRaw = String(formData.get("years_experience") || "").trim();
   const years_experience = yearsRaw ? Number(yearsRaw) : null;
 
-  if (!business_name) redirect("/vendor/onboarding?error=missing_name");
+  if (!business_name || business_name.length > 160) {
+    redirect("/vendor/onboarding?error=invalid_business_name");
+  }
 
-  const payload: any = {
-    business_name, business_type, description, city, district, phone,
-    min_order_quantity, lead_time_hours,
-    years_experience: years_experience !== null && Number.isFinite(years_experience) ? years_experience : null,
+  const { data: currentVendor, error: currentVendorError } = await supabase
+    .from("vendors")
+    .select("status,business_type")
+    .eq("id", vendorId)
+    .maybeSingle();
+  if (currentVendorError || !currentVendor) {
+    redirect("/vendor/onboarding?error=vendor_not_found");
+  }
+
+  const isVerified = ["verified", "approved"].includes(String(currentVendor.status || "").toLowerCase());
+  const allowedBusinessTypes = new Set([
+    "individual_caterer",
+    "catering_company",
+    "restaurant",
+    "home_based",
+    "hotel_banquet",
+    "event_management",
+  ]);
+  if (!isVerified && !allowedBusinessTypes.has(requestedBusinessType)) {
+    redirect("/vendor/onboarding?error=invalid_business_type");
+  }
+
+  const numericFieldsValid =
+    (min_order_quantity === null || (Number.isInteger(min_order_quantity) && min_order_quantity >= 0)) &&
+    (lead_time_hours === null || (Number.isInteger(lead_time_hours) && lead_time_hours >= 0)) &&
+    (years_experience === null || (Number.isInteger(years_experience) && years_experience >= 0));
+  if (!numericFieldsValid) {
+    redirect("/vendor/onboarding?error=invalid_numeric_value");
+  }
+
+  const payload = {
+    business_name,
+    business_type: isVerified ? currentVendor.business_type : requestedBusinessType,
+    description,
+    city,
+    district,
+    phone,
+    min_order_quantity,
+    lead_time_hours,
+    years_experience,
   };
 
   const { error } = await supabase.from("vendors").update(payload).eq("id", vendorId);
@@ -72,27 +110,40 @@ export async function submitVendorVerificationAction(): Promise<void> {
 export async function uploadVendorDocumentAction(formData: FormData): Promise<void> {
   const { supabase, vendorId } = await getCtx();
   const docType = String(formData.get("document_type") || "other").trim();
+  const allowedDocTypes = new Set(["trade_license", "nid", "food_safety", "tin", "other"]);
   const file = formData.get("file") as File | null;
+
+  if (!allowedDocTypes.has(docType)) redirect("/vendor/onboarding?error=invalid_document_type");
   if (!file || file.size === 0) redirect("/vendor/onboarding?error=no_file");
   if (file.size > 5 * 1024 * 1024) redirect("/vendor/onboarding?error=file_too_large");
 
-  const allowed = ["application/pdf", "image/jpeg", "image/png", "image/webp"];
-  if (!allowed.includes(file.type)) redirect("/vendor/onboarding?error=invalid_file_type");
+  const allowedMimeTypes = new Set(["application/pdf", "image/jpeg", "image/png", "image/webp"]);
+  if (!allowedMimeTypes.has(file.type)) redirect("/vendor/onboarding?error=invalid_file_type");
 
-  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-  const path = `${vendorId}/${Date.now()}-${safeName}`;
+  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-120);
+  const path = `${vendorId}/${crypto.randomUUID()}-${safeName}`;
 
-  const { error: upErr } = await supabase.storage.from("vendor-documents").upload(path, file, { upsert: true });
-  if (upErr) redirect(`/vendor/onboarding?error=${encodeURIComponent(upErr.message)}`);
+  const { error: uploadError } = await supabase.storage
+    .from("vendor-documents")
+    .upload(path, file, { upsert: false, contentType: file.type });
+  if (uploadError) {
+    redirect(`/vendor/onboarding?error=${encodeURIComponent(uploadError.message)}`);
+  }
 
-  const { error: insErr } = await supabase.from("vendor_documents").insert({
+  const { error: insertError } = await supabase.from("vendor_documents").insert({
     vendor_id: vendorId,
+    doc_type: docType,
     document_type: docType,
     file_url: path,
     status: "submitted",
   });
-  if (insErr) redirect(`/vendor/onboarding?error=${encodeURIComponent(insErr.message)}`);
+
+  if (insertError) {
+    await supabase.storage.from("vendor-documents").remove([path]);
+    redirect(`/vendor/onboarding?error=${encodeURIComponent(insertError.message)}`);
+  }
 
   revalidatePath("/vendor/onboarding");
+  revalidatePath("/admin/verifications");
   redirect("/vendor/onboarding?doc_uploaded=1");
 }
