@@ -284,41 +284,30 @@ export async function createQuotationRequestAction(
       ? "direct_custom"
       : "public_bidding";
 
-  const { data: inserted, error } = await supabase
-    .from("quotation_requests")
-    .insert({
-      customer_id: user.id,
-      event_id: eventId,
-      title:
-        d.title ||
-        `${event_type} catering${ev ? ` — ${ev.event_name}` : ""}`,
-      event_type,
-      event_date,
-      event_time,
-      event_location,
-      guest_count,
-      budget_min: budgetMin,
-      budget_max: budgetMax,
-      cuisine_preferences: cuisines,
-      dietary_requirements:
-        d.dietary_requirements || null,
-      additional_instructions:
-        d.additional_instructions || null,
-      status: "open",
-      ordering_method: orderingMethod,
-      is_public: isPublic,
-    })
-    .select("id")
-    .single();
+  const payload = {
+    targeting,
+    event_id: eventId,
+    title: d.title || null,
+    event_type: d.event_type || null,
+    event_type_custom: d.event_type_custom || null,
+    event_date,
+    event_time,
+    event_location,
+    guest_count,
+    budget_min: budgetMin,
+    budget_max: budgetMax,
+    cuisine_preferences: cuisines,
+    dietary_requirements: d.dietary_requirements || null,
+    additional_instructions: d.additional_instructions || null,
+  };
 
-  if (error || !inserted) {
-    return {
-      error: {
-        _form: [
-          "Could not submit your request. Please try again.",
-        ],
-      },
-    };
+  const { data: requestId, error } = await supabase.rpc(
+    "create_customer_quotation_request",
+    { p_payload: payload, p_vendor_ids: vendorIds }
+  );
+
+  if (error || !requestId) {
+    return { error: { _form: ["Could not submit your request. Please try again."] } };
   }
 
   const uploadedPaths: string[] = [];
@@ -332,7 +321,7 @@ export async function createQuotationRequestAction(
             ? "png"
             : "webp";
 
-      const path = `${user.id}/${inserted.id}/${crypto.randomUUID()}.${extension}`;
+      const path = `${user.id}/${requestId}/${crypto.randomUUID()}.${extension}`;
 
       const { error: uploadError } = await supabase.storage
         .from("quotation-attachments")
@@ -348,11 +337,7 @@ export async function createQuotationRequestAction(
             .remove(uploadedPaths);
         }
 
-        await supabase
-          .from("quotation_requests")
-          .delete()
-          .eq("id", inserted.id)
-          .eq("customer_id", user.id);
+        await supabase.rpc("delete_customer_draft_request", { p_request_id: requestId });
 
         return {
           error: {
@@ -366,90 +351,41 @@ export async function createQuotationRequestAction(
       uploadedPaths.push(path);
     }
 
-    const { error: attachmentError } = await supabase
-      .from("quotation_requests")
-      .update({
-        attachment_path: JSON.stringify(uploadedPaths),
-      })
-      .eq("id", inserted.id)
-      .eq("customer_id", user.id);
+    const { error: attachmentError } = await supabase.rpc(
+      "set_customer_request_attachments",
+      { p_request_id: requestId, p_attachment_paths: JSON.stringify(uploadedPaths) }
+    );
 
     if (attachmentError) {
-      await supabase.storage
-        .from("quotation-attachments")
-        .remove(uploadedPaths);
-
-      await supabase
-        .from("quotation_requests")
-        .delete()
-        .eq("id", inserted.id)
-        .eq("customer_id", user.id);
-
+      await supabase.storage.from("quotation-attachments").remove(uploadedPaths);
+      await supabase.rpc("delete_customer_draft_request", { p_request_id: requestId });
       return {
         error: {
-          _form: [
-            "Photos were uploaded but could not be attached to the request. Please try again.",
-          ],
+          _form: ["Photos were uploaded but could not be attached to the request. Please try again."],
         },
       };
     }
   }
 
   if (vendorIds.length > 0) {
-    const { error: recipientError } = await supabase
-      .from("quotation_recipients")
-      .insert(
-        vendorIds.map((vendor_id) => ({
-          quotation_request_id: inserted.id,
-          vendor_id,
-          status: "invited",
-        }))
-      );
-
-    if (recipientError) {
-      await supabase.storage
-        .from("quotation-attachments")
-        .remove(uploadedPaths);
-
-      await supabase
-        .from("quotation_requests")
-        .delete()
-        .eq("id", inserted.id)
-        .eq("customer_id", user.id);
-
-      return {
-        error: {
-          _form: [
-            "Could not invite the selected caterers. Please try again.",
-          ],
-        },
-      };
-    }
-
     const { data: members } = await supabase
       .from("vendor_members")
       .select("user_id")
       .in("vendor_id", vendorIds)
       .eq("is_active", true);
 
-    const userIds = Array.from(
-      new Set(
-        ((members ?? []) as any[])
-          .map((member) => String(member.user_id))
-          .filter(Boolean)
-      )
-    );
+    const userIds = Array.from(new Set(
+      ((members ?? []) as any[]).map((member) => String(member.user_id)).filter(Boolean)
+    ));
 
     if (userIds.length > 0) {
-      await supabase.from("notifications").insert(
-        userIds.map((userId) => ({
-          user_id: userId,
-          type: "request",
-          title: "New Catering Request",
-          body: `${event_type} • ${event_date} • ${guest_count} guests`,
-          link: `/vendor/rfqs/${inserted.id}`,
-        }))
-      );
+      await supabase.from("notifications").insert(userIds.map((userId) => ({
+        user_id: userId,
+        type: "request",
+        title: "New Catering Request",
+        body: `${event_type} • ${event_date} • ${guest_count} guests`,
+        link: `/vendor/rfqs/${requestId}`,
+      })));
     }
   }
 
@@ -461,5 +397,5 @@ export async function createQuotationRequestAction(
     revalidatePath(`/events/${eventId}`);
   }
 
-  redirect(`/dashboard/requests/${inserted.id}?created=1`);
+  redirect(`/dashboard/requests/${requestId}?created=1`);
 }

@@ -153,54 +153,13 @@ export async function closeRequestAction(
 
   if (!requestId) return;
 
-  // Verify that this request belongs to the customer.
-  const { data: request, error: requestError } =
-    await supabase
-      .from("quotation_requests")
-      .select("id, status")
-      .eq("id", requestId)
-      .eq("customer_id", user.id)
-      .maybeSingle();
+  const { data: closed, error: closeError } = await supabase.rpc(
+    "close_customer_quotation_request",
+    { p_request_id: requestId }
+  );
 
-  if (requestError || !request) return;
-
-  if (request.status !== "open") {
-    redirect(
-      `/dashboard/requests/${requestId}?error=already_closed`
-    );
-  }
-
-  // Conditional update prevents closing a request that
-  // was accepted, converted, or closed concurrently.
-  const { data: updated, error: closeError } =
-    await supabase
-      .from("quotation_requests")
-      .update({
-        status: "closed",
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", requestId)
-      .eq("customer_id", user.id)
-      .eq("status", "open")
-      .select("id")
-      .maybeSingle();
-
-  if (closeError) {
-    console.error(
-      "Request close failed:",
-      closeError.message
-    );
-
-    redirect(
-      `/dashboard/requests/${requestId}?error=close_failed`
-    );
-  }
-
-  // No updated row means another action changed the request.
-  if (!updated) {
-    redirect(
-      `/dashboard/requests/${requestId}?error=already_closed`
-    );
+  if (closeError || closed !== true) {
+    redirect(`/dashboard/requests/${requestId}?error=already_closed`);
   }
 
   // Closing a request deliberately does not change quotation statuses.

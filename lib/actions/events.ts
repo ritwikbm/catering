@@ -189,377 +189,91 @@ export async function removeEventItemAction(
   redirect(`/events/${event_id}?item_removed=1`);
 }
 
-export async function configureProcurementAction(
-  formData: FormData
-): Promise<void> {
+export async function configureProcurementAction(formData: FormData): Promise<void> {
   const { supabase, user } = await ctx();
-
   const event_id = String(formData.get("event_id") || "").trim();
-  const structure = String(
-    formData.get("procurement_structure") || ""
-  ).trim();
+  const structure = String(formData.get("procurement_structure") || "").trim();
   const access = String(formData.get("vendor_access") || "").trim();
   const submit = String(formData.get("submit") || "draft").trim();
-
   if (!event_id) redirect("/events");
+  if (!["complete", "item_wise"].includes(structure)) redirect(`/events/${event_id}?error=invalid_structure`);
+  if (!["selected", "open_all"].includes(access)) redirect(`/events/${event_id}?error=invalid_access`);
 
-  if (!["complete", "item_wise"].includes(structure)) {
-    redirect(`/events/${event_id}?error=invalid_structure`);
-  }
+  const selectedVendorIds = access === "selected"
+    ? Array.from(new Set(formData.getAll("selected_vendors").map((x) => String(x).trim()).filter(Boolean)))
+    : [];
 
-  if (!["selected", "open_all"].includes(access)) {
-    redirect(`/events/${event_id}?error=invalid_access`);
-  }
+  if (access === "selected" && selectedVendorIds.length === 0) redirect(`/events/${event_id}?error=no_vendors_selected`);
 
-  const { data: ev } = await supabase
-    .from("events")
-    .select("*")
-    .eq("id", event_id)
-    .maybeSingle();
+  const { data: requestId, error } = await supabase.rpc("create_event_procurement_request", {
+    p_event_id: event_id,
+    p_structure: structure,
+    p_access: access,
+    p_selected_vendor_ids: selectedVendorIds,
+    p_publish: submit !== "draft",
+  });
 
-  if (!ev || ev.customer_id !== user.id) {
-    redirect("/events");
-  }
-
-  if (ev.procurement_state === "published") {
-    redirect(`/events/${event_id}?error=already_published`);
-  }
-
-  if (ev.visibility !== "public") {
-    redirect(`/events/${event_id}?error=not_public`);
-  }
-
-  const { data: itemsRaw } = await supabase
-    .from("event_items")
-    .select("*")
-    .eq("event_id", event_id);
-
-  const items = (itemsRaw ?? []) as any[];
-
-  if (items.length === 0) {
-    redirect(`/events/${event_id}?error=no_items`);
-  }
-
-  let selectedVendorIds: string[] = [];
-
-  if (access === "selected") {
-    selectedVendorIds = formData
-      .getAll("selected_vendors")
-      .map((x) => String(x))
-      .filter(Boolean);
-
-    if (selectedVendorIds.length === 0) {
-      redirect(`/events/${event_id}?error=no_vendors_selected`);
-    }
+  if (error) {
+    const message = String(error.message || "").toLowerCase();
+    const code = message.includes("no verified eligible") ? "no_eligible_vendors"
+      : message.includes("add at least") ? "no_items"
+      : message.includes("published") ? "already_published"
+      : message.includes("public") ? "not_public"
+      : message.includes("select at least") ? "no_vendors_selected"
+      : "procurement_failed";
+    redirect(`/events/${event_id}?error=${code}`);
   }
 
   if (submit === "draft") {
-    await supabase
-      .from("events")
-      .update({
-        procurement_state: "draft",
-        procurement_structure: structure,
-        vendor_access: access,
-      })
-      .eq("id", event_id);
-
     revalidatePath(`/events/${event_id}`);
     redirect(`/events/${event_id}?draft_saved=1`);
   }
+  if (!requestId) redirect(`/events/${event_id}?error=procurement_failed`);
 
-  const itemsText = items
-    .map(
-      (it) =>
-        `${it.name}${
-          it.quantity ? ` — ${it.quantity} ${it.unit || ""}` : ""
-        }${it.notes ? ` (${it.notes})` : ""}`
-    )
-    .join("\n");
-
-  const { data: newReq, error: reqErr } = await supabase
-    .from("quotation_requests")
-    .insert({
-      customer_id: user.id,
-      event_id,
-      title: ev.event_name,
-      event_type: ev.event_type,
-      event_date: ev.event_date,
-      event_time: ev.event_time,
-      guest_count: ev.guest_count,
-      event_location: ev.event_location,
-      budget_min: ev.budget_min,
-      budget_max: ev.budget_max,
-      additional_instructions:
-        (ev.special_instructions
-          ? ev.special_instructions + "\n\n"
-          : "") + itemsText,
-      ordering_method: "public_bidding",
-      is_public: true,
-      status: "open",
-    })
-    .select("id")
-    .single();
-
-  if (reqErr || !newReq) {
-    redirect(
-      `/events/${event_id}?error=${encodeURIComponent(
-        reqErr?.message || "failed"
-      )}`
-    );
+  const { data: event } = await supabase.from("events").select("event_name").eq("id", event_id).eq("customer_id", user.id).maybeSingle();
+  const { data: recipients } = await supabase.from("quotation_recipients").select("vendor_id").eq("quotation_request_id", requestId);
+  const vendorIds = Array.from(new Set(((recipients || []) as any[]).map((row) => String(row.vendor_id))));
+  if (vendorIds.length) {
+    const { data: members } = await supabase.from("vendor_members").select("user_id").in("vendor_id", vendorIds).eq("is_active", true);
+    const userIds = Array.from(new Set(((members || []) as any[]).map((row) => String(row.user_id)).filter(Boolean)));
+    if (userIds.length) await supabase.from("notifications").insert(userIds.map((uid) => ({
+      user_id: uid, type: "request", title: "New Bidding Opportunity",
+      body: `${event?.event_name || "Event"} — ${structure === "complete" ? "complete order" : "item-wise"} bidding`,
+      link: `/vendor/rfqs/${requestId}`,
+    })));
   }
-
-  await supabase
-    .from("event_items")
-    .update({ quotation_request_id: newReq.id })
-    .eq("event_id", event_id)
-    .is("quotation_request_id", null);
-
-  // Load only verified vendors.
-  const { data: vendorsRaw } = await supabase
-    .from("vendors")
-    .select("id, business_type")
-    .eq("status", "verified");
-
-  const vendors = (vendorsRaw ?? []) as any[];
-
-  // Check whether a vendor is eligible for the procurement structure.
-  const vendorMatchesProcurement = (vendor: any) => {
-    const matchesItem = (item: any) => {
-      const eligibleTypes = Array.isArray(item.eligible_vendor_types)
-        ? item.eligible_vendor_types
-        : [];
-
-      return (
-        eligibleTypes.length === 0 ||
-        eligibleTypes.includes(vendor.business_type)
-      );
-    };
-
-    // Complete Order: vendor must be eligible for every item.
-    if (structure === "complete") {
-      return items.every(matchesItem);
-    }
-
-    // Item-wise: vendor must be eligible for at least one item.
-    return items.some(matchesItem);
-  };
-
-  let eligibleVendorIds: string[] = [];
-
-  if (access === "selected") {
-    eligibleVendorIds = vendors
-      .filter(
-        (vendor) =>
-          selectedVendorIds.includes(String(vendor.id)) &&
-          vendorMatchesProcurement(vendor)
-      )
-      .map((vendor) => String(vendor.id));
-  } else {
-    eligibleVendorIds = vendors
-      .filter(vendorMatchesProcurement)
-      .map((vendor) => String(vendor.id));
-  }
-
-  // Do not publish a request if no verified eligible vendor exists.
-  if (eligibleVendorIds.length === 0) {
-    await supabase
-      .from("event_items")
-      .update({ quotation_request_id: null })
-      .eq("quotation_request_id", newReq.id);
-
-    await supabase
-      .from("quotation_requests")
-      .delete()
-      .eq("id", newReq.id)
-      .eq("customer_id", user.id);
-
-    redirect(`/events/${event_id}?error=no_eligible_vendors`);
-  }
-
-  const { error: recipientError } = await supabase
-    .from("quotation_recipients")
-    .insert(
-      eligibleVendorIds.map((vendorId) => ({
-        quotation_request_id: newReq.id,
-        vendor_id: vendorId,
-        status: "invited",
-      }))
-    );
-
-  if (recipientError) {
-    await supabase
-      .from("event_items")
-      .update({ quotation_request_id: null })
-      .eq("quotation_request_id", newReq.id);
-
-    await supabase
-      .from("quotation_requests")
-      .delete()
-      .eq("id", newReq.id)
-      .eq("customer_id", user.id);
-
-    redirect(`/events/${event_id}?error=recipient_creation_failed`);
-  }
-
-  const { data: vms } = await supabase
-    .from("vendor_members")
-    .select("user_id")
-    .in("vendor_id", eligibleVendorIds)
-    .eq("is_active", true);
-
-  const userIds = Array.from(
-    new Set(
-      ((vms ?? []) as any[])
-        .map((m) => String(m.user_id))
-        .filter(Boolean)
-    )
-  );
-
-  if (userIds.length) {
-    await supabase.from("notifications").insert(
-      userIds.map((uid) => ({
-        user_id: uid,
-        type: "request",
-        title: "New Bidding Opportunity",
-        body: `${ev.event_name} — ${
-          structure === "complete" ? "complete order" : "item-wise"
-        } bidding`,
-        link: `/vendor/rfqs/${newReq.id}`,
-      }))
-    );
-  }
-
-  await supabase
-    .from("events")
-    .update({
-      procurement_state: "published",
-      procurement_structure: structure,
-      vendor_access: access,
-    })
-    .eq("id", event_id);
-
   revalidatePath(`/events/${event_id}`);
   redirect(`/events/${event_id}?published=1`);
 }
 
-export async function createEventVendorRequestAction(
-  formData: FormData
-): Promise<void> {
+export async function createEventVendorRequestAction(formData: FormData): Promise<void> {
   const { supabase, user } = await ctx();
-
   const event_id = String(formData.get("event_id") || "").trim();
   const vendor_id = String(formData.get("vendor_id") || "").trim();
   const itemsRaw = String(formData.get("items_raw") || "").trim();
+  if (!event_id || !vendor_id || !itemsRaw) redirect(`/events/${event_id}?error=missing`);
 
-  if (!event_id || !vendor_id) {
-    redirect(`/events/${event_id}?error=missing`);
-  }
+  const items = itemsRaw.split(/\r?\n/).map((line) => {
+    const parts = line.split("|").map((value) => value.trim());
+    return { name: parts[0]?.slice(0, 200), quantity: parts[1] ? Number(parts[1]) : null, unit: parts[2]?.slice(0, 50) || null, notes: parts[3]?.slice(0, 500) || null };
+  }).filter((item) => item.name);
 
-  const items: any[] = [];
+  if (!items.length) redirect(`/events/${event_id}?error=no_items`);
+  if (items.length > 50 || items.some((item) => item.quantity !== null && (!Number.isFinite(item.quantity) || item.quantity <= 0))) redirect(`/events/${event_id}?error=invalid_items`);
 
-  for (const line of itemsRaw.split("\n")) {
-    const parts = line.split("|").map((s) => s.trim());
-    const name = parts[0];
-
-    if (!name) continue;
-
-    items.push({
-      name,
-      quantity: parts[1] ? Number(parts[1]) || null : null,
-      unit: parts[2] || null,
-      notes: parts[3] || null,
-    });
-  }
-
-  if (items.length === 0) {
-    redirect(`/events/${event_id}?error=no_items`);
-  }
-
-  const { data: ev } = await supabase
-    .from("events")
-    .select("*")
-    .eq("id", event_id)
-    .maybeSingle();
-
-  if (!ev || ev.customer_id !== user.id) {
-    redirect("/events");
-  }
-
-  const { data: newReq, error: reqErr } = await supabase
-    .from("quotation_requests")
-    .insert({
-      customer_id: user.id,
-      event_id,
-      title: `${ev.event_name} — direct request`,
-      event_type: ev.event_type,
-      event_date: ev.event_date,
-      event_time: ev.event_time,
-      guest_count: ev.guest_count,
-      event_location: ev.event_location,
-      budget_min: ev.budget_min,
-      budget_max: ev.budget_max,
-      additional_instructions: ev.special_instructions,
-      ordering_method: "direct_custom",
-      is_public: false,
-      status: "open",
-    })
-    .select("id")
-    .single();
-
-  if (reqErr || !newReq) {
-    redirect(
-      `/events/${event_id}?error=${encodeURIComponent(
-        reqErr?.message || "failed"
-      )}`
-    );
-  }
-
-  await supabase.from("quotation_recipients").insert({
-    quotation_request_id: newReq.id,
-    vendor_id,
-    status: "invited",
+  const { data: requestId, error } = await supabase.rpc("create_direct_event_vendor_request", {
+    p_event_id: event_id, p_vendor_id: vendor_id, p_items: items,
   });
+  if (error || !requestId) redirect(`/events/${event_id}?error=request_creation_failed`);
 
-  await supabase.from("event_items").insert(
-    items.map((it) => ({
-      event_id,
-      quotation_request_id: newReq.id,
-      customer_id: user.id,
-      name: it.name,
-      quantity: it.quantity,
-      unit: it.unit,
-      notes: it.notes,
-    }))
-  );
-
-  const { data: vms } = await supabase
-    .from("vendor_members")
-    .select("user_id")
-    .eq("vendor_id", vendor_id)
-    .eq("is_active", true);
-
-  const userIds = Array.from(
-    new Set(
-      ((vms ?? []) as any[])
-        .map((m) => String(m.user_id))
-        .filter(Boolean)
-    )
-  );
-
-  if (userIds.length) {
-    await supabase.from("notifications").insert(
-      userIds.map((uid) => ({
-        user_id: uid,
-        type: "request",
-        title: "New Direct Request",
-        body: `${ev.event_name} — ${items.length} item${
-          items.length > 1 ? "s" : ""
-        } requested`,
-        link: `/vendor/rfqs/${newReq.id}`,
-      }))
-    );
-  }
-
+  const { data: event } = await supabase.from("events").select("event_name").eq("id", event_id).eq("customer_id", user.id).maybeSingle();
+  const { data: members } = await supabase.from("vendor_members").select("user_id").eq("vendor_id", vendor_id).eq("is_active", true);
+  const userIds = Array.from(new Set(((members || []) as any[]).map((row) => String(row.user_id)).filter(Boolean)));
+  if (userIds.length) await supabase.from("notifications").insert(userIds.map((uid) => ({
+    user_id: uid, type: "request", title: "New Direct Request",
+    body: `${event?.event_name || "Event"} — ${items.length} item${items.length > 1 ? "s" : ""} requested`,
+    link: `/vendor/rfqs/${requestId}`,
+  })));
   revalidatePath(`/events/${event_id}`);
   redirect(`/events/${event_id}?request_sent=1`);
 }
@@ -594,13 +308,12 @@ export async function cancelSuborderAction(
     );
   }
 
-  await supabase
-    .from("orders")
-    .update({
-      status: "cancelled",
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", order_id);
+  const { error: cancelError } = await supabase.rpc("update_order_status", {
+    p_order_id: order_id,
+    p_new_status: "cancelled",
+    p_note: "Customer cancelled the order",
+  });
+  if (cancelError) redirect(`/events/${event_id || order.event_id}?error=cannot_cancel`);
 
   const { data: vms } = await supabase
     .from("vendor_members")
