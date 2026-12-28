@@ -33,14 +33,14 @@ export default async function ActivityPage({ searchParams }: { searchParams?: an
   ];
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-6">
+    <div className="mx-auto w-full max-w-3xl px-3 py-5 sm:px-4 sm:py-6">
       <h1 className="text-xl font-semibold text-forest-deep md:text-2xl">My Activity</h1>
       <p className="mt-1 text-xs text-muted">All your catering requests, orders and events.</p>
 
-      <div className="mt-4 flex flex-wrap gap-2 border-b border-charcoal/10 pb-px">
+      <div className="mt-4 flex gap-1 overflow-x-auto border-b border-charcoal/10 pb-px">
         {tabs.map((t) => (
           <Link key={t.key} href={`/dashboard/activity?tab=${t.key}`}
-            className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${tab === t.key ? "border-forest text-forest" : "border-transparent text-muted hover:text-forest"}`}>
+            className={`-mb-px min-h-11 shrink-0 border-b-2 px-3 py-2 text-xs font-medium sm:text-sm ${tab === t.key ? "border-forest text-forest" : "border-transparent text-muted hover:text-forest"}`}>
             {t.label} <span className="ml-1 rounded-full bg-cream px-1.5 text-[10px]">{t.count}</span>
           </Link>
         ))}
@@ -51,7 +51,7 @@ export default async function ActivityPage({ searchParams }: { searchParams?: an
           <h2 className="text-sm font-semibold uppercase text-muted">Catering Requests</h2>
           <div className="mt-2 space-y-2">
             {requests.map((r) => (
-              <Link key={r.id} href={`/dashboard/requests/${r.id}`} className="flex items-center justify-between rounded-xl border border-charcoal/10 bg-white p-4 text-sm shadow-card hover:border-forest/40">
+              <Link key={r.id} href={`/dashboard/requests/${r.id}`} className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-charcoal/10 bg-white p-3.5 text-sm shadow-card hover:border-forest/40 sm:p-4">
                 <div>
                   <p className="font-medium text-forest-deep">{r.title || `${r.event_type || "Catering"} request`}</p>
                   <p className="text-xs text-muted">{r.event_date || ""} • {r.guest_count || "—"} guests • {customerStatusLabel(r.status)}</p>
