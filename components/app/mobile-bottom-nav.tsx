@@ -47,7 +47,7 @@ const NAV: Record<RoleKey, NavItem[]> = {
     { href: "/messages", label: "Messages", icon: MessageSquare },
     {
       href: "/vendor/profile-builder",
-      label: "Business",
+      label: "Profile",
       icon: Store,
     },
   ],
