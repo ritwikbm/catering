@@ -412,7 +412,7 @@ export function QuoteForm({
         </div>
       </div>
 
-      <div className="flex flex-col gap-3 border-t border-charcoal/10 pt-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mobile-sticky-form-action flex flex-col gap-3 border-t border-charcoal/10 pt-4 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs text-muted">
           Submitting sends a request — not a booking or charge.
         </p>
