@@ -94,6 +94,14 @@ export function MobileBottomNav({
 
     if (
       role === "vendor" &&
+      href === "/vendor/profile-builder" &&
+      pathname.startsWith("/profile")
+    ) {
+      return true;
+    }
+
+    if (
+      role === "vendor" &&
       href === "/vendor/register/rfqs" &&
       pathname.startsWith("/vendor/rfqs/")
     ) {
