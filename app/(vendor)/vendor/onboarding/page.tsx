@@ -87,7 +87,7 @@ export default async function VendorOnboardingPage({ searchParams }: { searchPar
   const statusKey = String(vendor.status || "draft").toLowerCase();
   const statusText = STATUS_LABEL[statusKey] || statusKey.replace(/_/g, " ");
   const isVerified = statusKey === "verified" || statusKey === "approved";
-  const isSubmitted = ["submitted", "pending", "under_review"].includes(statusKey);
+  const isSubmitted = ["submitted", "pending", "pending_verification", "under_review"].includes(statusKey);
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
