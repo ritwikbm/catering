@@ -95,24 +95,26 @@ export default async function AdminUsersPage({ searchParams }: { searchParams?: 
                     View Details
                   </Link>
 
-                  <form action={adminUserAction} className="flex flex-wrap items-center gap-2">
-                    <input type="hidden" name="user_id" value={p.id} />
-                    <input
-                      name="note"
-                      placeholder="Admin note / reason"
-                      className="h-9 w-44 rounded-xl border border-charcoal/15 px-2 text-xs"
-                    />
-                    <button
-                      type="submit"
-                      name="action"
-                      value={p.is_suspended ? "reactivate" : "suspend"}
-                      className={`h-9 rounded-xl px-3 text-xs font-medium text-white ${
-                        p.is_suspended ? "bg-emerald-700" : "bg-red-600"
-                      }`}
-                    >
-                      {p.is_suspended ? "Reactivate" : "Suspend"}
-                    </button>
-                  </form>
+                  {!uRoles.includes("admin") && (
+                    <form action={adminUserAction} className="flex flex-wrap items-center gap-2">
+                      <input type="hidden" name="user_id" value={p.id} />
+                      <input
+                        name="note"
+                        placeholder="Admin note / reason"
+                        className="h-9 w-44 rounded-xl border border-charcoal/15 px-2 text-xs"
+                      />
+                      <button
+                        type="submit"
+                        name="action"
+                        value={p.is_suspended ? "reactivate" : "suspend"}
+                        className={`h-9 rounded-xl px-3 text-xs font-medium text-white ${
+                          p.is_suspended ? "bg-emerald-700" : "bg-red-600"
+                        }`}
+                      >
+                        {p.is_suspended ? "Reactivate" : "Suspend"}
+                      </button>
+                    </form>
+                  )}
                 </div>
               </div>
             </div>
