@@ -162,3 +162,19 @@ body {
     scroll-margin-bottom: 7rem;
   }
 }
+
+
+@media (max-width: 767px) {
+  .mobile-sticky-form-action {
+    position: sticky;
+    bottom: calc(62px + env(safe-area-inset-bottom));
+    z-index: 20;
+    margin-left: -1rem;
+    margin-right: -1rem;
+    padding: 0.85rem 1rem;
+    background: rgb(255 255 255 / 96%);
+    border-top: 1px solid var(--ch-border);
+    box-shadow: 0 -8px 24px rgb(38 58 48 / 6%);
+    backdrop-filter: blur(16px);
+  }
+}
