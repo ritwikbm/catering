@@ -43,11 +43,8 @@ export default async function AdminDisputesPage() {
               <input type="hidden" name="dispute_id" value={d.id} />
               <select name="status" defaultValue={String(d.status ?? "open")} className="h-9 rounded-xl border border-charcoal/15 bg-white px-2 text-xs">
                 <option value="open">Open</option>
-                <option value="under_review">Under Review</option>
-                <option value="waiting_customer">Waiting Customer</option>
-                <option value="waiting_vendor">Waiting Vendor</option>
+                <option value="investigating">Investigating</option>
                 <option value="resolved">Resolved</option>
-                <option value="rejected">Rejected</option>
                 <option value="closed">Closed</option>
               </select>
               <input
