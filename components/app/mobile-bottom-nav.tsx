@@ -66,7 +66,7 @@ const NAV: Record<RoleKey, NavItem[]> = {
       icon: Bell,
     },
     {
-      href: "/admin/registrations.ts",
+      href: "/admin/users.ts",
       label: "Users",
       icon: User,
     },
