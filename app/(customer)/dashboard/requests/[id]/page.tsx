@@ -505,7 +505,7 @@ export default async function RequestDetailPage({
   }
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-6 sm:py-8">
+    <div className="mx-auto w-full max-w-4xl px-3 py-5 sm:px-4 sm:py-8">
       <Link
         href="/dashboard"
         className="text-xs text-emerald-700 underline"
@@ -579,7 +579,7 @@ export default async function RequestDetailPage({
         </div>
       )}
 
-      <h1 className="mt-2 text-2xl font-semibold text-forest-deep">
+      <h1 className="mt-2 break-words text-xl font-semibold tracking-tight text-forest-deep sm:text-2xl">
         {request.title || "Catering Request"}
       </h1>
 
@@ -646,12 +646,12 @@ export default async function RequestDetailPage({
             : `Offers (${quotations.length})`}
         </h2>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
           {quotations.length > 1 && (
             <>
               <Link
                 href={`/dashboard/requests/${request.id}?sort=price_asc`}
-                className={`rounded-xl px-3 py-2 text-xs font-medium ${
+                className={`inline-flex min-h-10 items-center justify-center rounded-xl px-3 py-2 text-xs font-medium ${
                   sort === "price_asc"
                     ? "bg-forest text-white"
                     : "border border-charcoal/15 bg-white"
@@ -662,7 +662,7 @@ export default async function RequestDetailPage({
 
               <Link
                 href={`/dashboard/requests/${request.id}?sort=rating`}
-                className={`rounded-xl px-3 py-2 text-xs font-medium ${
+                className={`inline-flex min-h-10 items-center justify-center rounded-xl px-3 py-2 text-xs font-medium ${
                   sort === "rating"
                     ? "bg-forest text-white"
                     : "border border-charcoal/15 bg-white"
@@ -673,7 +673,7 @@ export default async function RequestDetailPage({
 
               <Link
                 href={`/dashboard/requests/${request.id}?sort=recent`}
-                className={`rounded-xl px-3 py-2 text-xs font-medium ${
+                className={`inline-flex min-h-10 items-center justify-center rounded-xl px-3 py-2 text-xs font-medium ${
                   sort === "recent"
                     ? "bg-forest text-white"
                     : "border border-charcoal/15 bg-white"
