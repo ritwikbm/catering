@@ -201,7 +201,7 @@ export default async function CustomerDashboardPage() {
               <Link
                 key={request.id}
                 href={`/dashboard/requests/${request.id}`}
-                className="group flex min-h-[76px] items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-[#FCFAF7] sm:px-5"
+                className="group flex min-h-[76px] min-w-0 items-center justify-between gap-3 px-3.5 py-3.5 transition-colors hover:bg-[#FCFAF7] sm:px-5"
               >
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold text-[#263A30]">
@@ -247,7 +247,7 @@ export default async function CustomerDashboardPage() {
                 href={`/orders/${order.id}`}
                 className="group flex min-h-[76px] items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-[#FCFAF7] sm:px-5"
               >
-                <div className="flex min-w-0 items-center gap-3">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
                   <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#F0F4EF] text-[#42614A]">
                     <ShoppingBag className="h-4 w-4" />
                   </div>
