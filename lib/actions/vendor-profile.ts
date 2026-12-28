@@ -90,7 +90,7 @@ export async function updateVendorProfileAction(
     "individual_caterer",
     "catering_company",
     "restaurant",
-    "home_based",
+    "home_food",
     "hotel_banquet",
     "event_management",
   ]);
