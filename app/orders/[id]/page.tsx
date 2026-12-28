@@ -55,7 +55,7 @@ export default async function OrderDetailPage({ params }: { params: any }) {
   };
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10">
+    <div className="mx-auto w-full max-w-4xl px-3 py-6 sm:px-4 sm:py-10">
       <Link
         href={isCustomer ? "/dashboard" : isVendor ? "/vendor/dashboard" : "/admin"}
         className="text-sm text-forest hover:underline"
@@ -65,7 +65,7 @@ export default async function OrderDetailPage({ params }: { params: any }) {
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-forest-deep">Order {order.order_number}</h1>
+          <h1 className="break-words text-xl font-semibold text-forest-deep sm:text-2xl">Order {order.order_number}</h1>
           <p className="mt-1 text-sm text-muted">
             Caterer: {order.vendors?.business_name || "Caterer"} • Event:{" "}
             {order.event_type || "Catering"} ({order.guest_count || "—"} guests)
@@ -100,7 +100,7 @@ export default async function OrderDetailPage({ params }: { params: any }) {
       )}
 
       <div className="mt-6 grid gap-6 md:grid-cols-2">
-        <div className="rounded-2xl border border-charcoal/10 bg-white p-6 shadow-card">
+        <div className="min-w-0 rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card sm:p-6">
           <h2 className="font-semibold text-forest-deep">Event & Delivery</h2>
           <dl className="mt-3 space-y-2 text-sm">
             <div><dt className="text-muted">Date:</dt><dd>{order.event_date} {order.event_time || ""}</dd></div>
@@ -137,7 +137,7 @@ export default async function OrderDetailPage({ params }: { params: any }) {
           <h2 className="font-semibold text-forest-deep">Order Items</h2>
           <ul className="mt-3 divide-y divide-charcoal/10 text-sm">
             {orderItems.map((it) => (
-              <li key={it.id} className="flex justify-between py-2">
+              <li key={it.id} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between">
                 <span>{it.description} × {Number(it.quantity)}</span>
                 <span className="font-medium">{formatBDT(Number(it.line_total || 0))}</span>
               </li>
@@ -174,12 +174,12 @@ export default async function OrderDetailPage({ params }: { params: any }) {
       {(isVendor || isAdmin) && (
         <div className="mt-6 rounded-2xl border border-charcoal/10 bg-white p-6 shadow-card">
           <h2 className="font-semibold text-forest-deep">Update Order Status</h2>
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="mt-3 grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
             {(vendorNextStatuses[String(order.status)] || ["confirmed", "preparing", "out_for_delivery", "delivered", "completed"]).map((st) => (
               <form key={st} action={updateOrderStatusAction}>
                 <input type="hidden" name="order_id" value={order.id} />
                 <input type="hidden" name="status" value={st} />
-                <Button size="sm" variant="secondary" type="submit">
+                <Button size="sm" variant="secondary" type="submit" className="min-h-10 w-full sm:w-auto">
                   Mark as {customerStatusLabel(st)}
                 </Button>
               </form>
@@ -193,7 +193,7 @@ export default async function OrderDetailPage({ params }: { params: any }) {
           <h2 className="font-semibold text-forest-deep">Pending Manual Payments</h2>
           <ul className="mt-3 space-y-3">
             {paymentList.filter((p) => p.status === "initiated").map((p) => (
-              <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-charcoal/10 p-3 text-sm">
+              <li key={p.id} className="flex flex-col items-stretch justify-between gap-3 rounded-xl border border-charcoal/10 p-3 text-sm sm:flex-row sm:items-center">
                 <div>
                   <p className="font-medium">
                     {String(p.method || "").toUpperCase()} — Ref: {p.provider_ref || "N/A"}
@@ -202,7 +202,7 @@ export default async function OrderDetailPage({ params }: { params: any }) {
                 </div>
                 <form action={confirmManualPaymentAction}>
                   <input type="hidden" name="payment_id" value={p.id} />
-                  <Button size="sm" type="submit">Confirm Payment</Button>
+                  <Button size="sm" type="submit" className="min-h-10 w-full sm:w-auto">Confirm Payment</Button>
                 </form>
               </li>
             ))}
