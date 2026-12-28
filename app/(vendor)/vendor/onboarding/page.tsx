@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ShieldCheck, Upload, FileText, Store, Eye, UtensilsCrossed } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { getBusinessTypeLabel } from "@/lib/vendor-categories";
 import {
   saveVendorOnboardingAction,
   submitVendorVerificationAction,
@@ -132,9 +133,22 @@ export default async function VendorOnboardingPage({ searchParams }: { searchPar
           </div>
           <div>
             <label className="text-xs font-medium">Business type</label>
-            <select name="business_type" defaultValue={vendor.business_type || "individual_caterer"} className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 bg-white px-3 text-sm">
-              {BUSINESS_TYPES.map((b) => <option key={b.value} value={b.value}>{b.label}</option>)}
-            </select>
+            {isVerified ? (
+              <>
+                <input
+                  value={getBusinessTypeLabel(vendor.business_type)}
+                  disabled
+                  className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 bg-gray-50 px-3 text-sm text-muted"
+                />
+                <p className="mt-1 text-[11px] text-muted">
+                  Business type is locked after verification. Contact admin if it needs to be changed.
+                </p>
+              </>
+            ) : (
+              <select name="business_type" defaultValue={vendor.business_type || "individual_caterer"} className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 bg-white px-3 text-sm">
+                {BUSINESS_TYPES.map((b) => <option key={b.value} value={b.value}>{b.label}</option>)}
+              </select>
+            )}
           </div>
         </div>
         <div>
