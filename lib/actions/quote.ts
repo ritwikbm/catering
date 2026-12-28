@@ -275,15 +275,6 @@ export async function createQuotationRequestAction(
         .filter(Boolean)
     : [];
 
-  const isPublic =
-    targeting === "public_open" ||
-    targeting === "selected_open";
-
-  const orderingMethod =
-    targeting === "direct_vendor"
-      ? "direct_custom"
-      : "public_bidding";
-
   const payload = {
     targeting,
     event_id: eventId,
