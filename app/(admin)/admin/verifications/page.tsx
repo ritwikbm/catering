@@ -52,12 +52,12 @@ export default async function AdminVerificationsPage({ searchParams }: { searchP
     : allVendors;
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
+    <div className="mx-auto w-full max-w-5xl px-3 py-6 sm:px-4 sm:py-8">
       <Link href="/admin" className="text-xs text-emerald-700 underline">← Admin</Link>
       <h1 className="mt-1 text-2xl font-semibold text-forest-deep">Vendor Verification Center</h1>
       <p className="mt-1 text-sm text-muted">Review applications, inspect documents, and approve, reject, or suspend vendors.</p>
 
-      <div className="mt-5 flex flex-wrap gap-2 border-b border-charcoal/10 pb-px">
+      <div className="mt-5 flex gap-1 overflow-x-auto border-b border-charcoal/10 pb-px">
         {tabs.map((t) => (
           <Link key={t.key} href={`/admin/verifications?filter=${t.key}`}
             className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${
@@ -136,17 +136,17 @@ export default async function AdminVerificationsPage({ searchParams }: { searchP
                       placeholder="e.g. Trade license unclear, please re-upload..."
                       className="mt-1 w-full rounded-xl border border-charcoal/15 p-2 text-sm" />
                   </div>
-                  <div className="flex flex-wrap gap-2">
-                    <button type="submit" name="action" value="approve" className="rounded-xl bg-emerald-700 px-4 py-2 text-xs font-medium text-white hover:bg-emerald-800">
+                  <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
+                    <button type="submit" name="action" value="approve" className="min-h-11 w-full rounded-xl bg-emerald-700 px-4 py-3 text-xs font-semibold text-white hover:bg-emerald-800 sm:w-auto">
                       Approve
                     </button>
-                    <button type="submit" name="action" value="request_action" className="rounded-xl border border-charcoal/20 bg-white px-4 py-2 text-xs font-medium hover:bg-gray-50">
+                    <button type="submit" name="action" value="request_action" className="min-h-11 w-full rounded-xl border border-charcoal/20 bg-white px-4 py-3 text-xs font-semibold hover:bg-gray-50 sm:w-auto">
                       Request Action
                     </button>
-                    <button type="submit" name="action" value="reject" className="rounded-xl bg-terracotta px-4 py-2 text-xs font-medium text-white hover:opacity-90">
+                    <button type="submit" name="action" value="reject" className="min-h-11 w-full rounded-xl bg-terracotta px-4 py-3 text-xs font-semibold text-white hover:opacity-90 sm:w-auto">
                       Reject
                     </button>
-                    <button type="submit" name="action" value="suspend" className="rounded-xl border border-red-300 bg-red-50 px-4 py-2 text-xs font-medium text-red-700 hover:bg-red-100">
+                    <button type="submit" name="action" value="suspend" className="min-h-11 w-full rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700 hover:bg-red-100 sm:w-auto">
                       Suspend
                     </button>
                   </div>
