@@ -113,7 +113,7 @@ export default async function AdminOverviewPage() {
     {
       label: "Registered vendors",
       value: vendorsCount ?? 0,
-      href: "/admin/registrations",
+      href: "/admin/registrations.ts",
       icon: Store,
       color: "green",
     },
@@ -401,7 +401,7 @@ export default async function AdminOverviewPage() {
             </div>
 
             <Link
-              href="/admin/registrations"
+              href="/admin/registrations.ts"
               className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-lg px-2 text-[11px] font-semibold text-[#A45D41] transition-colors hover:bg-[#F8F3ED] hover:text-[#263A30]"
             >
               View all <ArrowRight className="h-3.5 w-3.5" />
