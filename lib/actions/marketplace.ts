@@ -122,11 +122,25 @@ export async function submitFixedPackageOrderAction(_prev: ActionState, fd: Form
   if (!packageId || !vendorId) return { error: "Missing package or vendor" };
 
   const guests = Math.max(1, num(fd.get("guest_count"), 1));
-  const price = num(fd.get("package_price"), 0);
-  const pricingModel = String(fd.get("pricing_model") ?? "per_person");
-  const deliveryCharge = num(fd.get("delivery_charge"), 0);
-  const packageName = String(fd.get("package_name") ?? "Fixed Package").trim();
-  const subtotal = pricingModel === "per_person" ? price * guests : price;
+  const { data: packageRow } = await supabase
+    .from("catering_packages")
+    .select("id,name,vendor_id,price,delivery_charge,pricing_model,min_guests,max_guests,is_available,vendors(status)")
+    .eq("id", packageId)
+    .maybeSingle();
+  const packageVendor = Array.isArray((packageRow as any)?.vendors)
+    ? (packageRow as any).vendors[0]
+    : (packageRow as any)?.vendors;
+  if (!packageRow || !packageRow.is_available || packageVendor?.status !== "verified") {
+    return { error: "This package is no longer available" };
+  }
+  if (String(packageRow.vendor_id) !== vendorId) return { error: "The selected package and caterer do not match" };
+  if (packageRow.min_guests && guests < Number(packageRow.min_guests)) return { error: "Guest count is below this package's minimum" };
+  if (packageRow.max_guests && guests > Number(packageRow.max_guests)) return { error: "Guest count exceeds this package's maximum" };
+
+  const price = Number(packageRow.price || 0);
+  const deliveryCharge = Number(packageRow.delivery_charge || 0);
+  const packageName = String(packageRow.name || "Fixed Package");
+  const subtotal = packageRow.pricing_model === "per_person" ? price * guests : price;
   const estimatedTotal = subtotal + deliveryCharge;
   if (subtotal <= 0 || deliveryCharge < 0 || !Number.isFinite(estimatedTotal)) return { error: "Invalid package price" };
 
