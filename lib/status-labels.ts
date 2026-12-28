@@ -1,8 +1,17 @@
+
 export function customerStatusLabel(status: string): string {
+  const normalized = String(status || "").toLowerCase();
+
   const map: Record<string, string> = {
+    // Procurement request statuses
     open: "Waiting for caterers to send offers",
     submitted: "Request submitted",
     under_review: "Caterer is reviewing your request",
+    closed: "Request closed",
+    expired: "Request expired",
+    converted: "Converted into an order",
+
+    // Order statuses
     awaiting_confirmation: "Waiting for the caterer to confirm",
     confirmed: "Booking confirmed",
     preparing: "Caterer is preparing your food",
@@ -15,14 +24,18 @@ export function customerStatusLabel(status: string): string {
     completed: "Order completed",
     cancelled: "Cancelled",
     rejected: "Not accepted",
-    revised: "The caterer has updated their offer",
-    expired: "Offer expired",
     disputed: "Under review / dispute",
   };
-  return map[String(status || "").toLowerCase()] || String(status || "").replace(/_/g, " ");
+
+  return (
+    map[normalized] ||
+    normalized.replace(/_/g, " ")
+  );
 }
 
 export function paymentStatusLabel(status: string): string {
+  const normalized = String(status || "").toLowerCase();
+
   const map: Record<string, string> = {
     unpaid: "Payment not sent yet",
     pending: "Payment reference submitted — waiting for verification",
@@ -32,5 +45,9 @@ export function paymentStatusLabel(status: string): string {
     refunded: "Payment refunded",
     failed: "Payment failed",
   };
-  return map[String(status || "").toLowerCase()] || String(status || "").replace(/_/g, " ");
+
+  return (
+    map[normalized] ||
+    normalized.replace(/_/g, " ")
+  );
 }

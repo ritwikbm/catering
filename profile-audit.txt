@@ -1,0 +1,630 @@
+﻿
+========== app/profile/page.tsx ==========
+```tsx
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { updateCustomerProfileAction } from "@/lib/actions/customer-profile";
+
+export const dynamic = "force-dynamic";
+
+export default async function ProfilePage({
+  searchParams,
+}: {
+  searchParams: any;
+}) {
+  const params = await Promise.resolve(searchParams);
+  const supabase: any = createClient();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) redirect("/login");
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("*")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (!profile) {
+    return (
+      <main className="mx-auto max-w-2xl px-4 py-10">
+        <div className="rounded-2xl border bg-white p-6">
+          <h1 className="text-xl font-semibold text-forest-deep">
+            Profile unavailable
+          </h1>
+          <p className="mt-2 text-sm text-muted">
+            Your profile record could not be found.
+          </p>
+        </div>
+      </main>
+    );
+  }
+
+  const isOrg = profile.customer_type === "organization";
+
+  return (
+    <main className="mx-auto max-w-3xl px-4 py-7 pb-12">
+      <div className="mb-6">
+        <Link
+          href={`/customers/${user.id}`}
+          className="text-sm text-emerald-700 underline"
+        >
+          View Public Profile â†’
+        </Link>
+        <h1 className="mt-3 text-2xl font-bold text-forest-deep">
+          Edit Profile
+        </h1>
+        <p className="mt-1 text-sm text-muted">
+          Manage your public identity on CaterHub.
+        </p>
+      </div>
+
+      {params?.saved && (
+        <div className="mb-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">
+          Profile updated successfully.
+        </div>
+      )}
+
+      {params?.error && (
+        <div className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">
+          {params.error === "invalid_image"
+            ? "Please upload a JPG, PNG or WebP image under 5 MB."
+            : "Could not update your profile. Please try again."}
+        </div>
+      )}
+
+      <form
+        action={updateCustomerProfileAction}
+        className="space-y-6 rounded-2xl border border-charcoal/10 bg-white p-5 shadow-card sm:p-7"
+      >
+        <section>
+          <h2 className="text-base font-semibold text-forest-deep">
+            Profile appearance
+          </h2>
+
+          {profile.cover_url && (
+            <img
+              src={profile.cover_url}
+              alt="Current cover"
+              className="mt-3 h-32 w-full rounded-xl object-cover"
+            />
+          )}
+
+          <label className="mt-4 block text-sm font-medium">
+            Cover photo
+            <input
+              type="file"
+              name="cover"
+              accept="image/png,image/jpeg,image/webp"
+              className="mt-2 block w-full text-sm"
+            />
+          </label>
+
+          {profile.cover_url && (
+            <label className="mt-2 flex items-center gap-2 text-sm text-muted">
+              <input type="checkbox" name="remove_cover" />
+              Remove current cover
+            </label>
+          )}
+
+          <div className="mt-5 flex items-center gap-4">
+            {profile.avatar_url ? (
+              <img
+                src={profile.avatar_url}
+                alt="Profile photo"
+                className="h-20 w-20 rounded-2xl object-cover"
+              />
+            ) : (
+              <div className="grid h-20 w-20 place-items-center rounded-2xl bg-[#E9EFE8] text-2xl font-semibold text-forest">
+                {(profile.full_name || "C").charAt(0).toUpperCase()}
+              </div>
+            )}
+
+            <label className="min-w-0 flex-1 text-sm font-medium">
+              Profile photo
+              <input
+                type="file"
+                name="avatar"
+                accept="image/png,image/jpeg,image/webp"
+                className="mt-2 block w-full text-xs"
+              />
+            </label>
+          </div>
+
+          {profile.avatar_url && (
+            <label className="mt-2 flex items-center gap-2 text-sm text-muted">
+              <input type="checkbox" name="remove_avatar" />
+              Remove current photo
+            </label>
+          )}
+        </section>
+
+        <div className="border-t border-charcoal/10" />
+
+        <section className="space-y-4">
+          <h2 className="text-base font-semibold text-forest-deep">
+            Basic information
+          </h2>
+
+          <label className="block text-sm font-medium">
+            Account type
+            <select
+              name="customer_type"
+              defaultValue={profile.customer_type || "individual"}
+              className="mt-2 h-11 w-full rounded-xl border border-charcoal/15 bg-white px-3"
+            >
+              <option value="individual">Individual</option>
+              <option value="organization">Organization</option>
+            </select>
+          </label>
+
+          <label className="block text-sm font-medium">
+            Full name
+            <input
+              name="full_name"
+              defaultValue={profile.full_name || ""}
+              className="mt-2 h-11 w-full rounded-xl border border-charcoal/15 px-3"
+            />
+          </label>
+
+          <label className="block text-sm font-medium">
+            Phone
+            <input
+              name="phone"
+              defaultValue={profile.phone || ""}
+              className="mt-2 h-11 w-full rounded-xl border border-charcoal/15 px-3"
+            />
+          </label>
+
+          <label className="block text-sm font-medium">
+            City
+            <input
+              name="city"
+              defaultValue={profile.city || ""}
+              placeholder="e.g. Dhaka"
+              className="mt-2 h-11 w-full rounded-xl border border-charcoal/15 px-3"
+            />
+          </label>
+
+          <label className="block text-sm font-medium">
+            About
+            <textarea
+              name="about"
+              defaultValue={profile.about || ""}
+              rows={4}
+              placeholder="Tell others a little about yourself..."
+              className="mt-2 w-full rounded-xl border border-charcoal/15 p-3"
+            />
+          </label>
+        </section>
+
+        {isOrg && (
+          <>
+            <div className="border-t border-charcoal/10" />
+            <section className="space-y-4">
+              <h2 className="text-base font-semibold text-forest-deep">
+                Organization details
+              </h2>
+
+              <label className="block text-sm font-medium">
+                Organization name
+                <input
+                  name="org_name"
+                  defaultValue={profile.org_name || ""}
+                  className="mt-2 h-11 w-full rounded-xl border border-charcoal/15 px-3"
+                />
+              </label>
+
+              <label className="block text-sm font-medium">
+                Organization type
+                <select
+                  name="org_type"
+                  defaultValue={profile.org_type || "other"}
+                  className="mt-2 h-11 w-full rounded-xl border border-charcoal/15 px-3"
+                >
+                  <option value="corporate">Corporate Company</option>
+                  <option value="university">University / Institution</option>
+                  <option value="ngo">NGO / Non-profit</option>
+                  <option value="government">Government / Public Institution</option>
+                  <option value="other">Other</option>
+                </select>
+              </label>
+
+              <label className="block text-sm font-medium">
+                Contact person
+                <input
+                  name="contact_person"
+                  defaultValue={profile.contact_person || ""}
+                  className="mt-2 h-11 w-full rounded-xl border border-charcoal/15 px-3"
+                />
+              </label>
+            </section>
+          </>
+        )}
+
+        <div className="flex flex-col-reverse gap-3 border-t border-charcoal/10 pt-5 sm:flex-row sm:justify-between">
+          <Link
+            href={`/customers/${user.id}`}
+            className="rounded-xl border border-charcoal/15 px-5 py-3 text-center text-sm font-medium"
+          >
+            Cancel
+          </Link>
+
+          <button
+            type="submit"
+            className="rounded-xl bg-forest px-6 py-3 text-sm font-semibold text-white hover:bg-forest-deep"
+          >
+            Save Profile
+          </button>
+        </div>
+      </form>
+    </main>
+  );
+}
+```
+
+========== app/customers/[id]/page.tsx ==========
+import Link from "next/link";
+import { redirect, notFound } from "next/navigation";
+import { MapPin, Building2, User as UserIcon, MessageSquare, ShieldAlert } from "lucide-react";
+import { createClient } from "@/lib/supabase/server";
+
+export const dynamic = "force-dynamic";
+
+const ORG_TYPE_LABEL: Record<string, string> = {
+  corporate: "Corporate Company",
+  university: "University / Institution",
+  ngo: "NGO / Non-profit",
+  government: "Government / Public Institution",
+  other: "Organization",
+};
+
+export default async function CustomerPublicProfilePage({ params }: { params: any }) {
+  const resolved = await Promise.resolve(params);
+  const id = String(resolved?.id || "");
+
+  const supabase: any = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const { data: rows } = await supabase.rpc("get_customer_public_profile", { p_customer_id: id });
+  const profile: any = Array.isArray(rows) ? rows[0] : null;
+
+  if (!profile) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-12">
+        <div className="rounded-2xl border border-charcoal/10 bg-white p-8 text-center shadow-card">
+          <ShieldAlert className="mx-auto h-10 w-10 text-muted" />
+          <h1 className="mt-3 text-xl font-semibold text-forest-deep">Profile not accessible</h1>
+          <p className="mt-1 text-sm text-muted">
+            You can view this customer&apos;s profile only if you have a request, quotation, order, or chat with them.
+          </p>
+          <Link href="/dashboard" className="mt-4 inline-block rounded-xl bg-forest px-4 py-2 text-sm font-medium text-white">Back to Dashboard</Link>
+        </div>
+      </div>
+    );
+  }
+
+  const isOrg = String(profile.customer_type || "individual") === "organization";
+  const displayName = isOrg
+    ? profile.org_name || profile.contact_person || "Organization"
+    : profile.full_name || "Customer";
+  const isSelf = profile.id === user.id;
+
+  return (
+    <div className="mx-auto max-w-2xl px-4 py-8">
+      {/* Cover */}
+      <div className="overflow-hidden rounded-3xl border border-charcoal/10 bg-white shadow-card">
+        <div className="relative h-32 w-full md:h-40">
+          {profile.cover_url ? (
+            <img src={profile.cover_url} alt="Cover" className="h-full w-full object-cover" />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center bg-gradient-to-r from-forest via-forest-deep to-forest/80 text-white">
+              {isOrg ? <Building2 className="h-10 w-10 opacity-60" /> : <UserIcon className="h-10 w-10 opacity-60" />}
+            </div>
+          )}
+        </div>
+
+        <div className="relative px-6 pb-6">
+          <div className="-mt-10 flex items-end gap-4">
+            {profile.avatar_url ? (
+              <img src={profile.avatar_url} alt="Avatar" className="h-20 w-20 rounded-2xl border-4 border-white bg-white object-cover shadow-md" />
+            ) : (
+              <div className="grid h-20 w-20 place-items-center rounded-2xl border-4 border-white bg-forest text-2xl font-bold text-white shadow-md">
+                {isOrg ? <Building2 className="h-8 w-8" /> : String(displayName).charAt(0).toUpperCase()}
+              </div>
+            )}
+            <div className="pb-1">
+              <h1 className="text-2xl font-bold text-forest-deep">{displayName}</h1>
+              <p className="text-xs text-muted">
+                {isOrg
+                  ? ORG_TYPE_LABEL[String(profile.org_type || "")] || "Organization"
+                  : "Individual Customer"}
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-charcoal/10 pt-4 text-sm text-muted">
+            {profile.city && (
+              <span className="inline-flex items-center gap-1">
+                <MapPin className="h-4 w-4" /> {profile.city}
+              </span>
+            )}
+            {isOrg && profile.contact_person && (
+              <span className="text-xs">Contact: {profile.contact_person}</span>
+            )}
+            {profile.created_at && (
+              <span className="text-xs">Joined {new Date(profile.created_at).toLocaleDateString("en-BD")}</span>
+            )}
+          </div>
+
+          {profile.about && (
+            <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-charcoal">
+              {profile.about}
+            </p>
+          )}
+
+          {!isSelf && (
+            <div className="mt-5 flex flex-wrap gap-2">
+              <Link
+                href={`/messages?with=${profile.id}`}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-forest px-4 py-2 text-sm font-medium text-white hover:bg-forest-deep"
+              >
+                <MessageSquare className="h-4 w-4" /> Message
+              </Link>
+            </div>
+          )}
+          {isSelf && (
+            <div className="mt-5">
+              <Link href="/profile" className="text-xs text-emerald-700 underline">Edit my profile</Link>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+========== lib/actions/vendor-profile.ts ==========
+"use server";
+
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+
+const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/jpg"];
+const MAX_FILE_SIZE = 5 * 1024 * 1024;
+
+function isValidImageFile(file: File) {
+  if (!file || file.size === 0) return true;
+  if (!ALLOWED_IMAGE_TYPES.includes(file.type)) return false;
+  if (file.size > MAX_FILE_SIZE) return false;
+  return true;
+}
+
+export async function updateVendorProfileAction(formData: FormData) {
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const { data: membership } = await supabase
+    .from("vendor_members")
+    .select("vendor_id")
+    .eq("user_id", user.id)
+    .eq("is_active", true)
+    .maybeSingle();
+
+  if (!membership?.vendor_id) redirect("/vendor/onboarding");
+  const vendorId = membership.vendor_id as string;
+
+  const { data: currentVendor } = await supabase
+    .from("vendors")
+    .select("*")
+    .eq("id", vendorId)
+    .maybeSingle();
+
+  if (!currentVendor) redirect("/vendor/onboarding");
+  const cv = currentVendor as any;
+  const isVerified = cv.status === "verified";
+
+  const business_name = String(formData.get("business_name") || "").trim();
+  const tagline = String(formData.get("tagline") || "").trim();
+  const description = String(formData.get("description") || "").trim();
+  const city = String(formData.get("city") || "").trim();
+  const district = String(formData.get("district") || "").trim();
+  const phone = String(formData.get("phone") || "").trim();
+  const yearsRaw = String(formData.get("years_experience") || "").trim();
+  const years_experience = yearsRaw ? Number(yearsRaw) : null;
+  const business_type = String(formData.get("business_type") || "").trim();
+
+  if (isVerified && business_type && business_type !== cv.business_type) {
+    redirect("/vendor/profile-builder?error=business_type_locked");
+  }
+
+  const categoriesRaw = String(formData.get("service_categories") || "").trim();
+  const service_categories = categoriesRaw
+    ? categoriesRaw.split(",").map((s) => s.trim()).filter(Boolean)
+    : [];
+
+  const areasRaw = String(formData.get("service_areas") || "").trim();
+  const areasList = areasRaw
+    ? areasRaw.split(",").map((s) => s.trim()).filter(Boolean)
+    : [];
+
+  let logo_url: string | null = cv.logo_url || null;
+  let cover_url: string | null = cv.cover_url || null;
+  let gallery_urls: string[] = Array.isArray(cv.gallery_urls)
+    ? [...cv.gallery_urls]
+    : [];
+
+  if (formData.get("remove_logo") === "on") logo_url = null;
+  if (formData.get("remove_cover") === "on") cover_url = null;
+
+  const removeGallery = formData
+    .getAll("remove_gallery")
+    .map((x) => String(x))
+    .filter(Boolean);
+  if (removeGallery.length > 0) {
+    gallery_urls = gallery_urls.filter((u) => !removeGallery.includes(u));
+  }
+
+  const uploadFile = async (file: File, prefix: string) => {
+    const ext = file.name.split(".").pop() || "jpg";
+    const path = `${vendorId}/${prefix}-${Date.now()}-${Math.random()
+      .toString(36)
+      .slice(2, 6)}.${ext}`;
+    const { error } = await supabase.storage
+      .from("vendor-public")
+      .upload(path, file, { upsert: true });
+    if (error) return null;
+    const { data: pub } = supabase.storage.from("vendor-public").getPublicUrl(path);
+    return pub.publicUrl;
+  };
+
+  const logoFile = formData.get("logo");
+  if (logoFile instanceof File && logoFile.size > 0) {
+    if (!isValidImageFile(logoFile)) redirect("/vendor/profile-builder?error=invalid_image");
+    const url = await uploadFile(logoFile, "logo");
+    if (url) logo_url = url;
+  }
+
+  const coverFile = formData.get("cover");
+  if (coverFile instanceof File && coverFile.size > 0) {
+    if (!isValidImageFile(coverFile)) redirect("/vendor/profile-builder?error=invalid_image");
+    const url = await uploadFile(coverFile, "cover");
+    if (url) cover_url = url;
+  }
+
+  const galleryFiles = formData
+    .getAll("gallery")
+    .filter((f): f is File => f instanceof File && f.size > 0);
+
+  for (const gf of galleryFiles) {
+    if (!isValidImageFile(gf)) redirect("/vendor/profile-builder?error=invalid_image");
+  }
+
+  const uploadedGallery: string[] = [];
+  for (const gf of galleryFiles) {
+    const url = await uploadFile(gf, "gallery");
+    if (url) uploadedGallery.push(url);
+  }
+  if (uploadedGallery.length > 0) {
+    gallery_urls = [...gallery_urls, ...uploadedGallery];
+  }
+
+  const updatePayload: any = {
+    business_name: business_name || cv.business_name,
+    tagline: tagline || null,
+    description: description || null,
+    city: city || cv.city,
+    district: district || cv.district,
+    phone: phone || cv.phone,
+    years_experience:
+      years_experience !== null && Number.isFinite(years_experience)
+        ? years_experience
+        : cv.years_experience ?? null,
+    service_categories,
+    logo_url,
+    cover_url,
+    gallery_urls,
+  };
+
+  if (!isVerified && business_type) {
+    updatePayload.business_type = business_type;
+  }
+
+  const { error } = await supabase
+    .from("vendors")
+    .update(updatePayload)
+    .eq("id", vendorId);
+
+  if (error) {
+    redirect(`/vendor/profile-builder?error=${encodeURIComponent(error.message)}`);
+  }
+
+  await supabase.from("vendor_service_areas").delete().eq("vendor_id", vendorId);
+  if (areasList.length > 0) {
+    const areaRows = areasList.map((area) => ({
+      vendor_id: vendorId,
+      area,
+      city: city || cv.city || "",
+      is_active: true,
+    }));
+    await supabase.from("vendor_service_areas").insert(areaRows);
+  }
+
+  revalidatePath("/vendor/profile-builder");
+  revalidatePath("/vendor/preview");
+  revalidatePath("/caterers");
+  if (cv.slug) revalidatePath(`/caterers/${cv.slug}`);
+
+  redirect("/vendor/profile-builder?saved=1");
+}
+
+========== app/orders/[id]/review/page.tsx ==========
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { Star } from "lucide-react";
+import { createClient } from "@/lib/supabase/server";
+import { submitReviewAction } from "@/lib/actions/review";
+
+export const dynamic = "force-dynamic";
+
+export default async function ReviewPage({ params }: { params: any }) {
+  const resolved = await Promise.resolve(params);
+  const id = String(resolved?.id || "");
+
+  const supabase: any = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const { data: orderRaw } = await supabase.from("orders")
+    .select("id, customer_id, vendor_id, status, order_number, vendors(business_name)")
+    .eq("id", id).maybeSingle();
+  const order = orderRaw as any;
+  if (!order || order.customer_id !== user.id) notFound();
+
+  const eligible = ["delivered", "completed"].includes(String(order.status));
+  const { data: existingRaw } = await supabase.from("reviews").select("*").eq("order_id", id).maybeSingle();
+  const existing = existingRaw as any;
+
+  return (
+    <div className="mx-auto max-w-xl px-4 py-8">
+      <Link href={`/orders/${id}`} className="text-xs text-emerald-700 underline">â† Back to Order</Link>
+      <h1 className="mt-1 text-2xl font-semibold text-forest-deep">Rate Your Experience</h1>
+      <p className="mt-1 text-sm text-muted">{order.vendors?.business_name || "Vendor"} â€¢ Order #{order.order_number}</p>
+
+      {!eligible ? (
+        <div className="mt-5 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+          You can rate this order after it is delivered or completed. Current status: {String(order.status || "").replace(/_/g, " ")}.
+        </div>
+      ) : (
+        <form action={submitReviewAction} className="mt-5 space-y-4 rounded-2xl border border-charcoal/10 bg-white p-5 shadow-card">
+          <input type="hidden" name="order_id" value={id} />
+          <div>
+            <label className="text-sm font-medium">Rating *</label>
+            <select name="rating" defaultValue={existing?.rating || "5"} required className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 bg-white px-3 text-sm">
+              <option value="5">5 â€” Excellent</option>
+              <option value="4">4 â€” Very good</option>
+              <option value="3">3 â€” Good</option>
+              <option value="2">2 â€” Fair</option>
+              <option value="1">1 â€” Poor</option>
+            </select>
+          </div>
+          <div>
+            <label className="text-sm font-medium">Review</label>
+            <textarea name="comment" rows={4} defaultValue={existing?.comment || ""} placeholder="Share your experience..." className="mt-1 w-full rounded-xl border border-charcoal/15 p-3 text-sm" />
+          </div>
+          <button type="submit" className="inline-flex items-center gap-2 rounded-xl bg-forest px-5 py-2.5 text-sm font-medium text-white">
+            <Star className="h-4 w-4" /> {existing ? "Update Review" : "Submit Review"}
+          </button>
+        </form>
+      )}
+    </div>
+  );
+}

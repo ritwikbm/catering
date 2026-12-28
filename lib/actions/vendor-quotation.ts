@@ -1,72 +1,197 @@
+
 "use server";
-import { revalidatePath } from "next/cache";
+
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 
-export async function submitQuotationAction(formData: FormData): Promise<void> {
+export async function submitQuotationAction(
+  formData: FormData
+): Promise<void> {
   const supabase: any = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
 
-  const request_id = String(formData.get("request_id") || "").trim();
-  const total = Number(formData.get("total_amount") || 0);
-  const notes = String(formData.get("notes") || "").trim();
-  if (!request_id || !Number.isFinite(total) || total <= 0) return;
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
-  const { data: vm } = await supabase
-    .from("vendor_members")
-    .select("vendor_id, vendors(status)")
-    .eq("user_id", user.id)
-    .eq("is_active", true)
-    .maybeSingle();
-
-  if (!vm?.vendor_id) redirect("/vendor/onboarding");
-
-  // Verification gate
-  const status = String((vm as any)?.vendors?.status || "");
-  if (status !== "verified") {
-    redirect(`/vendor/rfqs/${request_id}?error=not_verified`);
+  if (!user) {
+    redirect("/login");
   }
 
-  const vendorId = String(vm.vendor_id);
+  const requestId = String(
+    formData.get("request_id") || ""
+  ).trim();
 
-  const { data: existing } = await supabase
-    .from("quotations")
-    .select("id")
-    .eq("quotation_request_id", request_id)
-    .eq("vendor_id", vendorId)
-    .maybeSingle();
+  const eventItemId =
+    String(formData.get("event_item_id") || "").trim() || null;
 
-  if (existing?.id) {
-    await supabase.from("quotations")
-      .update({ total_amount: total, notes, status: "sent" })
-      .eq("id", existing.id);
-  } else {
-    await supabase.from("quotations").insert({
-      quotation_request_id: request_id,
-      vendor_id: vendorId,
-      total_amount: total,
-      notes,
-      status: "sent",
-    });
+  const total = Number(
+    formData.get("total_amount") || 0
+  );
+
+  const notes = String(
+    formData.get("notes") || ""
+  ).trim();
+
+  if (!requestId) {
+    redirect("/vendor/dashboard");
   }
 
-  const { data: req } = await supabase.from("quotation_requests")
-    .select("customer_id").eq("id", request_id).maybeSingle();
-  const { data: vendor } = await supabase.from("vendors")
-    .select("business_name").eq("id", vendorId).maybeSingle();
+  if (
+    !Number.isFinite(total) ||
+    total <= 0 ||
+    total > 999999999999
+  ) {
+    redirect(
+      `/vendor/rfqs/${requestId}?error=invalid_amount`
+    );
+  }
 
-  if (req?.customer_id) {
+  // Resolve the authenticated user's active vendor membership.
+  const { data: membership, error: membershipError } =
+    await supabase
+      .from("vendor_members")
+      .select(
+        "vendor_id, vendors(status, business_name)"
+      )
+      .eq("user_id", user.id)
+      .eq("is_active", true)
+      .limit(1)
+      .maybeSingle();
+
+  if (membershipError || !membership?.vendor_id) {
+    redirect("/vendor/onboarding");
+  }
+
+  const vendorId = String(membership.vendor_id);
+
+  const vendor = Array.isArray(membership.vendors)
+    ? membership.vendors[0]
+    : membership.vendors;
+
+  if (String(vendor?.status || "") !== "verified") {
+    redirect(
+      `/vendor/rfqs/${requestId}?error=not_verified`
+    );
+  }
+
+  // Build a compatible quotation payload.
+  const payload = {
+    subtotal: total,
+    service_charge: 0,
+    delivery_charge: 0,
+    discount: 0,
+    tax: 0,
+    total_amount: total,
+    valid_until: null,
+    payment_terms: null,
+    special_conditions: null,
+    notes: notes || null,
+    items: [
+      {
+        description: eventItemId
+          ? "Event item quotation"
+          : "Catering quotation",
+        quantity: 1,
+        unit_price: total,
+        per_person: false,
+      },
+    ],
+  };
+
+  // The database function handles validation, authorization,
+  // quotation versioning and line-item creation transactionally.
+  const { error: submissionError } = await supabase.rpc(
+    "submit_vendor_quotation",
+    {
+      p_request_id: requestId,
+      p_vendor_id: vendorId,
+      p_event_item_id: eventItemId,
+      p_payload: payload,
+    }
+  );
+
+  if (submissionError) {
+    console.error(
+      "Quotation submission failed:",
+      submissionError.message
+    );
+
+    const message = String(
+      submissionError.message || ""
+    ).toLowerCase();
+
+    if (message.includes("not verified")) {
+      redirect(
+        `/vendor/rfqs/${requestId}?error=not_verified`
+      );
+    }
+
+    if (
+      message.includes("not eligible") ||
+      message.includes("not available to this vendor") ||
+      message.includes("not authorized")
+    ) {
+      redirect(
+        `/vendor/rfqs/${requestId}?error=not_eligible`
+      );
+    }
+
+    if (
+      message.includes("event item is not available")
+    ) {
+      redirect(
+        `/vendor/rfqs/${requestId}?error=item_unavailable`
+      );
+    }
+
+    if (
+      message.includes("can no longer be revised")
+    ) {
+      redirect(
+        `/vendor/rfqs/${requestId}?error=quotation_locked`
+      );
+    }
+
+    if (message.includes("request is not open")) {
+      redirect(
+        `/vendor/rfqs/${requestId}?error=request_unavailable`
+      );
+    }
+
+    redirect(
+      `/vendor/rfqs/${requestId}?error=quotation_save_failed`
+    );
+  }
+
+  // Notify the customer after the quotation has been saved.
+  // Notification failure must not undo a successful quotation.
+  const { data: request } = await supabase
+    .from("quotation_requests")
+    .select("customer_id")
+    .eq("id", requestId)
+    .maybeSingle();
+
+  if (request?.customer_id) {
     await supabase.from("notifications").insert({
-      user_id: req.customer_id,
+      user_id: request.customer_id,
       type: "quotation",
       title: "New Catering Offer",
-      body: `${vendor?.business_name || "A caterer"} sent you an offer.`,
-      link: `/dashboard/requests/${request_id}`,
+      body: `${
+        vendor?.business_name || "A caterer"
+      } sent you an offer.`,
+      link: `/dashboard/requests/${requestId}`,
     });
   }
 
-  revalidatePath(`/vendor/rfqs/${request_id}`);
-  revalidatePath(`/dashboard/requests/${request_id}`);
-  redirect(`/vendor/rfqs/${request_id}?saved=1`);
+  revalidatePath("/vendor/dashboard");
+  revalidatePath("/vendor/my-work");
+  revalidatePath(`/vendor/rfqs/${requestId}`);
+  revalidatePath(`/dashboard/requests/${requestId}`);
+  revalidatePath("/dashboard/activity");
+  revalidatePath("/notifications");
+
+  redirect(
+    `/vendor/rfqs/${requestId}?saved=1`
+  );
 }

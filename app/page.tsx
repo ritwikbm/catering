@@ -1,70 +1,75 @@
+
 import Link from "next/link";
-import { ArrowRight, ShieldCheck } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
+import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-export const dynamic = "force-dynamic";
-
-export default async function MinimalLandingPage() {
-  const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-
+export default function HomePage() {
   return (
-    <div className="mx-auto flex min-h-[80vh] max-w-4xl flex-col items-center justify-center px-4 py-20 text-center">
-      <div className="flex items-center gap-2.5 text-forest">
-        <span className="grid h-11 w-11 place-items-center rounded-2xl bg-forest text-lg font-bold text-white">C</span>
-        <span className="text-2xl font-bold tracking-tight text-forest-deep">
-          CaterHub <span className="text-terracotta">BD</span>
-        </span>
-      </div>
+    <div className="overflow-hidden bg-[#FCFAF7]">
+      <section className="relative">
+        <div className="pointer-events-none absolute -right-40 -top-40 h-[520px] w-[520px] rounded-full bg-[#F2E7D9]/50 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-40 -left-40 h-[420px] w-[420px] rounded-full bg-[#E9EFE8]/60 blur-3xl" />
 
-      <p className="mt-4 text-xs font-medium uppercase tracking-widest text-terracotta">
-        Great Food. Perfect Events. The Right Caterer.
-      </p>
+        <div className="relative mx-auto flex min-h-[650px] max-w-7xl flex-col items-center justify-center px-5 py-24 text-center md:min-h-[740px] md:px-8">
+          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#A65C3E]">
+            CATERHUB BD
+          </p>
 
-      <h1 className="mt-6 text-4xl font-bold leading-tight text-forest-deep md:text-6xl">
-        Everything You Need for Your Next Event.
-      </h1>
+          <h1 className="mt-8 max-w-4xl text-5xl font-semibold leading-[1.08] tracking-[-0.05em] text-[#263A30] sm:text-6xl md:text-7xl lg:text-[84px]">
+            Good food brings
+            <br />
+            people <span className="text-[#B96748]">together.</span>
+          </h1>
 
-      <p className="mt-5 max-w-2xl text-base leading-relaxed text-muted md:text-lg">
-        Discover verified caterers, create custom menus, receive competitive quotations, and organize your event through one platform.
-      </p>
+          <p className="mt-7 max-w-lg text-base leading-8 text-[#77746E] md:text-lg">
+            Find the right catering for every occasion.
+            Make every gathering worth remembering.
+          </p>
 
-      <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
-        {user ? (
-          <>
-            <Link href="/dashboard">
-              <Button size="lg">Open Dashboard <ArrowRight className="h-4 w-4" /></Button>
+          <div className="mt-10 flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
+            <Link href="/register" className="w-full sm:w-auto">
+              <Button
+                size="lg"
+                className="h-13 w-full rounded-xl bg-[#263A30] px-9 text-white shadow-sm hover:bg-[#1B3026] sm:w-auto"
+              >
+                Get Started
+                <ArrowRight className="h-4 w-4" />
+              </Button>
             </Link>
-            <Link href="/caterers">
-              <Button size="lg" variant="secondary">Explore Caterers</Button>
-            </Link>
-          </>
-        ) : (
-          <>
-            <Link href="/register">
-              <Button size="lg">Create Account <ArrowRight className="h-4 w-4" /></Button>
-            </Link>
-            <Link href="/login">
-              <Button size="lg" variant="secondary">Login</Button>
-            </Link>
-          </>
-        )}
-      </div>
 
-      <div className="mt-8 flex flex-wrap items-center justify-center gap-2 text-xs text-muted">
-        <span className="inline-flex items-center gap-1 rounded-full border border-charcoal/10 bg-white px-3 py-1">
-          <ShieldCheck className="h-3.5 w-3.5 text-forest" /> Verified Caterers
-        </span>
-        <span className="rounded-full border border-charcoal/10 bg-white px-3 py-1">Fixed Packages</span>
-        <span className="rounded-full border border-charcoal/10 bg-white px-3 py-1">Custom Menus</span>
-        <span className="rounded-full border border-charcoal/10 bg-white px-3 py-1">Public Quotations</span>
-        <span className="rounded-full border border-charcoal/10 bg-white px-3 py-1">Multi-Vendor Event Cart</span>
-      </div>
+            <Link href="/caterers" className="w-full sm:w-auto">
+              <Button
+                variant="secondary"
+                size="lg"
+                className="h-13 w-full rounded-xl border border-[#E9DED1] bg-white px-9 text-[#514F49] hover:bg-[#F5F1EB] sm:w-auto"
+              >
+                Explore Caterers
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </section>
 
-      <Link href="/how-it-works" className="mt-10 text-sm font-medium text-forest hover:underline">
-        How CaterHub BD works â†’
-      </Link>
+      <section className="border-t border-[#EEE7DE] bg-white">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-5 px-5 py-9 text-center sm:flex-row sm:text-left md:px-8">
+          <div>
+            <p className="text-sm font-semibold text-[#263A30]">
+              Have a catering business?
+            </p>
+            <p className="mt-1 text-sm text-[#89847C]">
+              Bring your business to CaterHub.
+            </p>
+          </div>
+
+          <Link
+            href="/become-a-vendor"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-[#A65C3E] transition-colors hover:text-[#263A30]"
+          >
+            Become a Vendor
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+      </section>
     </div>
   );
 }

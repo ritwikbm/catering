@@ -20,32 +20,40 @@ export default async function VendorProfilePage({
 
   if (!vendor) notFound();
 
-  const [{ data: packages }, { data: menuItems }, { data: areas }, { data: reviewsData }] =
-    await Promise.all([
-      supabase
-        .from("catering_packages")
-        .select("*")
-        .eq("vendor_id", vendor.id)
-        .eq("is_available", true)
-        .order("sort_order", { ascending: true })
-        .order("created_at", { ascending: true }),
-      supabase
-        .from("menu_items")
-        .select("*, categories(name)")
-        .eq("vendor_id", vendor.id)
-        .eq("is_available", true)
-        .order("sort_order", { ascending: true })
-        .order("created_at", { ascending: true }),
-      supabase
-        .from("vendor_service_areas")
-        .select("*")
-        .eq("vendor_id", vendor.id)
-        .eq("is_active", true),
-      supabase
-        .from("reviews")
-        .select("rating, created_at")
-        .eq("vendor_id", vendor.id),
-    ]);
+  const [
+    { data: packages },
+    { data: menuItems },
+    { data: areas },
+    { data: reviewsData },
+  ] = await Promise.all([
+    supabase
+      .from("catering_packages")
+      .select("*")
+      .eq("vendor_id", vendor.id)
+      .eq("is_available", true)
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true }),
+
+    supabase
+      .from("menu_items")
+      .select("*, categories(name)")
+      .eq("vendor_id", vendor.id)
+      .eq("is_available", true)
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true }),
+
+    supabase
+      .from("vendor_service_areas")
+      .select("*")
+      .eq("vendor_id", vendor.id)
+      .eq("is_active", true),
+
+    supabase
+      .from("reviews")
+      .select("rating, comment, created_at")
+      .eq("vendor_id", vendor.id)
+      .order("created_at", { ascending: false }),
+  ]);
 
   return (
     <VendorProfileView

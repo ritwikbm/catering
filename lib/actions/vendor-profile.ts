@@ -4,21 +4,33 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 
-const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/jpg"];
+const ALLOWED_IMAGE_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/jpg",
+];
+
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
 function isValidImageFile(file: File) {
   if (!file || file.size === 0) return true;
-  if (!ALLOWED_IMAGE_TYPES.includes(file.type)) return false;
-  if (file.size > MAX_FILE_SIZE) return false;
-  return true;
+
+  return (
+    ALLOWED_IMAGE_TYPES.includes(file.type) &&
+    file.size <= MAX_FILE_SIZE
+  );
 }
 
-export async function updateVendorProfileAction(formData: FormData) {
+export async function updateVendorProfileAction(
+  formData: FormData
+): Promise<void> {
   const supabase = createClient();
+
   const {
     data: { user },
   } = await supabase.auth.getUser();
+
   if (!user) redirect("/login");
 
   const { data: membership } = await supabase
@@ -28,7 +40,10 @@ export async function updateVendorProfileAction(formData: FormData) {
     .eq("is_active", true)
     .maybeSingle();
 
-  if (!membership?.vendor_id) redirect("/vendor/onboarding");
+  if (!membership?.vendor_id) {
+    redirect("/vendor/onboarding");
+  }
+
   const vendorId = membership.vendor_id as string;
 
   const { data: currentVendor } = await supabase
@@ -38,35 +53,80 @@ export async function updateVendorProfileAction(formData: FormData) {
     .maybeSingle();
 
   if (!currentVendor) redirect("/vendor/onboarding");
+
   const cv = currentVendor as any;
   const isVerified = cv.status === "verified";
 
-  const business_name = String(formData.get("business_name") || "").trim();
+  const business_name =
+    String(formData.get("business_name") || "").trim();
+
   const tagline = String(formData.get("tagline") || "").trim();
   const description = String(formData.get("description") || "").trim();
   const city = String(formData.get("city") || "").trim();
   const district = String(formData.get("district") || "").trim();
   const phone = String(formData.get("phone") || "").trim();
-  const yearsRaw = String(formData.get("years_experience") || "").trim();
-  const years_experience = yearsRaw ? Number(yearsRaw) : null;
-  const business_type = String(formData.get("business_type") || "").trim();
 
-  if (isVerified && business_type && business_type !== cv.business_type) {
+  const yearsRaw = String(
+    formData.get("years_experience") || ""
+  ).trim();
+
+  const years_experience = yearsRaw ? Number(yearsRaw) : null;
+  const business_type = String(
+    formData.get("business_type") || ""
+  ).trim();
+
+  if (!business_name) {
+    redirect("/vendor/profile-builder?error=business_name_required");
+  }
+
+  if (
+    years_experience !== null &&
+    (!Number.isFinite(years_experience) || years_experience < 0)
+  ) {
+    redirect("/vendor/profile-builder?error=invalid_experience");
+  }
+
+  if (
+    isVerified &&
+    business_type &&
+    business_type !== cv.business_type
+  ) {
     redirect("/vendor/profile-builder?error=business_type_locked");
   }
 
-  const categoriesRaw = String(formData.get("service_categories") || "").trim();
+  const categoriesRaw = String(
+    formData.get("service_categories") || ""
+  ).trim();
+
   const service_categories = categoriesRaw
-    ? categoriesRaw.split(",").map((s) => s.trim()).filter(Boolean)
+    ? Array.from(
+        new Set(
+          categoriesRaw
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean)
+        )
+      )
     : [];
 
-  const areasRaw = String(formData.get("service_areas") || "").trim();
+  const areasRaw = String(
+    formData.get("service_areas") || ""
+  ).trim();
+
   const areasList = areasRaw
-    ? areasRaw.split(",").map((s) => s.trim()).filter(Boolean)
+    ? Array.from(
+        new Set(
+          areasRaw
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean)
+        )
+      )
     : [];
 
   let logo_url: string | null = cv.logo_url || null;
   let cover_url: string | null = cv.cover_url || null;
+
   let gallery_urls: string[] = Array.isArray(cv.gallery_urls)
     ? [...cv.gallery_urls]
     : [];
@@ -76,67 +136,105 @@ export async function updateVendorProfileAction(formData: FormData) {
 
   const removeGallery = formData
     .getAll("remove_gallery")
-    .map((x) => String(x))
+    .map((value) => String(value))
     .filter(Boolean);
+
   if (removeGallery.length > 0) {
-    gallery_urls = gallery_urls.filter((u) => !removeGallery.includes(u));
+    gallery_urls = gallery_urls.filter(
+      (url) => !removeGallery.includes(url)
+    );
   }
 
-  const uploadFile = async (file: File, prefix: string) => {
-    const ext = file.name.split(".").pop() || "jpg";
+  const uploadFile = async (
+    file: File,
+    prefix: string
+  ): Promise<string | null> => {
+    const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+
     const path = `${vendorId}/${prefix}-${Date.now()}-${Math.random()
       .toString(36)
-      .slice(2, 6)}.${ext}`;
+      .slice(2, 8)}.${ext}`;
+
     const { error } = await supabase.storage
       .from("vendor-public")
       .upload(path, file, { upsert: true });
+
     if (error) return null;
-    const { data: pub } = supabase.storage.from("vendor-public").getPublicUrl(path);
-    return pub.publicUrl;
+
+    const { data } = supabase.storage
+      .from("vendor-public")
+      .getPublicUrl(path);
+
+    return data?.publicUrl || null;
   };
 
   const logoFile = formData.get("logo");
+
   if (logoFile instanceof File && logoFile.size > 0) {
-    if (!isValidImageFile(logoFile)) redirect("/vendor/profile-builder?error=invalid_image");
+    if (!isValidImageFile(logoFile)) {
+      redirect("/vendor/profile-builder?error=invalid_image");
+    }
+
     const url = await uploadFile(logoFile, "logo");
-    if (url) logo_url = url;
+
+    if (!url) {
+      redirect("/vendor/profile-builder?error=upload_failed");
+    }
+
+    logo_url = url;
   }
 
   const coverFile = formData.get("cover");
+
   if (coverFile instanceof File && coverFile.size > 0) {
-    if (!isValidImageFile(coverFile)) redirect("/vendor/profile-builder?error=invalid_image");
+    if (!isValidImageFile(coverFile)) {
+      redirect("/vendor/profile-builder?error=invalid_image");
+    }
+
     const url = await uploadFile(coverFile, "cover");
-    if (url) cover_url = url;
+
+    if (!url) {
+      redirect("/vendor/profile-builder?error=upload_failed");
+    }
+
+    cover_url = url;
   }
 
   const galleryFiles = formData
     .getAll("gallery")
-    .filter((f): f is File => f instanceof File && f.size > 0);
+    .filter(
+      (file): file is File =>
+        file instanceof File && file.size > 0
+    );
 
-  for (const gf of galleryFiles) {
-    if (!isValidImageFile(gf)) redirect("/vendor/profile-builder?error=invalid_image");
+  for (const file of galleryFiles) {
+    if (!isValidImageFile(file)) {
+      redirect("/vendor/profile-builder?error=invalid_image");
+    }
   }
 
   const uploadedGallery: string[] = [];
-  for (const gf of galleryFiles) {
-    const url = await uploadFile(gf, "gallery");
-    if (url) uploadedGallery.push(url);
-  }
-  if (uploadedGallery.length > 0) {
-    gallery_urls = [...gallery_urls, ...uploadedGallery];
+
+  for (const file of galleryFiles) {
+    const url = await uploadFile(file, "gallery");
+
+    if (!url) {
+      redirect("/vendor/profile-builder?error=upload_failed");
+    }
+
+    uploadedGallery.push(url);
   }
 
-  const updatePayload: any = {
-    business_name: business_name || cv.business_name,
+  gallery_urls = [...gallery_urls, ...uploadedGallery];
+
+  const updatePayload: Record<string, any> = {
+    business_name,
     tagline: tagline || null,
     description: description || null,
-    city: city || cv.city,
-    district: district || cv.district,
-    phone: phone || cv.phone,
-    years_experience:
-      years_experience !== null && Number.isFinite(years_experience)
-        ? years_experience
-        : cv.years_experience ?? null,
+    city: city || null,
+    district: district || null,
+    phone: phone || null,
+    years_experience,
     service_categories,
     logo_url,
     cover_url,
@@ -153,10 +251,20 @@ export async function updateVendorProfileAction(formData: FormData) {
     .eq("id", vendorId);
 
   if (error) {
-    redirect(`/vendor/profile-builder?error=${encodeURIComponent(error.message)}`);
+    redirect(
+      `/vendor/profile-builder?error=${encodeURIComponent(error.message)}`
+    );
   }
 
-  await supabase.from("vendor_service_areas").delete().eq("vendor_id", vendorId);
+  const { error: deleteAreaError } = await supabase
+    .from("vendor_service_areas")
+    .delete()
+    .eq("vendor_id", vendorId);
+
+  if (deleteAreaError) {
+    redirect("/vendor/profile-builder?error=service_area_update_failed");
+  }
+
   if (areasList.length > 0) {
     const areaRows = areasList.map((area) => ({
       vendor_id: vendorId,
@@ -164,13 +272,23 @@ export async function updateVendorProfileAction(formData: FormData) {
       city: city || cv.city || "",
       is_active: true,
     }));
-    await supabase.from("vendor_service_areas").insert(areaRows);
+
+    const { error: insertAreaError } = await supabase
+      .from("vendor_service_areas")
+      .insert(areaRows);
+
+    if (insertAreaError) {
+      redirect("/vendor/profile-builder?error=service_area_update_failed");
+    }
   }
 
   revalidatePath("/vendor/profile-builder");
   revalidatePath("/vendor/preview");
   revalidatePath("/caterers");
-  if (cv.slug) revalidatePath(`/caterers/${cv.slug}`);
+
+  if (cv.slug) {
+    revalidatePath(`/caterers/${cv.slug}`);
+  }
 
   redirect("/vendor/profile-builder?saved=1");
 }
