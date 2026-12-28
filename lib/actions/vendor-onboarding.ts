@@ -54,29 +54,18 @@ export async function saveVendorOnboardingAction(formData: FormData): Promise<vo
 
 export async function submitVendorVerificationAction(): Promise<void> {
   const { supabase, vendorId } = await getCtx();
-  const { data: vendor } = await supabase.from("vendors").select("business_name, status").eq("id", vendorId).maybeSingle();
-  if (!vendor) redirect("/vendor/onboarding?error=not_found");
 
-  const current = String(vendor.status || "").toLowerCase();
-  if (current === "verified") redirect("/vendor/onboarding?already_verified=1");
+  const { error } = await supabase.rpc("submit_vendor_verification", {
+    p_vendor_id: vendorId,
+  });
 
-  const { error } = await supabase.from("vendors").update({ status: "submitted" }).eq("id", vendorId);
-  if (error) redirect(`/vendor/onboarding?error=${encodeURIComponent(error.message)}`);
-
-  const { data: admins } = await supabase.from("user_roles").select("user_id").eq("role", "admin");
-  const rows = ((admins ?? []) as any[]).map((a) => ({
-    user_id: a.user_id,
-    type: "verification",
-    title: "New Vendor Verification Request",
-    body: `${vendor.business_name || "A vendor"} submitted their business for verification.`,
-    link: "/admin/verifications",
-  }));
-  if (rows.length) {
-    try { await supabase.from("notifications").insert(rows); } catch {}
+  if (error) {
+    redirect(`/vendor/onboarding?error=${encodeURIComponent(error.message)}`);
   }
 
   revalidatePath("/vendor/onboarding");
   revalidatePath("/admin/verifications");
+  revalidatePath("/admin");
   redirect("/vendor/onboarding?submitted=1");
 }
 
