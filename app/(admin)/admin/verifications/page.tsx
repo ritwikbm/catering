@@ -21,9 +21,18 @@ export default async function AdminVerificationsPage({ searchParams }: { searchP
   ]);
 
   const allVendors: any[] = (vendorsRaw ?? []) as any[];
-  const docsList: any[] = (documentsRaw ?? []) as any[];
+  const docsList: any[] = await Promise.all(
+    ((documentsRaw ?? []) as any[]).map(async (doc) => {
+      const filePath = String(doc.file_path || "").trim();
+      if (!filePath) return { ...doc, signed_url: null };
+      const { data, error } = await supabase.storage
+        .from("vendor-documents")
+        .createSignedUrl(filePath, 10 * 60);
+      return { ...doc, signed_url: error ? null : data?.signedUrl ?? null };
+    })
+  );
 
-  const pending = allVendors.filter((v) => ["submitted", "pending", "under_review"].includes(String(v.status || "").toLowerCase()));
+  const pending = allVendors.filter((v) => ["submitted", "pending", "pending_verification", "under_review", "action_required"].includes(String(v.status || "").toLowerCase()));
   const verified = allVendors.filter((v) => String(v.status || "").toLowerCase() === "verified");
   const rejected = allVendors.filter((v) => String(v.status || "").toLowerCase() === "rejected");
   const suspended = allVendors.filter((v) => String(v.status || "").toLowerCase() === "suspended");
@@ -98,11 +107,11 @@ export default async function AdminVerificationsPage({ searchParams }: { searchP
                   ) : (
                     <ul className="mt-2 space-y-1 text-xs">
                       {vDocs.map((doc) => {
-                        const url = doc.file_url || doc.document_url || doc.url || doc.path || "";
+                        const url = doc.signed_url || "";
                         return (
                           <li key={doc.id} className="flex items-center justify-between gap-2 rounded-lg border border-charcoal/10 px-3 py-2">
                             <span>
-                              {doc.document_type || doc.type || doc.title || "Document"}{" "}
+                              {doc.doc_type || doc.document_type || "Document"}{" "}
                               {doc.status ? `(${doc.status})` : ""}
                             </span>
                             {url ? (
@@ -123,7 +132,7 @@ export default async function AdminVerificationsPage({ searchParams }: { searchP
                   <input type="hidden" name="vendor_id" value={v.id} />
                   <div>
                     <label className="text-xs font-medium text-muted">Admin note / reason</label>
-                    <textarea name="note" rows={2} defaultValue={v.admin_notes ?? ""}
+                    <textarea name="note" rows={2} defaultValue={v.admin_notes ?? v.approval_notes ?? ""}
                       placeholder="e.g. Trade license unclear, please re-upload..."
                       className="mt-1 w-full rounded-xl border border-charcoal/15 p-2 text-sm" />
                   </div>
