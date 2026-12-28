@@ -69,8 +69,8 @@ export default async function QuotePage({
         : "";
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10">
-      <h1 className="text-3xl font-semibold text-forest-deep">
+    <div className="mx-auto w-full max-w-4xl px-3 py-6 sm:px-4 sm:py-10">
+      <h1 className="text-2xl font-semibold tracking-tight text-forest-deep sm:text-3xl">
         Get Catering Offers
       </h1>
 
@@ -81,7 +81,7 @@ export default async function QuotePage({
       <div className="mt-6 grid gap-4 sm:grid-cols-3">
         <Link
           href="/caterers"
-          className="rounded-2xl border border-charcoal/10 bg-white p-5 shadow-card transition hover:border-forest/40"
+          className="min-h-28 rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card transition hover:border-forest/40 sm:p-5"
         >
           <Search className="h-5 w-5 text-forest" />
 
@@ -96,7 +96,7 @@ export default async function QuotePage({
 
         <Link
           href="/quote?mode=direct"
-          className={`rounded-2xl border p-5 shadow-card transition ${
+          className={`min-h-28 rounded-2xl border p-4 shadow-card transition sm:p-5 ${
             activeMode === "direct"
               ? "border-forest bg-forest-soft"
               : "border-charcoal/10 bg-white hover:border-forest/40"
