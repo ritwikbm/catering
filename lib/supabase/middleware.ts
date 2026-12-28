@@ -36,6 +36,22 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const path = request.nextUrl.pathname;
+
+  if (user && path !== "/account-suspended") {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("is_suspended")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (profile?.is_suspended === true) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/account-suspended";
+      url.search = "";
+      return NextResponse.redirect(url);
+    }
+  }
+
   const isAuthPage = path.startsWith("/login") || path.startsWith("/register");
   const isProtected =
     path.startsWith("/dashboard") ||
