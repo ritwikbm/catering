@@ -89,7 +89,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams?: 
 
                 <div className="flex flex-wrap items-center gap-2">
                   <Link
-                    href={`/admin/users/${p.id}`}
+                    href={`/admin/users.ts?q=${encodeURIComponent(p.email || p.full_name || "")}`}
                     className="rounded-xl border border-charcoal/15 px-3 py-1.5 text-xs font-medium hover:bg-gray-50"
                   >
                     View Details
