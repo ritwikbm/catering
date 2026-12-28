@@ -25,13 +25,13 @@ export default async function AdminConfirmationsPage() {
   const cancelled = list.filter((o: any) => o.status === "cancelled");
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
+    <div className="mx-auto w-full max-w-6xl px-3 py-6 sm:px-4 sm:py-8">
       <Link href="/admin" className="text-xs text-emerald-700 underline">← Admin</Link>
       <h1 className="mt-1 text-2xl font-semibold text-forest-deep">Order Confirmation Monitoring</h1>
-      <div className="mt-4 grid grid-cols-3 gap-3 text-center text-sm">
+      <div className="mt-4 grid grid-cols-1 gap-3 text-center text-sm sm:grid-cols-3">
         <div className="rounded-2xl border border-charcoal/10 bg-white p-4">
           <p className="text-xs text-muted">Awaiting Confirmation</p>
-          <p className="text-2xl font-bold text-forest-deep">{awaiting.length}</p>
+          <p className="text-xl font-bold text-forest-deep sm:text-2xl">{awaiting.length}</p>
         </div>
         <div className="rounded-2xl border border-charcoal/10 bg-white p-4">
           <p className="text-xs text-muted">Confirmed</p>
