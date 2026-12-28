@@ -27,7 +27,6 @@ async function requireVerifiedCustomer() {
 
 async function createEventRow(
   supabase: ReturnType<typeof createClient>,
-  userId: string,
   fd: FormData,
   visibility: "private" | "public" = "private"
 ): Promise<string> {
@@ -142,7 +141,7 @@ export async function submitFixedPackageOrderAction(_prev: ActionState, fd: Form
 
   let eventId: string;
   try {
-    eventId = await createEventRow(supabase, user.id, fd, "private");
+    eventId = await createEventRow(supabase, fd, "private");
   } catch (error: any) {
     return { error: error?.message ?? "Failed to create event" };
   }
@@ -179,7 +178,7 @@ export async function submitCustomMenuRequestAction(_prev: ActionState, fd: Form
   if (items.some((item) => !item.item_name || !Number.isFinite(item.quantity) || item.quantity <= 0)) return { error: "One or more menu items are invalid" };
 
   let eventId: string;
-  try { eventId = await createEventRow(supabase, user.id, fd, "private"); }
+  try { eventId = await createEventRow(supabase, fd, "private"); }
   catch (error: any) { return { error: error?.message ?? "Failed to create event" }; }
 
   const { data: requestId, error } = await supabase.rpc("create_customer_quotation_request", {
@@ -222,7 +221,7 @@ export async function createPublicRequestAction(_prev: ActionState, fd: FormData
   if (items.some((item) => !item.item_name || !Number.isFinite(item.quantity) || item.quantity <= 0)) return { error: "One or more request items are invalid" };
 
   let eventId: string;
-  try { eventId = await createEventRow(supabase, user.id, fd, "public"); }
+  try { eventId = await createEventRow(supabase, fd, "public"); }
   catch (error: any) { return { error: error?.message ?? "Failed to create event" }; }
 
   const { data: requestId, error } = await supabase.rpc("create_customer_quotation_request", {
