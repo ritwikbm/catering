@@ -19,93 +19,62 @@ async function ctx() {
 export async function createEventAction(
   formData: FormData
 ): Promise<void> {
-  const { supabase, user } = await ctx();
+  const { supabase } = await ctx();
 
-  const event_name = String(formData.get("event_name") || "").trim();
-  const event_type = String(formData.get("event_type") || "Wedding").trim();
-  const event_date = String(formData.get("event_date") || "").trim();
-  const event_time =
-    String(formData.get("event_time") || "").trim() || null;
-  const guest_count = Number(formData.get("guest_count") || 0) || null;
-  const event_location = String(
-    formData.get("event_location") || ""
-  ).trim();
-  const delivery_location =
-    String(formData.get("delivery_location") || "").trim() || null;
-  const budget_min = Number(formData.get("budget_min") || 0) || null;
-  const budget_max = Number(formData.get("budget_max") || 0) || null;
-  const special_instructions =
-    String(formData.get("special_instructions") || "").trim() || null;
-  const visibility =
-    String(formData.get("visibility") || "private") === "public"
-      ? "public"
-      : "private";
+  const payload = {
+    event_name: String(formData.get("event_name") || "").trim(),
+    event_type: String(formData.get("event_type") || "Wedding").trim(),
+    custom_event_type: String(formData.get("custom_event_type") || "").trim() || null,
+    event_date: String(formData.get("event_date") || "").trim(),
+    event_time: String(formData.get("event_time") || "").trim() || null,
+    guest_count: Number(formData.get("guest_count") || 0),
+    event_location: String(formData.get("event_location") || "").trim(),
+    delivery_location: String(formData.get("delivery_location") || "").trim() || null,
+    budget_min: formData.get("budget_min") ? Number(formData.get("budget_min")) : null,
+    budget_max: formData.get("budget_max") ? Number(formData.get("budget_max")) : null,
+    special_instructions: String(formData.get("special_instructions") || "").trim() || null,
+    visibility: String(formData.get("visibility") || "private") === "public" ? "public" : "private",
+  };
 
-  if (!event_name || !event_date || !event_location) {
+  if (!payload.event_name || !payload.event_date || !payload.event_location || !Number.isInteger(payload.guest_count) || payload.guest_count < 1) {
     redirect("/events/new?error=missing");
   }
 
-  const { data: inserted, error } = await supabase
-    .from("events")
-    .insert({
-      customer_id: user.id,
-      event_name,
-      event_type,
-      event_date,
-      event_time,
-      guest_count,
-      event_location,
-      delivery_location,
-      budget_min,
-      budget_max,
-      special_instructions,
-      visibility,
-      procurement_state: "none",
-    })
-    .select("id")
-    .single();
+  const { data: eventId, error } = await supabase.rpc("create_customer_event", {
+    p_payload: payload,
+  });
 
-  if (error || !inserted) {
-    redirect(
-      `/events/new?error=${encodeURIComponent(
-        error?.message || "failed"
-      )}`
-    );
+  if (error || !eventId) {
+    const message = String(error?.message || "").toLowerCase();
+    const code = message.includes("budget") ? "invalid_budget"
+      : message.includes("guest") ? "invalid_guests"
+      : "failed";
+    redirect(`/events/new?error=${code}`);
   }
 
   revalidatePath("/dashboard/events");
-  redirect(`/events/${inserted.id}?created=1`);
+  redirect(`/events/${eventId}?created=1`);
 }
 
 export async function makeEventPublicAction(
   formData: FormData
 ): Promise<void> {
-  const { supabase, user } = await ctx();
-
+  const { supabase } = await ctx();
   const event_id = String(formData.get("event_id") || "").trim();
-
   if (!event_id) return;
 
-  const { data: ev } = await supabase
-    .from("events")
-    .select("id, customer_id, procurement_state")
-    .eq("id", event_id)
-    .maybeSingle();
+  const { error } = await supabase.rpc("make_customer_event_public", {
+    p_event_id: event_id,
+  });
 
-  if (!ev || ev.customer_id !== user.id) {
-    redirect("/events");
+  if (error) {
+    const message = String(error.message || "").toLowerCase();
+    const code = message.includes("already published") ? "already_published" : "visibility_update_failed";
+    redirect(`/events/${event_id}?error=${code}`);
   }
-
-  if (ev.procurement_state === "published") {
-    redirect(`/events/${event_id}?error=already_published`);
-  }
-
-  await supabase
-    .from("events")
-    .update({ visibility: "public" })
-    .eq("id", event_id);
 
   revalidatePath(`/events/${event_id}`);
+  revalidatePath("/dashboard/events");
   redirect(`/events/${event_id}?made_public=1`);
 }
 
