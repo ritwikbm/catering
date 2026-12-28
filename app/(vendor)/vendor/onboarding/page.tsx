@@ -91,7 +91,7 @@ export default async function VendorOnboardingPage({ searchParams }: { searchPar
   const isSubmitted = ["submitted", "pending", "pending_verification", "under_review"].includes(statusKey);
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8">
+    <div className="mx-auto w-full max-w-3xl px-3 py-6 sm:px-4 sm:py-8">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold text-forest-deep">Vendor Onboarding & Verification</h1>
@@ -118,13 +118,13 @@ export default async function VendorOnboardingPage({ searchParams }: { searchPar
         </div>
       )}
 
-      <div className="mt-5 flex flex-wrap gap-2">
+      <div className="mt-5 grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
         <Link href="/vendor/profile-builder" className="inline-flex items-center gap-1.5 rounded-xl border border-charcoal/15 bg-white px-3 py-2 text-xs font-medium hover:bg-gray-50"><Store className="h-4 w-4" /> Logo / Cover / Gallery</Link>
         <Link href="/vendor/preview" className="inline-flex items-center gap-1.5 rounded-xl border border-charcoal/15 bg-white px-3 py-2 text-xs font-medium hover:bg-gray-50"><Eye className="h-4 w-4" /> Preview Public Profile</Link>
         <Link href="/vendor/menu" className="inline-flex items-center gap-1.5 rounded-xl border border-charcoal/15 bg-white px-3 py-2 text-xs font-medium hover:bg-gray-50"><UtensilsCrossed className="h-4 w-4" /> Menu & Packages</Link>
       </div>
 
-      <form action={saveVendorOnboardingAction} className="mt-6 space-y-4 rounded-2xl border border-charcoal/10 bg-white p-5 shadow-card">
+      <form action={saveVendorOnboardingAction} className="mt-6 space-y-4 rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card sm:p-5">
         <h2 className="font-semibold text-forest-deep">Business Information</h2>
         <div className="grid gap-4 md:grid-cols-2">
           <div>
@@ -183,17 +183,17 @@ export default async function VendorOnboardingPage({ searchParams }: { searchPar
             <input name="years_experience" type="number" min={0} defaultValue={vendor.years_experience ?? ""} className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
           </div>
         </div>
-        <button type="submit" className="rounded-xl bg-forest px-5 py-2.5 text-sm font-medium text-white">Save Business Info</button>
+        <button type="submit" className="min-h-11 w-full rounded-xl bg-forest px-5 py-3 text-sm font-semibold text-white sm:w-auto">Save Business Info</button>
       </form>
 
-      <div className="mt-6 rounded-2xl border border-charcoal/10 bg-white p-5 shadow-card">
+      <div className="mt-6 rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card sm:p-5">
         <h2 className="flex items-center gap-2 font-semibold text-forest-deep"><FileText className="h-4 w-4" /> Verification Documents</h2>
         <p className="mt-1 text-xs text-muted">Upload trade license, NID, food safety certificate etc. Required documents depend on your business type.</p>
 
-        <form action={uploadVendorDocumentAction} className="mt-3 flex flex-wrap items-end gap-3">
+        <form action={uploadVendorDocumentAction} className="mt-3 grid grid-cols-1 items-end gap-3 sm:flex sm:flex-wrap">
           <div>
             <label className="text-xs font-medium">Document type</label>
-            <select name="document_type" className="mt-1 h-10 rounded-xl border border-charcoal/15 bg-white px-3 text-sm">
+            <select name="document_type" className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 bg-white px-3 text-sm sm:w-auto">
               <option value="trade_license">Trade License</option>
               <option value="nid">NID / Owner ID</option>
               <option value="food_safety">Food Safety Certificate</option>
@@ -201,11 +201,11 @@ export default async function VendorOnboardingPage({ searchParams }: { searchPar
               <option value="other">Other</option>
             </select>
           </div>
-          <div className="flex-1 min-w-[180px]">
+          <div className="min-w-0 w-full flex-1 sm:min-w-[180px]">
             <label className="text-xs font-medium">File (PDF/JPG/PNG, max 5MB)</label>
             <input name="file" type="file" required accept="application/pdf,image/jpeg,image/png,image/webp" className="mt-1 block w-full text-xs" />
           </div>
-          <button type="submit" className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-forest px-4 text-sm font-medium text-white"><Upload className="h-4 w-4" /> Upload</button>
+          <button type="submit" className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-forest px-4 py-3 text-sm font-semibold text-white sm:w-auto"><Upload className="h-4 w-4" /> Upload</button>
         </form>
 
         {docs.length > 0 && (
