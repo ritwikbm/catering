@@ -36,13 +36,13 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams?:
   ];
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
+    <div className="mx-auto w-full max-w-6xl px-3 py-6 sm:px-4 sm:py-8">
       <Link href="/admin" className="text-xs text-emerald-700 underline">← Admin</Link>
       <h1 className="mt-1 text-2xl font-semibold text-forest-deep">All Orders</h1>
 
       <div className="mt-4 flex flex-wrap gap-2">
         {filters.map((f) => (
-          <Link key={f.key} href={f.key ? `/admin/orders?status=${f.key}` : "/admin/orders"}
+          <Link key={f.key} href={f.key ? `/admin/orders.ts?status=${f.key}` : "/admin/orders.ts"}
             className={`rounded-xl px-3 py-1.5 text-xs font-medium ${
               statusFilter === f.key ? "bg-forest text-white" : "border border-charcoal/15 bg-white hover:bg-gray-50"
             }`}>
