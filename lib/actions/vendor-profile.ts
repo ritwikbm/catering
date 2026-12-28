@@ -55,7 +55,7 @@ export async function updateVendorProfileAction(
   if (!currentVendor) redirect("/vendor/onboarding");
 
   const cv = currentVendor as any;
-  const isVerified = cv.status === "verified";
+  const isVerified = ["verified", "approved"].includes(String(cv.status || "").toLowerCase());
 
   const business_name =
     String(formData.get("business_name") || "").trim();
@@ -84,6 +84,19 @@ export async function updateVendorProfileAction(
     (!Number.isFinite(years_experience) || years_experience < 0)
   ) {
     redirect("/vendor/profile-builder?error=invalid_experience");
+  }
+
+  const allowedBusinessTypes = new Set([
+    "individual_caterer",
+    "catering_company",
+    "restaurant",
+    "home_based",
+    "hotel_banquet",
+    "event_management",
+  ]);
+
+  if (!isVerified && business_type && !allowedBusinessTypes.has(business_type)) {
+    redirect("/vendor/profile-builder?error=invalid_business_type");
   }
 
   if (
