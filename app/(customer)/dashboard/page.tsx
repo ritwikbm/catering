@@ -124,17 +124,17 @@ export default async function CustomerDashboardPage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="grid w-full grid-cols-1 gap-2 sm:flex sm:w-auto sm:flex-wrap">
             <Link
               href="/caterers"
-              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-[#263A30] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#1B3026]"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#263A30] px-4 py-3 text-xs font-semibold text-white transition-colors hover:bg-[#1B3026] sm:w-auto"
             >
               <Search className="h-4 w-4" />
               Find caterers
             </Link>
             <Link
               href="/events/new"
-              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-[#DED5C9] bg-white px-4 py-2.5 text-xs font-semibold text-[#39483D] transition-colors hover:bg-[#F6F2EC]"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-[#DED5C9] bg-white px-4 py-3 text-xs font-semibold text-[#39483D] transition-colors hover:bg-[#F6F2EC] sm:w-auto"
             >
               <Plus className="h-4 w-4" />
               Plan an event
