@@ -157,13 +157,13 @@ export default async function CaterersPage({
               className="h-10 w-full bg-transparent text-sm outline-none"
             />
           </div>
-          <select name="business_type" defaultValue={businessType} className="h-10 rounded-xl border border-charcoal/15 bg-white px-3 text-sm">
+          <select name="business_type" defaultValue={businessType} className="h-11 w-full min-w-0 rounded-xl border border-charcoal/15 bg-white px-3 text-sm">
             <option value="">All Vendor Types</option>
             {VENDOR_BUSINESS_TYPES.map((t) => (
               <option key={t.id} value={t.id}>{t.label}</option>
             ))}
           </select>
-          <select name="category" defaultValue={category} className="h-10 rounded-xl border border-charcoal/15 bg-white px-3 text-sm">
+          <select name="category" defaultValue={category} className="h-11 w-full min-w-0 rounded-xl border border-charcoal/15 bg-white px-3 text-sm">
             <option value="">All Categories</option>
             {(categories ?? []).map((c) => (
               <option key={c.id} value={c.slug}>{c.name}</option>
@@ -172,7 +172,7 @@ export default async function CaterersPage({
         </div>
 
         <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
-          <span className="inline-flex items-center gap-1 text-xs text-muted">
+          <span className="col-span-2 inline-flex items-center gap-1 text-xs text-muted sm:col-span-1">
             <SlidersHorizontal className="h-3.5 w-3.5" /> Filters:
           </span>
           <input name="city" defaultValue={city} placeholder="City" className="col-span-2 h-11 min-w-0 rounded-xl border border-charcoal/15 px-3 text-sm sm:col-span-1 sm:h-9 sm:w-36 sm:text-xs" />
