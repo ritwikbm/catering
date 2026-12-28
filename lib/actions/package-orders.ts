@@ -1,109 +1,84 @@
 "use server";
+
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 
 export async function createPackageOrderAction(formData: FormData): Promise<void> {
-  const supabase: any = createClient();
+  const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const package_id = String(formData.get("package_id") || "").trim();
+  const packageId = String(formData.get("package_id") || "").trim();
   const quantity = Number(formData.get("quantity") || 0);
-  const delivery_date = String(formData.get("delivery_date") || "").trim();
-  const delivery_time = String(formData.get("delivery_time") || "").trim() || null;
-  const delivery_address = String(formData.get("delivery_address") || "").trim();
-  const special_instructions = String(formData.get("special_instructions") || "").trim() || null;
+  const deliveryDate = String(formData.get("delivery_date") || "").trim();
+  const deliveryTime = String(formData.get("delivery_time") || "").trim() || null;
+  const deliveryAddress = String(formData.get("delivery_address") || "").trim();
+  const specialInstructions = String(formData.get("special_instructions") || "").trim() || null;
 
-  if (!package_id || !Number.isFinite(quantity) || quantity <= 0 || !delivery_date || !delivery_address) {
-    redirect(`/packages/${package_id}/order?error=missing`);
+  if (!packageId || !Number.isInteger(quantity) || quantity <= 0 || !deliveryDate || deliveryAddress.length < 5) {
+    redirect(`/packages/${packageId}/order?error=missing`);
   }
 
   const { data: pkgRaw } = await supabase
     .from("catering_packages")
-    .select("*, vendors(id, business_name)")
-    .eq("id", package_id).maybeSingle();
+    .select("id, name, vendor_id, price, delivery_charge, currency, pricing_model, min_guests, max_guests, is_available, vendors(status)")
+    .eq("id", packageId)
+    .maybeSingle();
+
   const pkg = pkgRaw as any;
   if (!pkg) redirect("/packages");
-  if (!pkg.is_available) redirect(`/packages/${package_id}/order?error=unavailable`);
+  if (!pkg.is_available || pkg.vendors?.status !== "verified") {
+    redirect(`/packages/${packageId}/order?error=unavailable`);
+  }
   if (pkg.min_guests && quantity < Number(pkg.min_guests)) {
-    redirect(`/packages/${package_id}/order?error=below_min`);
+    redirect(`/packages/${packageId}/order?error=below_min`);
   }
   if (pkg.max_guests && quantity > Number(pkg.max_guests)) {
-    redirect(`/packages/${package_id}/order?error=above_max`);
+    redirect(`/packages/${packageId}/order?error=above_max`);
   }
 
-  const price = Number(pkg.price || 0);
-  const delivery_charge = Number(pkg.delivery_charge || 0);
-  const subtotal = quantity * price;
-  const grand_total = subtotal + delivery_charge;
-  const isPerPerson = pkg.pricing_model === "per_person";
+  const { data: orderId, error } = await supabase.rpc("create_customer_package_order", {
+    p_package_id: packageId,
+    p_quantity: quantity,
+    p_delivery_date: deliveryDate,
+    p_delivery_time: deliveryTime,
+    p_delivery_address: deliveryAddress,
+    p_special_instructions: specialInstructions,
+  });
 
-  const orderNumber = `ORD-${Date.now().toString().slice(-6)}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
+  if (error || !orderId) {
+    const message = String(error?.message || "").toLowerCase();
+    const code = message.includes("unavailable") || message.includes("verified") ? "unavailable"
+      : message.includes("minimum") ? "below_min"
+      : message.includes("maximum") ? "above_max"
+      : "failed";
+    redirect(`/packages/${packageId}/order?error=${code}`);
+  }
 
-  const { data: order, error } = await supabase.from("orders").insert({
-    order_number: orderNumber,
-    customer_id: user.id,
-    vendor_id: pkg.vendor_id,
-    package_id: pkg.id,
-    event_id: null,
-    status: "awaiting_confirmation",
-    payment_status: "unpaid",
-    event_type: "Package Order",
-    event_date: delivery_date,
-    event_time: delivery_time,
-    guest_count: isPerPerson ? quantity : null,
-    delivery_address,
-    special_instructions:
-      (special_instructions ? special_instructions + "\n\n" : "") +
-      `Package: ${pkg.name}${pkg.package_code ? ` (${pkg.package_code})` : ""}`,
-    subtotal,
-    discount_total: 0,
-    delivery_charge,
-    service_charge: 0,
-    tax_total: 0,
-    platform_commission: 0,
-    vendor_payable: subtotal,
-    grand_total,
-    currency: "BDT",
-    ordering_method: "package_direct",
-  }).select("id").single();
+  const { data: members } = await supabase
+    .from("vendor_members")
+    .select("user_id")
+    .eq("vendor_id", pkg.vendor_id)
+    .eq("is_active", true);
 
-  if (error || !order) redirect(`/packages/${package_id}/order?error=${encodeURIComponent(error?.message || "failed")}`);
+  const userIds = Array.from(new Set(
+    ((members ?? []) as any[]).map((member) => String(member.user_id || "")).filter(Boolean)
+  ));
 
-  try {
-    await supabase.from("order_items").insert({
-      order_id: order.id,
-      description: `${pkg.name} × ${quantity} ${isPerPerson ? "persons" : "packages"}`,
-      quantity,
-      unit_price: price,
-      per_person: isPerPerson,
-      line_total: subtotal,
-      sort_order: 0,
-    });
-  } catch {}
-
-  try {
-    await supabase.from("order_status_history").insert({
-      order_id: order.id,
-      to_status: "awaiting_confirmation",
-      note: "Standalone package order placed",
-    });
-  } catch {}
-
-  const { data: vms } = await supabase.from("vendor_members").select("user_id").eq("vendor_id", pkg.vendor_id).eq("is_active", true);
-  const userIds = Array.from(new Set(((vms ?? []) as any[]).map((m) => String(m.user_id)).filter(Boolean)));
   if (userIds.length) {
-    await supabase.from("notifications").insert(
-      userIds.map((uid) => ({
-        user_id: uid, type: "order", title: "New Package Order",
-        body: `${pkg.name} — ${quantity} ${isPerPerson ? "persons" : "packages"}`,
-        link: `/orders/${order.id}`,
-      }))
-    );
+    await supabase.from("notifications").insert(userIds.map((uid) => ({
+      user_id: uid,
+      type: "order",
+      title: "New Package Order",
+      body: `${pkg.name} — ${quantity} ${pkg.pricing_model === "per_person" ? "persons" : "packages"}`,
+      link: `/orders/${orderId}`,
+    })));
   }
 
   revalidatePath("/vendor/my-work");
+  revalidatePath("/vendor/dashboard");
   revalidatePath("/dashboard");
-  redirect(`/orders/${order.id}?created=1`);
+  revalidatePath("/orders");
+  redirect(`/orders/${orderId}?created=1`);
 }
