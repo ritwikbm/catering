@@ -11,8 +11,8 @@ export type ActionResult =
   | null;
 
 const quoteItemSchema = z.object({
-  description: z.string().trim().min(1),
-  quantity: z.coerce.number().min(0),
+  description: z.string().trim().min(1).max(500),
+  quantity: z.coerce.number().positive(),
   unit_price: z.coerce.number().min(0),
   per_person: z.boolean().optional(),
 });
@@ -20,6 +20,7 @@ const quoteItemSchema = z.object({
 const buildQuotationSchema = z.object({
   quotation_request_id: z.string().uuid(),
   vendor_id: z.string().uuid(),
+  event_item_id: z.string().uuid().optional(),
   subtotal: z.coerce.number().min(0),
   service_charge: z.coerce.number().min(0).default(0),
   delivery_charge: z.coerce.number().min(0).default(0),
@@ -37,120 +38,100 @@ export async function submitQuotationAction(
   _prev: ActionResult,
   formData: FormData
 ): Promise<ActionResult> {
-  const supabase = createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const supabase: any = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
   const parsed = buildQuotationSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.flatten().fieldErrors };
-
   const d = parsed.data;
-  const isMember = await supabase.rpc("is_vendor_member", { p_vendor: d.vendor_id });
-  if (!isMember.data) return { error: { _form: ["Not authorized for this vendor"] } };
+
+  const expectedTotal = d.subtotal + d.service_charge + d.delivery_charge - d.discount + d.tax;
+  if (d.discount > d.subtotal + d.service_charge + d.delivery_charge || Math.abs(expectedTotal - d.total_amount) > 0.01) {
+    return { error: { total_amount: ["The quotation total does not match its price breakdown."] } };
+  }
 
   let items: z.infer<typeof quoteItemSchema>[] = [];
   if (d.items_json) {
+    let raw: unknown;
     try {
-      const raw = JSON.parse(d.items_json);
-      if (Array.isArray(raw)) {
-        items = raw
-          .map((it) => quoteItemSchema.safeParse(it))
-          .filter((r) => r.success)
-          .map((r) => (r as { success: true; data: z.infer<typeof quoteItemSchema> }).data);
-      }
+      raw = JSON.parse(d.items_json);
     } catch {
-      items = [];
+      return { error: { items_json: ["Quotation items are not valid JSON."] } };
     }
+    if (!Array.isArray(raw)) return { error: { items_json: ["Quotation items must be a list."] } };
+    const parsedItems = raw.map((item) => quoteItemSchema.safeParse(item));
+    if (parsedItems.some((item) => !item.success)) {
+      return { error: { items_json: ["One or more quotation items are invalid."] } };
+    }
+    items = parsedItems.map((item) => (item as { success: true; data: z.infer<typeof quoteItemSchema> }).data);
   }
 
-  const { data: existing } = await supabase
-    .from("quotations")
-    .select("id")
-    .eq("quotation_request_id", d.quotation_request_id)
-    .eq("vendor_id", d.vendor_id)
+  if (items.length === 0) {
+    items = [{
+      description: d.event_item_id ? "Event item quotation" : "Catering quotation",
+      quantity: 1,
+      unit_price: d.subtotal,
+      per_person: false,
+    }];
+  }
+
+  const itemSubtotal = items.reduce((sum, item) => sum + item.quantity * item.unit_price, 0);
+  if (Math.abs(itemSubtotal - d.subtotal) > 0.01) {
+    return { error: { subtotal: ["The line items do not add up to the quotation subtotal."] } };
+  }
+
+  const payload = {
+    subtotal: d.subtotal,
+    service_charge: d.service_charge,
+    delivery_charge: d.delivery_charge,
+    discount: d.discount,
+    tax: d.tax,
+    total_amount: d.total_amount,
+    valid_until: d.valid_until || null,
+    payment_terms: d.payment_terms || null,
+    special_conditions: d.special_conditions || null,
+    notes: d.notes || null,
+    items: items.map((item) => ({
+      description: item.description,
+      quantity: item.quantity,
+      unit_price: item.unit_price,
+      per_person: Boolean(item.per_person),
+    })),
+  };
+
+  const { error } = await supabase.rpc("submit_vendor_quotation", {
+    p_request_id: d.quotation_request_id,
+    p_vendor_id: d.vendor_id,
+    p_event_item_id: d.event_item_id || null,
+    p_payload: payload,
+  });
+
+  if (error) {
+    const message = String(error.message || "").toLowerCase();
+    const code = message.includes("not verified") ? "not_verified"
+      : message.includes("not eligible") || message.includes("not authorized") ? "not_eligible"
+      : message.includes("not open") ? "request_unavailable"
+      : message.includes("not available") ? "item_unavailable"
+      : "quotation_save_failed";
+    redirect(`/vendor/rfqs/${d.quotation_request_id}?error=${code}`);
+  }
+
+  const { data: request } = await supabase
+    .from("quotation_requests")
+    .select("customer_id")
+    .eq("id", d.quotation_request_id)
     .maybeSingle();
 
-  let quotationId = existing?.id as string | undefined;
-
-  if (!quotationId) {
-    const { data: inserted, error } = await supabase
-      .from("quotations")
-      .insert({
-        quotation_request_id: d.quotation_request_id,
-        vendor_id: d.vendor_id,
-        status: "sent",
-        total_amount: d.total_amount,
-        valid_until: d.valid_until || null,
-        payment_terms: d.payment_terms || null,
-        special_conditions: d.special_conditions || null,
-      })
-      .select("id")
-      .single();
-    if (error || !inserted) return { error: { _form: [error?.message ?? "Failed to create quotation"] } };
-    quotationId = inserted.id;
+  if (request?.customer_id) {
+    await supabase.from("notifications").insert({
+      user_id: request.customer_id,
+      type: "quotation",
+      title: "New Catering Offer",
+      body: "A caterer sent you an offer.",
+      link: `/dashboard/requests/${d.quotation_request_id}`,
+    });
   }
-
-  const { data: versions } = await supabase
-    .from("quotation_versions")
-    .select("version_number")
-    .eq("quotation_id", quotationId)
-    .order("version_number", { ascending: false })
-    .limit(1);
-
-  const nextVersion = ((versions?.[0]?.version_number as number | undefined) ?? 0) + 1;
-
-  const { data: ver, error: verErr } = await supabase
-    .from("quotation_versions")
-    .insert({
-      quotation_id: quotationId,
-      version_number: nextVersion,
-      total_amount: d.total_amount,
-      subtotal: d.subtotal,
-      service_charge: d.service_charge ?? 0,
-      delivery_charge: d.delivery_charge ?? 0,
-      discount: d.discount ?? 0,
-      tax: d.tax ?? 0,
-      notes: d.notes || null,
-      created_by: user.id,
-    })
-    .select("id")
-    .single();
-
-  if (verErr || !ver) return { error: { _form: [verErr?.message ?? "Version save failed"] } };
-
-  if (items.length > 0) {
-    const rows = items.map((it, idx) => ({
-      quotation_version_id: ver.id,
-      description: it.description,
-      quantity: it.quantity,
-      unit_price: it.unit_price,
-      per_person: !!it.per_person,
-      sort_order: idx,
-    }));
-    const { error: itemErr } = await supabase.from("quotation_items").insert(rows);
-    if (itemErr) return { error: { _form: [itemErr.message] } };
-  }
-
-  await supabase
-    .from("quotations")
-    .update({
-      current_version_id: ver.id,
-      status: "sent",
-      total_amount: d.total_amount,
-      valid_until: d.valid_until || null,
-      payment_terms: d.payment_terms || null,
-      special_conditions: d.special_conditions || null,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", quotationId);
-
-  await supabase
-    .from("quotation_recipients")
-    .update({ status: "quoted" })
-    .eq("quotation_request_id", d.quotation_request_id)
-    .eq("vendor_id", d.vendor_id);
 
   revalidatePath("/vendor/dashboard");
   revalidatePath(`/vendor/rfqs/${d.quotation_request_id}`);
@@ -158,12 +139,15 @@ export async function submitQuotationAction(
   return { success: true };
 }
 
-export async function acceptQuotationAction(formData: FormData) {
-  const supabase = createClient();
-  const quotationId = String(formData.get("quotation_id") ?? "");
+export async function acceptQuotationAction(formData: FormData): Promise<void> {
+  const supabase: any = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const quotationId = String(formData.get("quotation_id") ?? "").trim();
   if (!quotationId) redirect("/dashboard");
 
-  const { data: orderId, error } = await supabase.rpc("accept_quotation", {
+  const { data: orderId, error } = await supabase.rpc("accept_customer_quotation", {
     p_quotation_id: quotationId,
   });
 
@@ -171,5 +155,8 @@ export async function acceptQuotationAction(formData: FormData) {
     redirect(`/dashboard?error=${encodeURIComponent(error?.message ?? "Could not accept quotation")}`);
   }
 
+  revalidatePath("/dashboard");
+  revalidatePath("/dashboard/activity");
+  revalidatePath("/vendor/dashboard");
   redirect(`/orders/${orderId}`);
 }
