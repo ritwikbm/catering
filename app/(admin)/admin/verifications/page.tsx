@@ -23,7 +23,7 @@ export default async function AdminVerificationsPage({ searchParams }: { searchP
   const allVendors: any[] = (vendorsRaw ?? []) as any[];
   const docsList: any[] = await Promise.all(
     ((documentsRaw ?? []) as any[]).map(async (doc) => {
-      const filePath = String(doc.file_path || "").trim();
+      const filePath = String(doc.file_url || doc.file_path || "").trim();
       if (!filePath) return { ...doc, signed_url: null };
       const { data, error } = await supabase.storage
         .from("vendor-documents")
