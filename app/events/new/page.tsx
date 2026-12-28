@@ -12,9 +12,9 @@ export default async function NewEventPage({ searchParams }: { searchParams?: an
   if (!user) redirect("/login?next=/events/new");
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8">
+    <div className="mx-auto w-full max-w-2xl px-3 py-6 sm:px-4 sm:py-8">
       <Link href="/dashboard/events" className="text-xs text-emerald-700 underline">← My Events</Link>
-      <h1 className="mt-1 text-2xl font-semibold text-forest-deep">Create Event</h1>
+      <h1 className="mt-1 text-xl font-semibold tracking-tight text-forest-deep sm:text-2xl">Create Event</h1>
       <p className="mt-1 text-sm text-muted">Enter event details once. Then add food items and choose how to get offers — public bidding, or direct vendor requests.</p>
 
       {sp.error && (
@@ -23,7 +23,7 @@ export default async function NewEventPage({ searchParams }: { searchParams?: an
         </div>
       )}
 
-      <form action={createEventAction} className="mt-5 space-y-4 rounded-2xl border border-charcoal/10 bg-white p-5 shadow-card">
+      <form action={createEventAction} className="mt-5 space-y-4 rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card sm:p-5">
         <div>
           <label className="text-sm font-medium">Event name *</label>
           <input name="event_name" required placeholder="e.g. Corporate Annual Dinner 2026" className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
