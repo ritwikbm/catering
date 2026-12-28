@@ -133,20 +133,20 @@ export default async function CaterersPage({
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10">
+    <div className="mx-auto w-full max-w-6xl px-3 py-6 sm:px-4 sm:py-10">
       <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div>
-          <h1 className="text-3xl font-semibold text-forest-deep">Find Caterers</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-forest-deep sm:text-3xl">Find Caterers</h1>
           <p className="mt-1 text-sm text-muted">
             Browse verified catering partners across Bangladesh without signing in.
           </p>
         </div>
-        <Link href="/quote">
-          <Button variant="accent">Request a Custom Quote</Button>
+        <Link href="/quote" className="w-full md:w-auto">
+          <Button variant="accent" className="min-h-11 w-full md:w-auto">Request a Custom Quote</Button>
         </Link>
       </div>
 
-      <form className="mt-6 space-y-3 rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card">
+      <form className="mt-5 space-y-3 rounded-2xl border border-charcoal/10 bg-white p-3 shadow-card sm:mt-6 sm:p-4">
         <div className="flex flex-col gap-2 md:flex-row">
           <div className="flex flex-1 items-center gap-2 rounded-xl border border-charcoal/15 px-3">
             <Search className="h-4 w-4 text-muted" />
@@ -171,20 +171,20 @@ export default async function CaterersPage({
           </select>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
           <span className="inline-flex items-center gap-1 text-xs text-muted">
             <SlidersHorizontal className="h-3.5 w-3.5" /> Filters:
           </span>
-          <input name="city" defaultValue={city} placeholder="City (e.g. Dhaka)" className="h-9 w-36 rounded-xl border border-charcoal/15 px-3 text-xs" />
-          <input name="min_guests" type="number" defaultValue={searchParams?.min_guests ?? ""} placeholder="Guests (e.g. 100)" className="h-9 w-36 rounded-xl border border-charcoal/15 px-3 text-xs" />
-          <input name="max_price" type="number" defaultValue={searchParams?.max_price ?? ""} placeholder="Max price/person" className="h-9 w-40 rounded-xl border border-charcoal/15 px-3 text-xs" />
-          <select name="sort" defaultValue={sort} className="h-9 rounded-xl border border-charcoal/15 bg-white px-3 text-xs">
+          <input name="city" defaultValue={city} placeholder="City" className="col-span-2 h-11 min-w-0 rounded-xl border border-charcoal/15 px-3 text-sm sm:col-span-1 sm:h-9 sm:w-36 sm:text-xs" />
+          <input name="min_guests" type="number" defaultValue={searchParams?.min_guests ?? ""} placeholder="Minimum guests" className="h-11 min-w-0 rounded-xl border border-charcoal/15 px-3 text-sm sm:h-9 sm:w-36 sm:text-xs" />
+          <input name="max_price" type="number" defaultValue={searchParams?.max_price ?? ""} placeholder="Max price/person" className="h-11 min-w-0 rounded-xl border border-charcoal/15 px-3 text-sm sm:h-9 sm:w-40 sm:text-xs" />
+          <select name="sort" defaultValue={sort} className="h-11 min-w-0 rounded-xl border border-charcoal/15 bg-white px-3 text-sm sm:h-9 sm:text-xs">
             <option value="recommended">Recommended</option>
             <option value="price_low">Lowest Price</option>
             <option value="name">Business Name (A-Z)</option>
           </select>
-          <Button type="submit" size="sm">Apply Filters</Button>
-          <Link href="/caterers" className="text-xs text-muted underline">Reset</Link>
+          <Button type="submit" size="sm" className="col-span-2 min-h-11 w-full sm:col-span-1 sm:w-auto">Apply Filters</Button>
+          <Link href="/caterers" className="col-span-2 py-2 text-center text-xs text-muted underline sm:col-span-1 sm:py-0">Reset filters</Link>
         </div>
       </form>
 
@@ -208,10 +208,10 @@ export default async function CaterersPage({
             }, null);
 
             return (
-              <div key={v.id} className="flex flex-col justify-between rounded-2xl border border-charcoal/10 bg-white p-6 shadow-card">
+              <div key={v.id} className="flex min-w-0 flex-col justify-between rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card sm:p-6">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-lg font-semibold text-forest-deep">{v.business_name}</h2>
+                    <h2 className="min-w-0 break-words text-base font-semibold text-forest-deep sm:text-lg">{v.business_name}</h2>
                     <Badge variant="default"><ShieldCheck className="h-3 w-3" /> Verified</Badge>
                     <Badge variant="outline">{getBusinessTypeLabel(v.business_type)}</Badge>
                   </div>
@@ -230,19 +230,19 @@ export default async function CaterersPage({
                   </div>
                 </div>
 
-                <div className="mt-6 flex items-center justify-between border-t border-charcoal/10 pt-4">
+                <div className="mt-5 flex flex-col gap-3 border-t border-charcoal/10 pt-4 sm:mt-6 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <p className="text-xs text-muted">Starting from</p>
                     <p className="font-semibold text-forest">
                       {minPkg !== null ? formatBDT(minPkg) : "Custom quote"}
                     </p>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="grid w-full grid-cols-2 gap-2 sm:w-auto">
                     <Link href={`/caterers/${v.slug}`}>
-                      <Button variant="secondary" size="sm">View Profile</Button>
+                      <Button variant="secondary" size="sm" className="min-h-10 w-full">View Profile</Button>
                     </Link>
                     <Link href={`/quote?vendor=${v.id}`}>
-                      <Button size="sm">Get Quote</Button>
+                      <Button size="sm" className="min-h-10 w-full">Get Quote</Button>
                     </Link>
                   </div>
                 </div>
