@@ -7,33 +7,39 @@ export async function updateVendorVerificationAction(formData: FormData) {
   const supabase = createClient();
   const {
     data: { user },
+    error: authError,
   } = await supabase.auth.getUser();
-  if (!user) return;
+  if (authError || !user) throw new Error("Unauthorized");
+
+  const { data: isAdmin, error: roleError } = await supabase.rpc("is_admin");
+  if (roleError || !isAdmin) throw new Error("Unauthorized");
 
   const vendorId = String(formData.get("vendor_id") || "").trim();
   const action = String(formData.get("action") || "").trim();
-  const note = String(formData.get("note") || "").trim();
+  const note = String(formData.get("note") || "").trim().slice(0, 2000);
 
-  if (!vendorId || !action) return;
+  if (!vendorId) throw new Error("Vendor is required");
 
-  let newStatus = "submitted";
-  if (action === "approve") newStatus = "verified";
-  if (action === "reject") newStatus = "rejected";
-  if (action === "suspend") newStatus = "suspended";
-  if (action === "request_action") newStatus = "submitted";
+  const statusByAction: Record<string, string> = {
+    approve: "verified",
+    reject: "rejected",
+    suspend: "suspended",
+    request_action: "action_required",
+  };
+  const newStatus = statusByAction[action];
+  if (!newStatus) throw new Error("Invalid verification action");
 
-  const { error } = await supabase.rpc("admin_set_vendor_status", {
+  const { data, error } = await supabase.rpc("admin_set_vendor_status", {
     p_vendor_id: vendorId,
     p_status: newStatus,
     p_note: note || null,
   });
 
-  if (error) {
-    console.error("admin_set_vendor_status error:", error.message);
-    return;
-  }
+  if (error) throw new Error(error.message);
+  if (data === false) throw new Error("Vendor status was not updated");
 
   revalidatePath("/admin/verifications");
+  revalidatePath("/admin/registrations");
   revalidatePath("/admin");
   revalidatePath("/caterers");
 }
