@@ -28,7 +28,8 @@ export async function createPackageOrderAction(formData: FormData): Promise<void
 
   const pkg = pkgRaw as any;
   if (!pkg) redirect("/packages");
-  if (!pkg.is_available || pkg.vendors?.status !== "verified") {
+  const vendor = Array.isArray(pkg.vendors) ? pkg.vendors[0] : pkg.vendors;
+  if (!pkg.is_available || vendor?.status !== "verified") {
     redirect(`/packages/${packageId}/order?error=unavailable`);
   }
   if (pkg.min_guests && quantity < Number(pkg.min_guests)) {
