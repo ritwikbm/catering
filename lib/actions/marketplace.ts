@@ -75,7 +75,7 @@ function eventPayload(fd: FormData, eventId: string, targeting: "direct_vendor" 
     guest_count: Math.max(1, num(fd.get("guest_count"), 1)),
     budget_min: fd.get("budget_min") ? num(fd.get("budget_min")) : null,
     budget_max: fd.get("budget_max") ? num(fd.get("budget_max")) : null,
-    additional_instructions: instructions ?? String(fd.get("special_instructions") ?? "") || null,
+    additional_instructions: instructions ?? (String(fd.get("special_instructions") ?? "") || null),
   };
 }
 
