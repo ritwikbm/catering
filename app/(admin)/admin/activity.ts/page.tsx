@@ -18,7 +18,7 @@ export default async function AdminActivityPage() {
     .limit(200);
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
+    <div className="mx-auto w-full max-w-5xl px-3 py-6 sm:px-4 sm:py-8">
       <Link href="/admin" className="text-xs text-emerald-700 underline">← Admin</Link>
       <h1 className="mt-1 text-2xl font-semibold text-forest-deep">Admin Activity & Audit Log</h1>
       <p className="mt-1 text-sm text-muted">
@@ -26,7 +26,7 @@ export default async function AdminActivityPage() {
       </p>
 
       <div className="mt-6 overflow-x-auto rounded-2xl border border-charcoal/10 bg-white shadow-card">
-        <table className="w-full text-left text-xs">
+        <table className="w-full min-w-[760px] text-left text-xs">
           <thead className="border-b border-charcoal/10 bg-cream/40 text-muted">
             <tr>
               <th className="px-4 py-3">Time</th>
