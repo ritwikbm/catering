@@ -85,7 +85,7 @@ export default async function VendorProfileBuilderPage({
     )
   );
 
-  const isVerified = vendor.status === "verified";
+  const isVerified = ["verified", "approved"].includes(String(vendor.status || "").toLowerCase());
 
   return (
     <div className="mx-auto max-w-3xl px-3 py-5 sm:px-5 sm:py-9">
