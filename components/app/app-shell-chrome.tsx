@@ -39,6 +39,7 @@ export function AppShellChrome({
       "/vendor/register",
       "/become-a-vendor",
       "/forgot-password",
+      "/account-suspended",
     ].some((p) => pathname === p || pathname.startsWith(p + "/")) ||
     pathname.startsWith("/auth");
 
