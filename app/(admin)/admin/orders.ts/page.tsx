@@ -53,7 +53,7 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams?:
 
       <div className="mt-6 space-y-3">
         {orders.map((o) => (
-          <Link key={o.id} href={`/admin/orders/${o.id}`}
+          <Link key={o.id} href={`/orders/${o.id}`}
             className="block rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card hover:border-forest/40 transition">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
