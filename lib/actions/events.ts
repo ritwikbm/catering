@@ -112,46 +112,37 @@ export async function makeEventPublicAction(
 export async function addEventItemAction(
   formData: FormData
 ): Promise<void> {
-  const { supabase, user } = await ctx();
+  const { supabase } = await ctx();
 
   const event_id = String(formData.get("event_id") || "").trim();
   const name = String(formData.get("name") || "").trim();
-  const quantity = Number(formData.get("quantity") || 0) || null;
+  const quantityRaw = String(formData.get("quantity") || "").trim();
+  const quantity = quantityRaw ? Number(quantityRaw) : null;
   const unit = String(formData.get("unit") || "").trim() || null;
   const notes = String(formData.get("notes") || "").trim() || null;
+  const eligible = formData.getAll("eligible_vendor_types").map((x) => String(x)).filter(Boolean);
 
-  const eligible = formData
-    .getAll("eligible_vendor_types")
-    .map((x) => String(x))
-    .filter(Boolean);
-
-  if (!event_id || !name) {
-    redirect(`/events/${event_id}?error=missing`);
+  if (!event_id || !name) redirect(`/events/${event_id}?error=missing`);
+  if (quantity !== null && (!Number.isFinite(quantity) || quantity <= 0)) {
+    redirect(`/events/${event_id}?error=invalid_quantity`);
   }
 
-  const { data: ev } = await supabase
-    .from("events")
-    .select("customer_id, procurement_state")
-    .eq("id", event_id)
-    .maybeSingle();
-
-  if (!ev || ev.customer_id !== user.id) {
-    redirect("/events");
-  }
-
-  if (ev.procurement_state === "published") {
-    redirect(`/events/${event_id}?error=already_published`);
-  }
-
-  await supabase.from("event_items").insert({
-    event_id,
-    customer_id: user.id,
-    name,
-    quantity,
-    unit,
-    notes,
-    eligible_vendor_types: eligible,
+  const { error } = await supabase.rpc("add_customer_event_item", {
+    p_event_id: event_id,
+    p_name: name,
+    p_quantity: quantity,
+    p_unit: unit,
+    p_notes: notes,
+    p_eligible_vendor_types: eligible,
   });
+
+  if (error) {
+    const message = String(error.message || "").toLowerCase();
+    const code = message.includes("already published") ? "already_published"
+      : message.includes("invalid eligible") ? "invalid_vendor_types"
+      : "item_add_failed";
+    redirect(`/events/${event_id}?error=${code}`);
+  }
 
   revalidatePath(`/events/${event_id}`);
   redirect(`/events/${event_id}?item_added=1`);
@@ -160,30 +151,22 @@ export async function addEventItemAction(
 export async function removeEventItemAction(
   formData: FormData
 ): Promise<void> {
-  const { supabase, user } = await ctx();
+  const { supabase } = await ctx();
 
   const item_id = String(formData.get("item_id") || "").trim();
   const event_id = String(formData.get("event_id") || "").trim();
-
   if (!item_id || !event_id) return;
 
-  const { data: ev } = await supabase
-    .from("events")
-    .select("procurement_state")
-    .eq("id", event_id)
-    .eq("customer_id", user.id)
-    .maybeSingle();
+  const { data: removed, error } = await supabase.rpc("remove_customer_event_item", {
+    p_event_id: event_id,
+    p_item_id: item_id,
+  });
 
-  if (ev?.procurement_state === "published") {
-    redirect(`/events/${event_id}?error=already_published`);
+  if (error || removed !== true) {
+    const message = String(error?.message || "").toLowerCase();
+    const code = message.includes("already published") ? "already_published" : "item_not_found";
+    redirect(`/events/${event_id}?error=${code}`);
   }
-
-  await supabase
-    .from("event_items")
-    .delete()
-    .eq("id", item_id)
-    .eq("event_id", event_id)
-    .eq("customer_id", user.id);
 
   revalidatePath(`/events/${event_id}`);
   redirect(`/events/${event_id}?item_removed=1`);
