@@ -39,18 +39,18 @@ export default async function AdminUsersPage({ searchParams }: { searchParams?: 
   const vendorSet = new Set(vendorMembers.map((v) => String(v.user_id || "")));
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8">
+    <div className="mx-auto w-full max-w-6xl px-3 py-6 sm:px-4 sm:py-8">
       <Link href="/admin" className="text-xs text-emerald-700 underline">← Admin</Link>
       <h1 className="mt-1 text-2xl font-semibold text-forest-deep">User Management</h1>
 
-      <form className="mt-4 flex gap-2">
+      <form className="mt-4 grid grid-cols-1 gap-2 sm:flex">
         <input
           name="q"
           defaultValue={q}
           placeholder="Search by name or email..."
-          className="h-10 flex-1 rounded-xl border border-charcoal/15 bg-white px-3 text-sm"
+          className="h-11 min-w-0 w-full rounded-xl border border-charcoal/15 bg-white px-3 text-sm sm:h-10 sm:flex-1"
         />
-        <button type="submit" className="rounded-xl bg-forest px-4 text-sm font-medium text-white">
+        <button type="submit" className="min-h-11 w-full rounded-xl bg-forest px-4 text-sm font-medium text-white sm:w-auto">
           Search
         </button>
       </form>
@@ -62,7 +62,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams?: 
           const typeLabel = uRoles.includes("admin") ? "Admin" : isVendor ? "Vendor" : "Customer";
 
           return (
-            <div key={p.id} className="rounded-2xl border border-charcoal/10 bg-white p-5 shadow-card">
+            <div key={p.id} className="rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card sm:p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="font-semibold text-forest-deep">{p.full_name || "Unnamed User"}</p>
@@ -87,7 +87,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams?: 
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="grid w-full grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center sm:w-auto">
                   <Link
                     href={`/admin/users.ts?q=${encodeURIComponent(p.email || p.full_name || "")}`}
                     className="rounded-xl border border-charcoal/15 px-3 py-1.5 text-xs font-medium hover:bg-gray-50"
@@ -101,13 +101,13 @@ export default async function AdminUsersPage({ searchParams }: { searchParams?: 
                       <input
                         name="note"
                         placeholder="Admin note / reason"
-                        className="h-9 w-44 rounded-xl border border-charcoal/15 px-2 text-xs"
+                        className="h-11 w-full min-w-0 rounded-xl border border-charcoal/15 px-3 text-sm sm:h-9 sm:w-44 sm:px-2 sm:text-xs"
                       />
                       <button
                         type="submit"
                         name="action"
                         value={p.is_suspended ? "reactivate" : "suspend"}
-                        className={`h-9 rounded-xl px-3 text-xs font-medium text-white ${
+                        className={`min-h-11 w-full rounded-xl px-3 text-sm font-medium text-white sm:h-9 sm:min-h-0 sm:w-auto sm:text-xs ${
                           p.is_suspended ? "bg-emerald-700" : "bg-red-600"
                         }`}
                       >
