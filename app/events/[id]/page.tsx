@@ -67,7 +67,7 @@ export default async function EventDetailPage({ params, searchParams }: { params
   const vendorAccess = ev.vendor_access as string | null;
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8">
+    <div className="mx-auto w-full max-w-4xl px-3 py-6 sm:px-4 sm:py-8">
       <Link href="/dashboard/events" className="text-xs text-emerald-700 underline">← All Events</Link>
 
       {sp.created && <Alert type="success">Event created. Add food items below.</Alert>}
@@ -83,7 +83,7 @@ export default async function EventDetailPage({ params, searchParams }: { params
       <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-semibold text-forest-deep">{ev.event_name}</h1>
+            <h1 className="break-words text-xl font-semibold text-forest-deep sm:text-2xl">{ev.event_name}</h1>
             <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${isPublic ? "bg-emerald-100 text-emerald-800" : "bg-charcoal/10 text-charcoal"}`}>
               {isPublic ? <><Globe className="h-3 w-3" /> Public</> : <><Lock className="h-3 w-3" /> Private</>}
             </span>
