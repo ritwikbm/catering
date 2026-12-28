@@ -37,12 +37,12 @@ export default async function AdminRegistrationsPage({ searchParams }: { searchP
   ];
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
+    <div className="mx-auto w-full max-w-5xl px-3 py-6 sm:px-4 sm:py-8">
       <Link href="/admin" className="text-xs text-emerald-700 underline">← Admin</Link>
       <h1 className="mt-1 text-2xl font-semibold text-forest-deep">Registration Monitoring</h1>
       <p className="mt-1 text-sm text-muted">Track new customers, vendor applications, and pending verifications.</p>
 
-      <div className="mt-5 flex flex-wrap gap-2 border-b border-charcoal/10 pb-px">
+      <div className="mt-5 flex gap-1 overflow-x-auto border-b border-charcoal/10 pb-px">
         {tabs.map((t) => (
           <Link key={t.key} href={`/admin/registrations?filter=${t.key}`}
             className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${
@@ -57,7 +57,7 @@ export default async function AdminRegistrationsPage({ searchParams }: { searchP
         <section className="mt-6">
           <h2 className="text-sm font-semibold uppercase text-muted">New Customer Accounts</h2>
           <div className="mt-2 overflow-x-auto rounded-2xl border border-charcoal/10 bg-white shadow-card">
-            <table className="w-full text-left text-xs">
+            <table className="w-full min-w-[620px] text-left text-xs">
               <thead className="border-b border-charcoal/10 bg-cream/40 text-muted">
                 <tr>
                   <th className="px-4 py-3">Name / Email</th>
