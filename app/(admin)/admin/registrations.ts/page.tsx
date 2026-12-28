@@ -25,7 +25,7 @@ export default async function AdminRegistrationsPage({ searchParams }: { searchP
   const vendorUserIds = new Set(((vendorMembersRaw ?? []) as any[]).map((v) => String(v.user_id || "")));
 
   const customers = profiles.filter((p) => !vendorUserIds.has(String(p.id)));
-  const pendingVendors = vendors.filter((v) => ["submitted", "pending", "under_review"].includes(String(v.status || "").toLowerCase()));
+  const pendingVendors = vendors.filter((v) => ["submitted", "pending", "pending_verification", "under_review", "action_required"].includes(String(v.status || "").toLowerCase()));
   const incompleteVendors = vendors.filter((v) => String(v.status || "").toLowerCase() === "draft");
 
   const tabs = [
