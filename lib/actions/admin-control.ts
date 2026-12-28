@@ -3,79 +3,117 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 
+async function requireAdmin(supabase: any) {
+  const { data: { user }, error: authError } = await supabase.auth.getUser();
+  if (authError || !user) throw new Error("Unauthorized");
+  const { data: isAdmin, error } = await supabase.rpc("is_admin");
+  if (error || !isAdmin) throw new Error("Unauthorized");
+}
+
+function requiredValue(formData: FormData, key: string, maxLength = 200) {
+  const value = String(formData.get(key) ?? "").trim();
+  if (!value || value.length > maxLength) throw new Error(`Invalid ${key}`);
+  return value;
+}
+
+async function runAdminRpc(supabase: any, name: string, args: Record<string, unknown>) {
+  const { data, error } = await supabase.rpc(name, args);
+  if (error) throw new Error(error.message);
+  if (data === false) throw new Error("Admin action was not applied");
+  return data;
+}
+
 export async function adminVendorAction(formData: FormData) {
   const supabase = createClient();
-  const vendorId = String(formData.get("vendor_id") || "").trim();
-  const action = String(formData.get("action") || "").trim();
-  const note = String(formData.get("note") || "").trim();
-  if (!vendorId || !action) return;
+  await requireAdmin(supabase);
+  const vendorId = requiredValue(formData, "vendor_id", 64);
+  const action = requiredValue(formData, "action", 32);
+  const note = String(formData.get("note") ?? "").trim().slice(0, 2000);
+  const statusByAction: Record<string, string> = {
+    approve: "verified",
+    reject: "rejected",
+    suspend: "suspended",
+    reactivate: "verified",
+    request_action: "action_required",
+  };
+  const status = statusByAction[action];
+  if (!status) throw new Error("Invalid vendor action");
 
-  let status = "submitted";
-  if (action === "approve") status = "verified";
-  if (action === "reject") status = "rejected";
-  if (action === "suspend") status = "suspended";
-  if (action === "reactivate") status = "verified";
-
-  await supabase.rpc("admin_set_vendor_status", {
+  await runAdminRpc(supabase, "admin_set_vendor_status", {
     p_vendor_id: vendorId,
     p_status: status,
     p_note: note || null,
   });
 
-  revalidatePath("/admin/vendors");
-  revalidatePath("/admin/verifications");
   revalidatePath("/admin");
+  revalidatePath("/admin/verifications");
+  revalidatePath("/admin/registrations");
+  revalidatePath("/admin/vendors");
+  revalidatePath("/caterers");
 }
 
 export async function adminUserAction(formData: FormData) {
   const supabase = createClient();
-  const userId = String(formData.get("user_id") || "").trim();
-  const action = String(formData.get("action") || "").trim();
-  const note = String(formData.get("note") || "").trim();
-  if (!userId || !action) return;
+  await requireAdmin(supabase);
+  const userId = requiredValue(formData, "user_id", 64);
+  const action = requiredValue(formData, "action", 32);
+  const note = String(formData.get("note") ?? "").trim().slice(0, 2000);
+  if (action !== "suspend" && action !== "reactivate") {
+    throw new Error("Invalid user action");
+  }
 
-  const suspended = action === "suspend";
-  await supabase.rpc("admin_set_user_suspended", {
+  await runAdminRpc(supabase, "admin_set_user_suspended", {
     p_user_id: userId,
-    p_suspended: suspended,
+    p_suspended: action === "suspend",
     p_note: note || null,
   });
-
   revalidatePath("/admin/users");
   revalidatePath("/admin");
 }
 
 export async function adminOrderAction(formData: FormData) {
   const supabase = createClient();
-  const orderId = String(formData.get("order_id") || "").trim();
-  const status = String(formData.get("status") || "").trim();
-  const reason = String(formData.get("reason") || "").trim();
-  if (!orderId || !status) return;
+  await requireAdmin(supabase);
+  const orderId = requiredValue(formData, "order_id", 64);
+  const status = requiredValue(formData, "status", 64);
+  const reason = String(formData.get("reason") ?? "").trim().slice(0, 2000);
+  const allowed = new Set([
+    "draft", "pending_vendor_confirmation", "quotation_sent",
+    "awaiting_customer_acceptance", "awaiting_payment", "confirmed",
+    "preparing", "ready_for_dispatch", "out_for_delivery", "delivered",
+    "completed", "cancellation_requested", "cancelled", "disputed",
+    "refunded", "awaiting_confirmation", "in_preparation", "ready",
+  ]);
+  if (!allowed.has(status)) throw new Error("Invalid order status");
 
-  await supabase.rpc("admin_override_order", {
+  await runAdminRpc(supabase, "admin_override_order", {
     p_order_id: orderId,
     p_status: status,
     p_reason: reason || null,
   });
-
-  revalidatePath("/admin/orders");
-  revalidatePath("/admin/confirmations");
+  revalidatePath("/admin");
+  revalidatePath("/admin/orders.ts");
+  revalidatePath("/admin/confirmations.ts");
   revalidatePath(`/orders/${orderId}`);
 }
 
 export async function adminDisputeAction(formData: FormData) {
   const supabase = createClient();
-  const disputeId = String(formData.get("dispute_id") || "").trim();
-  const status = String(formData.get("status") || "").trim();
-  const resolution = String(formData.get("resolution") || "").trim();
-  if (!disputeId || !status) return;
+  await requireAdmin(supabase);
+  const disputeId = requiredValue(formData, "dispute_id", 64);
+  const status = requiredValue(formData, "status", 64);
+  const resolution = String(formData.get("resolution") ?? "").trim().slice(0, 2000);
+  const allowed = new Set([
+    "open", "under_review", "waiting_customer", "waiting_vendor",
+    "resolved", "rejected", "closed",
+  ]);
+  if (!allowed.has(status)) throw new Error("Invalid dispute status");
 
-  await supabase.rpc("admin_update_dispute", {
+  await runAdminRpc(supabase, "admin_update_dispute", {
     p_dispute_id: disputeId,
     p_status: status,
     p_resolution: resolution || null,
   });
-
-  revalidatePath("/admin/disputes");
+  revalidatePath("/admin/disputes.ts");
   revalidatePath("/admin");
 }
