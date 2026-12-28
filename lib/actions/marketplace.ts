@@ -33,31 +33,27 @@ async function createEventRow(
 ): Promise<string> {
   const eventType = String(fd.get("event_type") ?? "Other");
   const customType = String(fd.get("custom_event_type") ?? "").trim();
+  const payload = {
+    event_name: String(fd.get("event_name") ?? "My Event").trim() || "My Event",
+    event_type: eventType,
+    custom_event_type: customType || null,
+    event_date: String(fd.get("event_date") ?? new Date().toISOString().slice(0, 10)),
+    event_time: String(fd.get("event_time") ?? "") || null,
+    guest_count: Math.max(1, num(fd.get("guest_count"), 1)),
+    event_location: String(fd.get("event_location") ?? "Dhaka").trim() || "Dhaka",
+    delivery_location: String(fd.get("delivery_location") ?? "") || null,
+    serving_time: String(fd.get("serving_time") ?? "") || null,
+    budget_min: fd.get("budget_min") ? num(fd.get("budget_min")) : null,
+    budget_max: fd.get("budget_max") ? num(fd.get("budget_max")) : null,
+    special_instructions: String(fd.get("special_instructions") ?? "") || null,
+    visibility,
+  };
 
-  const { data, error } = await supabase
-    .from("events")
-    .insert({
-      customer_id: userId,
-      event_name: String(fd.get("event_name") ?? "My Event").trim() || "My Event",
-      event_type: eventType,
-      custom_event_type: customType || null,
-      event_date: String(fd.get("event_date") ?? new Date().toISOString().slice(0, 10)),
-      event_time: String(fd.get("event_time") ?? "") || null,
-      guest_count: Math.max(1, num(fd.get("guest_count"), 1)),
-      event_location: String(fd.get("event_location") ?? "Dhaka").trim() || "Dhaka",
-      delivery_location: String(fd.get("delivery_location") ?? "") || null,
-      serving_time: String(fd.get("serving_time") ?? "") || null,
-      budget_min: fd.get("budget_min") ? num(fd.get("budget_min")) : null,
-      budget_max: fd.get("budget_max") ? num(fd.get("budget_max")) : null,
-      special_instructions: String(fd.get("special_instructions") ?? "") || null,
-      visibility,
-      procurement_state: "none",
-    })
-    .select("id")
-    .single();
-
-  if (error || !data) throw new Error(error?.message ?? "Failed to create event");
-  return data.id as string;
+  const { data: eventId, error } = await supabase.rpc("create_customer_event", {
+    p_payload: payload,
+  });
+  if (error || !eventId) throw new Error(error?.message ?? "Failed to create event");
+  return String(eventId);
 }
 
 function eventPayload(fd: FormData, eventId: string, targeting: "direct_vendor" | "public_open", orderingMethod: "fixed_package" | "custom_menu" | "public_bidding", title: string, instructions?: string) {
@@ -335,11 +331,18 @@ export async function addToEventCartAction(fd: FormData): Promise<void> {
       eventId = existingEvent.id as string;
     } else {
       const future = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
-      const { data: newEv } = await supabase.from("events").insert({
-        customer_id: user.id, event_name: "Draft Event", event_type: "Other",
-        event_date: future, guest_count: 100, event_location: "Dhaka",
-      }).select("id").single();
-      eventId = (newEv?.id as string | undefined) ?? "";
+      const { data: newEventId, error: createError } = await supabase.rpc("create_customer_event", {
+        p_payload: {
+          event_name: "Draft Event",
+          event_type: "Other",
+          event_date: future,
+          guest_count: 100,
+          event_location: "Dhaka",
+          visibility: "private",
+        },
+      });
+      if (createError || !newEventId) redirect("/event-cart?error=event_create_failed");
+      eventId = String(newEventId);
     }
   }
   if (!eventId) redirect("/event-cart");
