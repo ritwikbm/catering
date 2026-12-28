@@ -104,7 +104,9 @@ export default async function NewEventPage({ searchParams }: { searchParams?: an
           <textarea name="special_instructions" rows={3} placeholder="Any special requirements..." className="mt-1 w-full rounded-xl border border-charcoal/15 p-3 text-sm" />
         </div>
 
-        <button type="submit" className="rounded-xl bg-forest px-5 py-2.5 text-sm font-medium text-white">Create Event</button>
+        <div className="mobile-sticky-form-action">
+          <button type="submit" className="min-h-11 w-full rounded-xl bg-forest px-5 py-3 text-sm font-semibold text-white sm:w-auto">Create Event</button>
+        </div>
       </form>
     </div>
   );
