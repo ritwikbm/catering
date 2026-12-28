@@ -103,10 +103,7 @@ export async function adminDisputeAction(formData: FormData) {
   const disputeId = requiredValue(formData, "dispute_id", 64);
   const status = requiredValue(formData, "status", 64);
   const resolution = String(formData.get("resolution") ?? "").trim().slice(0, 2000);
-  const allowed = new Set([
-    "open", "under_review", "waiting_customer", "waiting_vendor",
-    "resolved", "rejected", "closed",
-  ]);
+  const allowed = new Set(["open", "investigating", "resolved", "closed"]);
   if (!allowed.has(status)) throw new Error("Invalid dispute status");
 
   await runAdminRpc(supabase, "admin_update_dispute", {
