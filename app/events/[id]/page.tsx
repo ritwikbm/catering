@@ -15,7 +15,7 @@ const VT_LABEL: Record<string, string> = {
   individual_caterer: "Individual Caterer",
   catering_company: "Catering Company",
   restaurant: "Restaurant",
-  home_based: "Home-Based",
+  home_food: "Home-Based Food Business",
   hotel_banquet: "Hotel / Banquet",
   event_management: "Event Management",
 };
