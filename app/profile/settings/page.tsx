@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { signOutAction } from "@/lib/actions/auth";
-import { ShieldCheck, UserRound, Store, LockKeyhole, LogOut, ArrowRight } from "lucide-react";
+import { ShieldCheck, UserRound, Store, LogOut, ArrowRight } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -60,11 +60,6 @@ export default async function ProfileSettingsPage() {
           </Link>
         )}
 
-        <Link href="/forgot-password" className="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-[#FCFAF7] sm:px-5">
-          <LockKeyhole className="h-4 w-4 text-[#89847C]" />
-          <span className="min-w-0 flex-1"><span className="block text-sm font-medium text-[#263A30]">Password & security</span><span className="mt-0.5 block text-xs text-[#89847C]">Reset your account password</span></span>
-          <ArrowRight className="h-4 w-4 text-[#A69D91]" />
-        </Link>
       </section>
 
       <section className="mt-5 rounded-2xl border border-[#EEE7DE] bg-white p-4 sm:p-5">
