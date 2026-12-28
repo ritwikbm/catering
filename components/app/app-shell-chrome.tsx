@@ -183,9 +183,13 @@ export function AppShellChrome({
               <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-[#A69D91]">
                 {workspaceLabel}
               </p>
-              <p className="max-w-[150px] truncate text-xs font-semibold text-[#263A30] sm:max-w-[220px]">
+              <Link
+                href="/profile"
+                aria-label="Open profile"
+                className="block max-w-[150px] truncate text-xs font-semibold text-[#263A30] hover:text-[#A45D41] sm:max-w-[220px]"
+              >
                 {userName}
-              </p>
+              </Link>
             </div>
           </div>
 
