@@ -23,14 +23,8 @@ export default async function VendorProfileBuilderPage({
 
   if (!user) redirect("/login");
 
-  const { data: membership } = await supabase
-    .from("vendor_members")
-    .select("vendor_id, vendors(*)")
-    .eq("user_id", user.id)
-    .eq("is_active", true)
-    .maybeSingle();
-
-  const vendor = (membership as any)?.vendors;
+  const { data: vendorRows } = await supabase.rpc("get_my_vendor_profile");
+  const vendor = Array.isArray(vendorRows) ? vendorRows[0] : null;
 
   if (!vendor) {
     return (
