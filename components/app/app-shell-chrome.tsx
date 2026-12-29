@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import { Bell, Search } from "lucide-react";
 import { SidebarNav } from "@/components/app/sidebar-nav";
 import { MobileBottomNav } from "@/components/app/mobile-bottom-nav";
-import { RoleSwitcher } from "@/components/app/role-switcher";
 import { Button } from "@/components/ui/button";
 
 type Role = "customer" | "vendor" | "admin";
@@ -229,13 +228,6 @@ export function AppShellChrome({
           </form>
 
           <div className="flex items-center gap-2">
-            {canAdmin && (
-              <RoleSwitcher
-                activeMode={role}
-                canAdmin={canAdmin}
-              />
-            )}
-
             <Link
               href="/notifications"
               className="relative inline-flex h-10 items-center gap-2 rounded-xl px-3 text-[13px] font-medium text-[#77746E] transition-colors hover:bg-[#F5F1EB] hover:text-[#263A30]"
