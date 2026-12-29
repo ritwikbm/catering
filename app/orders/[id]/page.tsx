@@ -120,6 +120,7 @@ export default async function OrderDetailPage({ params }: { params: any }) {
             <div className="flex justify-between"><dt>Subtotal</dt><dd>{formatBDT(Number(order.subtotal || 0))}</dd></div>
             <div className="flex justify-between"><dt>Delivery</dt><dd>{formatBDT(Number(order.delivery_charge || 0))}</dd></div>
             <div className="flex justify-between"><dt>Service charge</dt><dd>{formatBDT(Number(order.service_charge || 0))}</dd></div>
+            <div className="flex justify-between"><dt>Tax</dt><dd>{formatBDT(Number(order.tax_total || 0))}</dd></div>
             <div className="flex justify-between"><dt>Discount</dt><dd>-{formatBDT(Number(order.discount_total || 0))}</dd></div>
             <div className="flex justify-between border-t border-charcoal/10 pt-2 font-semibold text-forest">
               <dt>Grand Total</dt><dd>{formatBDT(Number(order.grand_total || 0))}</dd>
