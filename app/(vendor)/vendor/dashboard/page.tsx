@@ -439,7 +439,7 @@ export default async function VendorDashboardPage({
           </div>
 
           <Link
-            href="/vendor/register/rfqs"
+            href="/vendor/dashboard?tab=new"
             className="inline-flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#E8C5A8] px-5 py-3 text-[13px] font-semibold text-[#263A30] transition-colors hover:bg-[#F0D4BD] active:scale-[0.98] sm:w-auto"
           >
             <Search className="h-4 w-4" />
@@ -499,7 +499,7 @@ export default async function VendorDashboardPage({
         </div>
 
         <Link
-          href="/vendor/register/rfqs"
+          href="/vendor/dashboard?tab=new"
           className="mb-4 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-[#EEE7DE] bg-white px-3.5 py-2 text-xs font-medium text-[#68665F] transition-colors hover:border-[#D8C6B4] hover:bg-[#FAF7F2] active:bg-[#F6F1EA] sm:hidden"
         >
           <Filter className="h-3.5 w-3.5" />
@@ -563,7 +563,7 @@ export default async function VendorDashboardPage({
           </nav>
 
           <Link
-            href="/vendor/register/rfqs"
+            href="/vendor/dashboard?tab=new"
             className="hidden min-h-9 shrink-0 items-center gap-2 rounded-xl border border-[#EEE7DE] bg-white px-3 text-xs font-medium text-[#68665F] transition-colors hover:border-[#D8C6B4] hover:bg-[#FAF7F2] sm:inline-flex"
           >
             <Filter className="h-3.5 w-3.5" />
@@ -596,7 +596,7 @@ export default async function VendorDashboardPage({
           </p>
 
           <Link
-            href="/vendor/register/rfqs"
+            href="/vendor/dashboard?tab=new"
             className="mt-5 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#263A30] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#1B3026] active:scale-[0.98]"
           >
             Explore requests
