@@ -21,11 +21,20 @@ export default async function ProfilePage({
 
   if (!user) redirect("/login");
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("id, full_name, phone, avatar_url, locale, created_at, updated_at, contact_verified, is_suspended, customer_type, org_name, org_type, contact_person, cover_url, email, city, about")
-    .eq("id", user.id)
-    .maybeSingle();
+  const [{ data: profile }, { data: vendorMembership }] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("id, full_name, phone, avatar_url, customer_type, org_name, org_type, contact_person, cover_url, city, about")
+      .eq("id", user.id)
+      .maybeSingle(),
+    supabase
+      .from("vendor_members")
+      .select("vendor_id")
+      .eq("user_id", user.id)
+      .eq("is_active", true)
+      .limit(1)
+      .maybeSingle(),
+  ]);
 
   if (!profile) {
     return (
@@ -55,6 +64,14 @@ export default async function ProfilePage({
         </div>
 
         <div className="flex flex-wrap gap-2">
+          {vendorMembership?.vendor_id && (
+            <Link
+              href="/vendor/profile-builder"
+              className="rounded-xl border border-charcoal/15 bg-white px-4 py-2.5 text-sm font-medium text-forest"
+            >
+              Business Profile
+            </Link>
+          )}
           <Link
             href="/profile/settings"
             className="rounded-xl border border-charcoal/15 bg-white px-4 py-2.5 text-sm font-medium text-forest"
