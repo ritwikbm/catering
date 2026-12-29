@@ -132,14 +132,14 @@ export default async function VendorProfileBuilderPage({
             </Link>
             <Link
               href="/vendor/menu"
-              className="rounded-xl border border-charcoal/15 bg-white px-3 py-2 text-xs font-medium hover:bg-gray-50"
+              className="inline-flex min-h-11 items-center rounded-xl border border-charcoal/15 bg-white px-3 py-2 text-xs font-medium hover:bg-gray-50"
             >
               Manage Food Menu & Packages
             </Link>
 
             <Link
               href="/vendor/onboarding"
-              className="rounded-xl border border-charcoal/15 bg-white px-3 py-2 text-xs font-medium hover:bg-gray-50"
+              className="inline-flex min-h-11 items-center rounded-xl border border-charcoal/15 bg-white px-3 py-2 text-xs font-medium hover:bg-gray-50"
             >
               Verification & Business Details
             </Link>
