@@ -25,9 +25,11 @@ export default async function PackageDetailPage({ params }: { params: any }) {
   const isVerified = vendor.status === "verified";
   const isPerPerson = pkg.pricing_model === "per_person";
 
-  const { data: vmRaw } = await supabase.from("vendor_members").select("user_id")
-    .eq("vendor_id", pkg.vendor_id).eq("is_active", true).limit(1).maybeSingle();
-  const vendorUserId = vmRaw?.user_id as string | undefined;
+  const { data: vendorContact } = await supabase.rpc(
+    "get_verified_vendor_contact",
+    { p_vendor_id: pkg.vendor_id }
+  );
+  const vendorUserId = vendorContact ? String(vendorContact) : undefined;
   const messageHref = vendorUserId
     ? `/messages?with=${vendorUserId}${pkg.package_code ? `&package=${pkg.package_code}` : ""}`
     : "#";
