@@ -287,19 +287,15 @@ export async function submitPublicBidAction(_prev: ActionState, fd: FormData): P
     return { error: "Could not save your quotation. Please check the amount and try again." };
   }
 
-  const { data: request } = await supabase.from("quotation_requests")
-    .select("customer_id")
-    .eq("id", requestId)
-    .maybeSingle();
-  if (request?.customer_id) {
-    await supabase.from("notifications").insert({
-      user_id: request.customer_id,
-      type: "quotation",
-      title: "New Catering Offer",
-      body: `${vendor?.business_name || "A caterer"} sent you an offer.`,
-      link: `/dashboard/requests/${requestId}`,
-    });
-  }
+  await supabase.rpc("notify_related_participants", {
+    p_entity_type: "request",
+    p_entity_id: requestId,
+    p_direction: "customer",
+    p_type: "quotation",
+    p_title: "New Catering Offer",
+    p_body: `${vendor?.business_name || "A caterer"} sent you an offer.`,
+    p_link: `/dashboard/requests/${requestId}`,
+  });
 
   revalidatePath(`/public-requests/${requestId}`);
   revalidatePath("/vendor/dashboard");
