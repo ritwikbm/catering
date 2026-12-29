@@ -52,10 +52,10 @@ export default async function VendorOnboardingPage({ searchParams }: { searchPar
 
   if (!vendor) {
     return (
-      <div className="mx-auto max-w-xl px-4 py-12">
+      <div className="mx-auto w-full max-w-xl px-3 py-6 sm:px-4 sm:py-10">
         <h1 className="text-2xl font-semibold text-forest-deep">Vendor Onboarding</h1>
         <p className="mt-2 text-sm text-muted">No vendor business found for your account.</p>
-        <Link href="/vendor/register" className="mt-4 inline-block rounded-xl bg-forest px-4 py-2 text-sm font-medium text-white">Register as Vendor</Link>
+        <Link href="/vendor/register" className="mt-4 inline-flex min-h-11 items-center justify-center rounded-xl bg-forest px-4 py-3 text-sm font-medium text-white">Register as Vendor</Link>
       </div>
     );
   }
@@ -86,7 +86,7 @@ export default async function VendorOnboardingPage({ searchParams }: { searchPar
     <div className="mx-auto w-full max-w-3xl px-3 py-6 sm:px-4 sm:py-8">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-forest-deep">Vendor Onboarding & Verification</h1>
+          <h1 className="text-xl font-semibold text-forest-deep sm:text-2xl">Vendor Onboarding & Verification</h1>
           <p className="mt-1 text-sm text-muted">{vendor.business_name}</p>
         </div>
         <span className={`rounded-full px-3 py-1 text-xs font-medium ${
@@ -111,7 +111,7 @@ export default async function VendorOnboardingPage({ searchParams }: { searchPar
       )}
 
       <div className="mt-5 grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
-        <Link href="/vendor/profile-builder" className="inline-flex items-center gap-1.5 rounded-xl border border-charcoal/15 bg-white px-3 py-2 text-xs font-medium hover:bg-gray-50"><Store className="h-4 w-4" /> Logo / Cover / Gallery</Link>
+        <Link href="/vendor/profile-builder" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-charcoal/15 bg-white px-3 py-2 text-xs font-medium hover:bg-gray-50"><Store className="h-4 w-4" /> Logo / Cover / Gallery</Link>
         <Link href="/vendor/preview" className="inline-flex items-center gap-1.5 rounded-xl border border-charcoal/15 bg-white px-3 py-2 text-xs font-medium hover:bg-gray-50"><Eye className="h-4 w-4" /> Preview Public Profile</Link>
         <Link href="/vendor/menu" className="inline-flex items-center gap-1.5 rounded-xl border border-charcoal/15 bg-white px-3 py-2 text-xs font-medium hover:bg-gray-50"><UtensilsCrossed className="h-4 w-4" /> Menu & Packages</Link>
       </div>
@@ -212,7 +212,7 @@ export default async function VendorOnboardingPage({ searchParams }: { searchPar
         )}
       </div>
 
-      <div className="mt-6 rounded-2xl border border-charcoal/10 bg-white p-5 shadow-card">
+      <div className="mt-6 rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card sm:p-5">
         <h2 className="flex items-center gap-2 font-semibold text-forest-deep"><ShieldCheck className="h-4 w-4" /> Submit for Verification</h2>
         {isVerified ? (
           <p className="mt-2 text-sm text-emerald-700">Your business is verified. You can now receive orders and submit quotations.</p>
@@ -222,7 +222,7 @@ export default async function VendorOnboardingPage({ searchParams }: { searchPar
           <>
             <p className="mt-1 text-sm text-muted">After submitting, admin will review your business info and documents. Pending vendors can browse requests but cannot submit quotations until approved.</p>
             <form action={submitVendorVerificationAction} className="mt-3">
-              <button type="submit" className="rounded-xl bg-forest px-5 py-2.5 text-sm font-medium text-white">Submit for Verification</button>
+              <button type="submit" className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-forest px-5 py-3 text-sm font-medium text-white sm:w-auto">Submit for Verification</button>
             </form>
           </>
         )}
