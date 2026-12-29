@@ -15,7 +15,17 @@ async function getCtx() {
   if (!vm?.vendor_id) {
     try {
       const { data: newId } = await supabase.rpc("ensure_my_vendor");
-      if (newId) vm = { vendor_id: newId };
+      if (newId) {
+        const { data: ownerMembership } = await supabase
+          .from("vendor_members")
+          .select("vendor_id")
+          .eq("vendor_id", newId)
+          .eq("user_id", user.id)
+          .eq("is_active", true)
+          .eq("role", "owner")
+          .maybeSingle();
+        vm = ownerMembership;
+      }
     } catch {}
   }
   if (!vm?.vendor_id) redirect("/vendor/register?error=no_vendor");
