@@ -52,11 +52,6 @@ const VENDOR_NAV: NavItem[] = [
     label: "Opportunities",
     icon: LayoutDashboard,
   },
-  {
-    href: "/vendor/register/rfqs",
-    label: "Discover Requests",
-    icon: FileText,
-  },
   { href: "/vendor/my-work", label: "My Work", icon: Briefcase },
   {
     href: "/vendor/profile-builder",
