@@ -529,7 +529,7 @@ export default async function VendorDashboardPage({
 
           <Link
             href="/vendor/onboarding"
-            className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-[#E5CDA9] px-3 text-xs font-semibold text-[#765326] transition-colors hover:bg-[#F7EBD5]"
+            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-[#E5CDA9] px-3 text-xs font-semibold text-[#765326] transition-colors hover:bg-[#F7EBD5]"
           >
             View verification
             <ArrowRight className="h-3.5 w-3.5" />
@@ -643,7 +643,7 @@ export default async function VendorDashboardPage({
 
           <Link
             href="/vendor/dashboard?tab=new"
-            className="mt-5 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#263A30] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#1B3026] active:scale-[0.98]"
+            className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#263A30] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#1B3026] active:scale-[0.98]"
           >
             Explore requests
             <ArrowRight className="h-3.5 w-3.5" />
