@@ -51,7 +51,7 @@ export async function fileDisputeAction(formData: FormData): Promise<void> {
   });
 
   if (error) {
-    redirect(`/orders/${order_id}?dispute_error=${encodeURIComponent(error.message)}`);
+    redirect(`/orders/${order_id}?dispute_error=save_failed`);
   }
 
   revalidatePath(`/orders/${order_id}/dispute`);
