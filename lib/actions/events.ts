@@ -199,7 +199,7 @@ export async function configureProcurementAction(formData: FormData): Promise<vo
 }
 
 export async function createEventVendorRequestAction(formData: FormData): Promise<void> {
-  const { supabase } = await ctx();
+  const { supabase, user } = await ctx();
   const event_id = String(formData.get("event_id") || "").trim();
   const vendor_id = String(formData.get("vendor_id") || "").trim();
   const itemsRaw = String(formData.get("items_raw") || "").trim();
