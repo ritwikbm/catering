@@ -18,13 +18,13 @@ export default async function AdminUserDetailPage({ params }: { params: any }) {
   if (!isAdmin) redirect("/dashboard");
 
   const [{ data: profileRaw }, { data: rolesRaw }, { data: vmRaw }, { data: ordersRaw }] = await Promise.all([
-    supabase.from("profiles").select("*").eq("id", id).maybeSingle(),
+    supabase.rpc("admin_get_profile", { p_user_id: id }),
     supabase.from("user_roles").select("role").eq("user_id", id),
     supabase.from("vendor_members").select("vendor_id, vendors(business_name, status)").eq("user_id", id).eq("is_active", true).maybeSingle(),
     supabase.from("orders").select("id, order_number, status, grand_total, event_date").eq("customer_id", id).order("created_at", { ascending: false }).limit(20),
   ]);
 
-  const profile = profileRaw as any;
+  const profile = ((profileRaw ?? []) as any[])[0] as any;
   if (!profile) notFound();
 
   const roles: string[] = ((rolesRaw ?? []) as any[]).map((r) => String(r.role || ""));
