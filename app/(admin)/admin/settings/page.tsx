@@ -34,8 +34,11 @@ export default async function AdminSettingsPage() {
             <input name="support_email" defaultValue={map.support_email || ""} className="mt-1 h-10 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
           </div>
           <div>
-            <label className="text-xs font-medium">Commission (%)</label>
-            <input name="commission_percent" type="number" defaultValue={map.commission_percent || "10"} className="mt-1 h-10 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
+            <label className="text-xs font-medium">Platform Commission</label>
+            <div className="mt-1 flex h-10 items-center rounded-xl border border-charcoal/15 bg-gray-50 px-3 text-sm font-semibold text-forest-deep">
+              0% — No platform commission
+            </div>
+            <p className="mt-1 text-[11px] text-muted">Current platform policy. Vendor receives the full accepted quotation amount and delivery charge.</p>
           </div>
           <div>
             <label className="text-xs font-medium">Minimum Notice (hours)</label>
