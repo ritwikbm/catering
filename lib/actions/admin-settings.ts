@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export async function saveSettingsAction(formData: FormData): Promise<void> {
   const supabase: any = createClient();
-  const keys = ["support_email", "commission_percent", "min_notice_hours", "allow_public_requests", "maintenance_mode"];
+  const keys = ["support_email", "min_notice_hours", "allow_public_requests", "maintenance_mode"];
   for (const k of keys) {
     const v = formData.get(k);
     if (v !== null) {
