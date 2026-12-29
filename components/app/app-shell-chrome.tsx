@@ -202,7 +202,7 @@ export function AppShellChrome({
           <Link
             href="/notifications"
             aria-label="Notifications"
-            className="relative grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[#555B53] transition-colors hover:bg-[#F5F1EB]"
+            className="relative grid h-11 w-11 shrink-0 place-items-center rounded-xl text-[#555B53] transition-colors hover:bg-[#F5F1EB]"
           >
             <Bell className="h-[19px] w-[19px]" />
 
