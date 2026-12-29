@@ -14,7 +14,7 @@ export default async function ProfilePage({ searchParams }: { searchParams?: any
   if (!user) redirect("/login");
 
   const [{ data: profileRaw }, { data: rolesRaw }, { data: vmRaw }] = await Promise.all([
-    supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+    supabase.from("profiles").select("id, full_name, phone, avatar_url, locale, created_at, updated_at, contact_verified, is_suspended, customer_type, org_name, org_type, contact_person, cover_url, email, city, about").eq("id", user.id).maybeSingle(),
     supabase.from("user_roles").select("role").eq("user_id", user.id),
     supabase.from("vendor_members").select("vendor_id, vendors(*)").eq("user_id", user.id).eq("is_active", true).maybeSingle(),
   ]);
