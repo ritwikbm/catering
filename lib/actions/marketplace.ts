@@ -12,7 +12,7 @@ function num(val: FormDataEntryValue | null | undefined, fallback = 0): number {
   return Number.isFinite(n) ? n : fallback;
 }
 
-async function requireVerifiedCustomer() {
+async function requireCustomerAuth() {
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
@@ -105,7 +105,7 @@ export async function verifyContactAction(formData: FormData): Promise<ActionSta
 }
 
 export async function submitFixedPackageOrderAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
-  const { supabase, user } = await requireVerifiedCustomer();
+  const { supabase, user } = await requireCustomerAuth();
   const packageId = String(fd.get("package_id") ?? "").trim();
   const vendorId = String(fd.get("vendor_id") ?? "").trim();
   if (!packageId || !vendorId) return { error: "Missing package or vendor" };
@@ -154,7 +154,7 @@ export async function submitFixedPackageOrderAction(_prev: ActionState, fd: Form
 }
 
 export async function submitCustomMenuRequestAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
-  const { supabase, user } = await requireVerifiedCustomer();
+  const { supabase, user } = await requireCustomerAuth();
   const vendorId = String(fd.get("vendor_id") ?? "").trim();
   if (!vendorId) return { error: "Missing vendor" };
 
@@ -194,7 +194,7 @@ export async function submitCustomMenuRequestAction(_prev: ActionState, fd: Form
 }
 
 export async function createPublicRequestAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
-  const { supabase, user } = await requireVerifiedCustomer();
+  const { supabase, user } = await requireCustomerAuth();
   const title = String(fd.get("title") ?? "").trim();
   if (title.length < 3) return { error: "Please enter a request title" };
 
