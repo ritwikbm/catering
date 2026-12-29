@@ -47,7 +47,7 @@ export default async function PackageOrderPage({ params, searchParams }: { param
   };
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8">
+    <div className="mx-auto w-full max-w-2xl px-3 py-5 sm:px-4 sm:py-8">
       <Link href={`/packages/${id}`} className="inline-flex items-center gap-1 text-xs text-emerald-700 underline">
         <ArrowLeft className="h-3 w-3" /> Back to Package
       </Link>
@@ -79,7 +79,7 @@ export default async function PackageOrderPage({ params, searchParams }: { param
         )}
       </div>
 
-      <form action={createPackageOrderAction} className="mt-5 space-y-4 rounded-2xl border border-charcoal/10 bg-white p-5 shadow-card">
+      <form action={createPackageOrderAction} className="mt-5 space-y-4 rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card sm:p-5">
         <input type="hidden" name="package_id" value={pkg.id} />
 
         <div>
@@ -116,7 +116,7 @@ export default async function PackageOrderPage({ params, searchParams }: { param
             className="mt-1 w-full rounded-xl border border-charcoal/15 p-3 text-sm" />
         </div>
 
-        <button type="submit" className="inline-flex items-center gap-2 rounded-xl bg-forest px-5 py-2.5 text-sm font-medium text-white hover:bg-forest-deep">
+        <button type="submit" className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-forest px-5 py-3 text-sm font-medium text-white hover:bg-forest-deep sm:w-auto">
           <ShoppingBag className="h-4 w-4" /> Place Order
         </button>
         <p className="text-xs text-muted">
