@@ -81,7 +81,7 @@ export default async function QuotePage({
       <div className="mt-6 grid gap-4 sm:grid-cols-3">
         <Link
           href="/caterers"
-          className="min-h-28 rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card transition hover:border-forest/40 sm:p-5"
+          className="min-h-32 rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card transition hover:border-forest/40 sm:min-h-28 sm:p-5"
         >
           <Search className="h-5 w-5 text-forest" />
 
@@ -96,7 +96,7 @@ export default async function QuotePage({
 
         <Link
           href="/quote?mode=direct"
-          className={`min-h-28 rounded-2xl border p-4 shadow-card transition sm:p-5 ${
+          className={`min-h-32 rounded-2xl border p-4 shadow-card transition sm:min-h-28 sm:p-5 ${
             activeMode === "direct"
               ? "border-forest bg-forest-soft"
               : "border-charcoal/10 bg-white hover:border-forest/40"
@@ -115,7 +115,7 @@ export default async function QuotePage({
 
         <Link
           href="/quote?mode=public"
-          className={`rounded-2xl border p-5 shadow-card transition ${
+          className={`min-h-32 rounded-2xl border p-4 shadow-card transition sm:min-h-28 sm:p-5 ${
             activeMode === "public"
               ? "border-forest bg-forest-soft"
               : "border-charcoal/10 bg-white hover:border-forest/40"
@@ -134,13 +134,13 @@ export default async function QuotePage({
       </div>
 
       {!activeMode ? (
-        <div className="mt-8 rounded-2xl border border-charcoal/10 bg-cream/40 p-6 text-center text-sm text-muted">
+        <div className="mt-8 rounded-2xl border border-charcoal/10 bg-cream/40 p-4 text-center text-sm text-muted sm:p-6">
           Pick one of the three options above to continue.
         </div>
       ) : (
         <div className="mt-8">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-xl font-semibold text-forest-deep">
+            <h2 className="text-lg font-semibold leading-snug text-forest-deep sm:text-xl">
               {activeMode === "direct"
                 ? "Request a Custom Menu from One Caterer"
                 : "Get Offers from Multiple Caterers"}
