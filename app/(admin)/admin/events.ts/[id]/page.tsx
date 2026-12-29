@@ -43,7 +43,7 @@ export default async function AdminEventDetailPage({ params }: { params: any }) 
         <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" />{ev.event_location}</span>
       </div>
 
-      <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-3">
+      <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
         <div className="rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card">
           <p className="text-xs text-muted">Vendors involved</p>
           <p className="mt-1 text-2xl font-bold text-forest-deep">{orders.length}</p>
