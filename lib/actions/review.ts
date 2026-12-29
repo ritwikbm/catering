@@ -22,14 +22,16 @@ export async function submitReviewAction(formData: FormData): Promise<void> {
   if (!order || order.customer_id !== user.id) return;
   if (!["delivered", "completed"].includes(String(order.status))) return;
 
-  const { data: existing } = await supabase
-    .from("reviews")
-    .select("id")
-    .eq("order_id", order_id)
-    .maybeSingle();
+  const { data: existingReviewId, error: lookupError } = await supabase.rpc(
+    "get_my_order_review_id",
+    { p_order_id: order_id }
+  );
+  if (lookupError) {
+    redirect(`/orders/${order_id}?review_error=lookup_failed`);
+  }
 
-  const result = existing?.id
-    ? await supabase.from("reviews").update({ rating, comment }).eq("id", existing.id)
+  const result = existingReviewId
+    ? await supabase.from("reviews").update({ rating, comment }).eq("id", existingReviewId)
     : await supabase.from("reviews").insert({
         order_id,
         customer_id: user.id,
