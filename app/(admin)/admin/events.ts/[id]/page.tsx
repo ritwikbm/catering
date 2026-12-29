@@ -61,13 +61,13 @@ export default async function AdminEventDetailPage({ params }: { params: any }) 
       <section className="mt-8">
         <h2 className="text-lg font-semibold text-forest-deep">Vendor Suborders ({orders.length})</h2>
         {orders.length === 0 ? (
-          <div className="mt-3 rounded-2xl border border-charcoal/10 bg-white p-6 text-sm text-muted shadow-card">
+          <div className="mt-3 rounded-2xl border border-charcoal/10 bg-white p-4 text-sm text-muted shadow-card sm:p-6">
             No vendor orders under this event yet.
           </div>
         ) : (
           <div className="mt-3 space-y-3">
             {orders.map((o) => (
-              <div key={o.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card text-sm">
+              <div key={o.id} className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-2xl border border-charcoal/10 bg-white p-3.5 text-sm shadow-card sm:p-4">
                 <div>
                   <p className="font-medium text-forest-deep">{o.vendors?.business_name || "Vendor"}</p>
                   <p className="text-xs text-muted">#{o.order_number} • {formatBDT(Number(o.grand_total || 0))} • {customerStatusLabel(o.status)}</p>
