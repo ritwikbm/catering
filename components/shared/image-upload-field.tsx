@@ -116,7 +116,7 @@ export function ImageUploadField({
               </div>
 
               {removalName && (
-                <label className="flex min-h-10 cursor-pointer items-center gap-2 px-3 text-xs text-[#77746E]">
+                <label className="flex min-h-11 cursor-pointer items-center gap-2 px-3 text-xs text-[#77746E]">
                   <input
                     type="checkbox"
                     name={removalName}
