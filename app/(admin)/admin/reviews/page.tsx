@@ -29,7 +29,7 @@ export default async function AdminReviewsPage() {
       <h1 className="mt-1 text-2xl font-semibold text-forest-deep">Reviews & Reports</h1>
       <p className="mt-1 text-sm text-muted">Monitor customer reviews and remove abusive or fake ones.</p>
 
-      <div className="mt-5 grid grid-cols-2 gap-4 md:grid-cols-3">
+      <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
         <div className="rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card">
           <p className="text-xs text-muted">Total Reviews</p>
           <p className="mt-1 text-2xl font-bold text-forest-deep">{reviews.length}</p>
@@ -49,7 +49,7 @@ export default async function AdminReviewsPage() {
       </div>
 
       {reviews.length === 0 ? (
-        <div className="mt-6 rounded-2xl border border-charcoal/10 bg-white p-6 text-sm text-muted shadow-card">
+        <div className="mt-6 rounded-2xl border border-charcoal/10 bg-white p-4 text-sm text-muted shadow-card sm:p-6">
           No customer reviews yet.
         </div>
       ) : (
