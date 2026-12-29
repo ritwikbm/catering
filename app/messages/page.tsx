@@ -146,8 +146,8 @@ export default async function MessagesPage({ searchParams }: { searchParams?: an
               <input type="hidden" name="recipient_id" value={activePartner} />
               <input type="hidden" name="quotation_request_id" value={sp?.request ?? ""} />
               <input name="body" required placeholder="Write a message..." defaultValue={defaultBody}
-                className="h-10 flex-1 rounded-xl border border-charcoal/15 px-3 text-sm" />
-              <button type="submit" className="h-10 rounded-xl bg-emerald-700 px-4 text-sm font-medium text-white">Send</button>
+                className="h-11 min-w-0 flex-1 rounded-xl border border-charcoal/15 px-3 text-sm" />
+              <button type="submit" className="min-h-11 rounded-xl bg-emerald-700 px-4 py-2 text-sm font-medium text-white">Send</button>
             </form>
           )}
         </div>
