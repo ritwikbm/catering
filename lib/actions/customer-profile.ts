@@ -58,7 +58,7 @@ export async function updateCustomerProfileAction(
 
   const { data: current, error: readError } = await supabase
     .from("profiles")
-    .select("*")
+    .select("id, full_name, phone, avatar_url, locale, created_at, updated_at, contact_verified, is_suspended, customer_type, org_name, org_type, contact_person, cover_url, email, city, about")
     .eq("id", user.id)
     .maybeSingle();
 
