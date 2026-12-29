@@ -553,15 +553,6 @@ export default async function VendorDashboardPage({
           </p>
         </div>
 
-        <Link
-          href="/vendor/dashboard?tab=new"
-          className="mb-4 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-[#EEE7DE] bg-white px-3.5 py-2 text-xs font-medium text-[#68665F] transition-colors hover:border-[#D8C6B4] hover:bg-[#FAF7F2] active:bg-[#F6F1EA] sm:hidden"
-        >
-          <Filter className="h-3.5 w-3.5" />
-          Browse all requests
-          <ArrowRight className="h-3.5 w-3.5" />
-        </Link>
-
         <div className="flex items-center justify-between gap-3 border-b border-[#EEE7DE]">
           <nav className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
             <Link
