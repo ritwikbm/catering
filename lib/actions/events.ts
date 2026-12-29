@@ -277,31 +277,15 @@ export async function cancelSuborderAction(
   });
   if (cancelError) redirect(`/events/${event_id || order.event_id}?error=cannot_cancel`);
 
-  const { data: vms } = await supabase
-    .from("vendor_members")
-    .select("user_id")
-    .eq("vendor_id", order.vendor_id)
-    .eq("is_active", true);
-
-  const userIds = Array.from(
-    new Set(
-      ((vms ?? []) as any[])
-        .map((m) => String(m.user_id))
-        .filter(Boolean)
-    )
-  );
-
-  if (userIds.length) {
-    await supabase.from("notifications").insert(
-      userIds.map((uid) => ({
-        user_id: uid,
-        type: "order",
-        title: "Order Cancelled",
-        body: "A customer cancelled one of their suborders.",
-        link: "/vendor/my-work",
-      }))
-    );
-  }
+  await supabase.rpc("notify_related_participants", {
+    p_entity_type: "order",
+    p_entity_id: order_id,
+    p_direction: "vendors",
+    p_type: "order",
+    p_title: "Order Cancelled",
+    p_body: "A customer cancelled one of their suborders.",
+    p_link: "/vendor/my-work",
+  });
 
   revalidatePath(`/events/${event_id || order.event_id}`);
   revalidatePath("/dashboard");
