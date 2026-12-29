@@ -136,7 +136,7 @@ export default async function VendorRfqDetailPage({
           You do not have access to this request.
         </p>
         <Link
-          href="/vendor/rfqs"
+          href="/vendor/dashboard?tab=new"
           className="mt-4 inline-block rounded-xl bg-forest px-4 py-2 text-sm font-medium text-white"
         >
           Back to Requests
@@ -320,7 +320,7 @@ export default async function VendorRfqDetailPage({
   return (
     <div className="mx-auto max-w-3xl px-4 py-6 sm:py-8">
       <Link
-        href="/vendor/rfqs"
+        href="/vendor/dashboard?tab=new"
         className="text-xs text-emerald-700 underline"
       >
         ← All Requests
