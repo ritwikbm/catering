@@ -1,4 +1,3 @@
-import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { AppShellChrome } from "@/components/app/app-shell-chrome";
 
@@ -26,12 +25,11 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
   const canAdmin = roleList.includes("admin");
   const canVendor = Boolean((vendorMember as any)?.vendor_id) || roleList.includes("vendor");
 
-  let savedMode: string | undefined;
-  try { savedMode = cookies().get("caterhub_mode")?.value; } catch {}
-
   const role: "customer" | "vendor" | "admin" = canAdmin
-    ? savedMode === "vendor" ? "vendor" : savedMode === "customer" ? "customer" : "admin"
-    : canVendor ? "vendor" : "customer";
+    ? "admin"
+    : canVendor
+      ? "vendor"
+      : "customer";
 
   const userName = (profile as any)?.full_name || user.email || "User";
   const vendorName = (vendorMember as any)?.vendors?.business_name;
