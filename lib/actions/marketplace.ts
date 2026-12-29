@@ -395,11 +395,10 @@ export async function sendMessageAction(fd: FormData): Promise<ActionState> {
   }
   if (recipientId === user.id) return { error: "You cannot message yourself" };
 
-  const { error } = await supabase.from("messages").insert({
-    sender_id: user.id,
-    recipient_id: recipientId,
-    quotation_request_id: requestId,
-    body,
+  const { error } = await supabase.rpc("send_request_message", {
+    p_recipient_id: recipientId,
+    p_request_id: requestId,
+    p_body: body,
   });
   if (error) return { error: "You can only message a customer or vendor participating in this request" };
   revalidatePath("/messages");
