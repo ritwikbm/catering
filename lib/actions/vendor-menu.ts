@@ -201,7 +201,9 @@ export async function upsertPackageAction(formData: FormData) {
   const name = String(formData.get("name") || "").trim();
   const description = String(formData.get("description") || "").trim();
   const price = Number(formData.get("price") || 0);
-  const pricing_model = String(formData.get("pricing_model") || "per_person").trim();
+  const pricingModelInput = String(formData.get("pricing_model") || "per_person").trim();
+  // The form says "package"; the database stores the equivalent value as "fixed".
+  const pricing_model = pricingModelInput === "package" ? "fixed" : pricingModelInput;
   const min_guests = Number(formData.get("min_guests") || 1);
   const max_guests = formData.get("max_guests")
     ? Number(formData.get("max_guests"))
@@ -213,7 +215,19 @@ export async function upsertPackageAction(formData: FormData) {
     : [];
   const is_available = formData.get("is_available") === "on" || formData.get("is_available") === "true";
 
-  if (!name || !Number.isFinite(price)) {
+  if (
+    !name ||
+    name.length > 160 ||
+    !Number.isFinite(price) ||
+    price <= 0 ||
+    !Number.isFinite(delivery_charge) ||
+    delivery_charge < 0 ||
+    !Number.isInteger(min_guests) ||
+    min_guests < 1 ||
+    (max_guests !== null &&
+      (!Number.isInteger(max_guests) || max_guests < min_guests)) ||
+    !["per_person", "package"].includes(pricingModelInput)
+  ) {
     redirect("/vendor/menu?error=invalid_package");
   }
 
