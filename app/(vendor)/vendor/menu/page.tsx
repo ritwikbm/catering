@@ -343,7 +343,7 @@ export default async function VendorMenuPage({
                   </div>
                   <div>
                     <label className="text-xs font-medium">Pricing model</label>
-                    <select name="pricing_model" defaultValue={p.pricing_model ?? "per_person"} className="mt-1 h-10 w-full rounded-xl border border-charcoal/15 bg-white px-3 text-sm">
+                    <select name="pricing_model" defaultValue={p.pricing_model === "fixed" ? "package" : "per_person"} className="mt-1 h-10 w-full rounded-xl border border-charcoal/15 bg-white px-3 text-sm">
                       <option value="per_person">Per person</option>
                       <option value="package">Per package</option>
                     </select>
