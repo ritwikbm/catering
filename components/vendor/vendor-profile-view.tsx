@@ -87,24 +87,23 @@ export async function VendorProfileView({
   if (v.id) {
     const supabase: any = createClient();
 
-    const [
-      { data: ownerRow },
-      {
-        data: { user },
-      },
-    ] = await Promise.all([
-      supabase
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    isLoggedIn = Boolean(user);
+
+    if (user) {
+      const { data: ownerRow } = await supabase
         .from("vendor_members")
         .select("user_id")
         .eq("vendor_id", v.id)
         .eq("is_active", true)
         .limit(1)
-        .maybeSingle(),
-      supabase.auth.getUser(),
-    ]);
+        .maybeSingle();
 
-    vendorUserId = ownerRow?.user_id as string | undefined;
-    isLoggedIn = Boolean(user);
+      vendorUserId = ownerRow?.user_id as string | undefined;
+    }
 
     if (user && !preview) {
       const { data: events } = await supabase
