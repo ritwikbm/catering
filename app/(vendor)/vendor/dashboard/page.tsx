@@ -394,6 +394,44 @@ export default async function VendorDashboardPage({
   const activeList =
     tab === "applied" ? appliedList : newList;
 
+  // Resolve one customer-supplied reference image per visible opportunity.
+  // Only sign paths scoped to this request's customer/request folder.
+  const requestsWithCoverPhotos = await Promise.all(
+    activeList.map(async (request: any) => {
+      let attachmentPaths: string[] = [];
+      const raw = request.attachment_path;
+
+      if (typeof raw === "string" && raw.trim()) {
+        try {
+          const parsed = JSON.parse(raw);
+          attachmentPaths = Array.isArray(parsed)
+            ? parsed.filter((value): value is string => typeof value === "string")
+            : typeof parsed === "string"
+              ? [parsed]
+              : [];
+        } catch {
+          attachmentPaths = [raw.trim()];
+        }
+      }
+
+      const prefix = `${request.customer_id}/${request.id}/`;
+      const coverPath = attachmentPaths.find(
+        (value) => value.startsWith(prefix)
+      );
+
+      if (!coverPath) return { ...request, coverPhotoUrl: null };
+
+      const { data, error } = await supabase.storage
+        .from("quotation-attachments")
+        .createSignedUrl(coverPath, 60 * 10);
+
+      return {
+        ...request,
+        coverPhotoUrl: !error && data?.signedUrl ? data.signedUrl : null,
+      };
+    })
+  );
+
   const businessName =
     vendor.business_name || "Your business";
 
@@ -622,7 +660,7 @@ export default async function VendorDashboardPage({
         </section>
       ) : (
         <div className="grid gap-3.5 xl:grid-cols-2 sm:gap-4">
-          {activeList.map((request: any) => {
+          {requestsWithCoverPhotos.map((request: any) => {
             const quotes: any[] = request.quotes || [];
             const quote = request.latestQuote;
             const quoteCount = quotes.length;
@@ -633,6 +671,16 @@ export default async function VendorDashboardPage({
                 href={`/vendor/rfqs/${request.id}`}
                 className="group flex min-w-0 flex-col rounded-[19px] border border-[#EEE7DE] bg-white p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#D8C6B4] hover:shadow-[0_12px_30px_rgba(38,58,48,0.07)] active:bg-[#FCFAF7] sm:rounded-[21px] sm:p-6"
               >
+                {request.coverPhotoUrl && (
+                  <div className="-mx-4 -mt-4 mb-4 overflow-hidden rounded-t-[18px] sm:-mx-6 sm:-mt-6 sm:rounded-t-[21px]">
+                    <img
+                      src={request.coverPhotoUrl}
+                      alt="Customer reference for this catering request"
+                      className="aspect-[16/7] w-full object-cover"
+                    />
+                  </div>
+                )}
+
                 {/* Card heading */}
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
