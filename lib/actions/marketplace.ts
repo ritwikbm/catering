@@ -387,14 +387,21 @@ export async function sendMessageAction(fd: FormData): Promise<ActionState> {
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { error: "Not authenticated" };
-  const recipientId = String(fd.get("recipient_id") ?? "");
+  const recipientId = String(fd.get("recipient_id") ?? "").trim();
   const body = String(fd.get("body") ?? "").trim();
-  const requestId = String(fd.get("quotation_request_id") ?? "") || null;
-  if (!recipientId || !body || body.length > 10000) return { error: "A valid message body is required" };
+  const requestId = String(fd.get("quotation_request_id") ?? "").trim();
+  if (!recipientId || !requestId || !body || body.length > 10000) {
+    return { error: "A valid request conversation and message are required" };
+  }
+  if (recipientId === user.id) return { error: "You cannot message yourself" };
+
   const { error } = await supabase.from("messages").insert({
-    sender_id: user.id, recipient_id: recipientId, quotation_request_id: requestId, body,
+    sender_id: user.id,
+    recipient_id: recipientId,
+    quotation_request_id: requestId,
+    body,
   });
-  if (error) return { error: error.message };
+  if (error) return { error: "You can only message a customer or vendor participating in this request" };
   revalidatePath("/messages");
   return { success: true };
 }
