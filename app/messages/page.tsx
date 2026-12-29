@@ -61,15 +61,13 @@ export default async function MessagesPage({ searchParams }: { searchParams?: an
   const partnerNames = new Map<string, string>();
   if (partnerIds.size) {
     const pidArr = Array.from(partnerIds);
-    const [{ data: vmRaw }, { data: proRaw }] = await Promise.all([
-      supabase.from("vendor_members").select("user_id, vendors(business_name)").in("user_id", pidArr),
-      supabase.from("profiles").select("id, full_name, org_name").in("id", pidArr),
-    ]);
-    ((vmRaw ?? []) as any[]).forEach((v) => {
-      if (v.user_id && v.vendors?.business_name) partnerNames.set(String(v.user_id), v.vendors.business_name);
+    const { data: partnerRows } = await supabase.rpc("get_message_partner_names", {
+      p_user_ids: pidArr,
     });
-    ((proRaw ?? []) as any[]).forEach((p) => {
-      if (p.id && !partnerNames.has(String(p.id))) partnerNames.set(String(p.id), p.full_name || p.org_name || "User");
+    ((partnerRows ?? []) as any[]).forEach((partner) => {
+      if (partner.user_id) {
+        partnerNames.set(String(partner.user_id), String(partner.display_name || "User"));
+      }
     });
   }
 
