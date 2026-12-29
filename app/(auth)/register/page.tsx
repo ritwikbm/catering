@@ -8,7 +8,7 @@ import { registerCustomerAction, type RegisterResult } from "@/lib/actions/custo
 function SubmitBtn() {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending} className="w-full rounded-xl bg-forest px-4 py-3 text-sm font-medium text-white disabled:opacity-60">
+    <button type="submit" disabled={pending} className="min-h-11 w-full rounded-xl bg-forest px-4 py-3 text-sm font-medium text-white disabled:opacity-60">
       {pending ? "Creating account..." : "Create Account"}
     </button>
   );
@@ -26,25 +26,25 @@ export default function RegisterPage() {
 
       <div className="mt-6 grid grid-cols-2 gap-3">
         <button type="button" onClick={() => setType("individual")}
-          className={`rounded-2xl border p-4 text-left text-sm ${type === "individual" ? "border-forest bg-forest-soft" : "border-charcoal/15 bg-white"}`}>
+          className={`min-h-[112px] rounded-2xl border p-3 text-left text-sm transition-colors sm:p-4 ${type === "individual" ? "border-forest bg-forest-soft" : "border-charcoal/15 bg-white"}`}>
           <User className="h-4 w-4 text-forest" />
           <p className="mt-2 font-semibold text-forest-deep">Individual</p>
           <p className="text-xs text-muted">Personal account</p>
         </button>
         <button type="button" onClick={() => setType("organization")}
-          className={`rounded-2xl border p-4 text-left text-sm ${type === "organization" ? "border-forest bg-forest-soft" : "border-charcoal/15 bg-white"}`}>
+          className={`min-h-[112px] rounded-2xl border p-3 text-left text-sm transition-colors sm:p-4 ${type === "organization" ? "border-forest bg-forest-soft" : "border-charcoal/15 bg-white"}`}>
           <Building2 className="h-4 w-4 text-forest" />
           <p className="mt-2 font-semibold text-forest-deep">Organization</p>
           <p className="text-xs text-muted">Company, NGO, university</p>
         </button>
       </div>
 
-      <Link href="/vendor/register" className="mt-3 flex items-center gap-2 rounded-2xl border border-charcoal/15 bg-white p-3 text-sm hover:border-forest/40">
+      <Link href="/vendor/register" className="mt-3 flex min-h-12 items-center gap-2 rounded-2xl border border-charcoal/15 bg-white p-3 text-sm hover:border-forest/40">
         <Store className="h-4 w-4 text-forest" />
         <span><strong>I am a Caterer / Business</strong> — register as a vendor</span>
       </Link>
 
-      <form action={formAction} className="mt-5 space-y-4 rounded-2xl border border-charcoal/10 bg-white p-5 shadow-card">
+      <form action={formAction} className="mt-5 space-y-4 rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card sm:p-5">
         <input type="hidden" name="customer_type" value={type} />
 
         {errors._form && (
