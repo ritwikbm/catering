@@ -344,7 +344,7 @@ export default async function CustomerDashboardPage() {
 
           <Link
             href="/notifications"
-            className="inline-flex items-center gap-2 hover:text-[#263A30]"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 hover:bg-white hover:text-[#263A30]"
           >
             <Bell className="h-4 w-4" />
             Notifications
@@ -357,7 +357,7 @@ export default async function CustomerDashboardPage() {
 
           <Link
             href="/packages"
-            className="inline-flex items-center gap-2 hover:text-[#263A30]"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 hover:bg-white hover:text-[#263A30]"
           >
             <Package className="h-4 w-4" />
             Fixed packages
