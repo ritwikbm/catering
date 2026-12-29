@@ -58,7 +58,7 @@ export default async function MyEventsPage() {
               <div className="mt-4 grid grid-cols-1 gap-2 sm:flex">
                 <Link
                   href={`/events/${ev.id}`}
-                  className="inline-flex min-h-10 w-full items-center justify-center rounded-xl bg-forest px-3 py-2.5 text-center text-xs font-semibold text-white hover:bg-forest-deep"
+                  className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-forest px-3 py-2.5 text-center text-xs font-semibold text-white hover:bg-forest-deep"
                 >
                   Coordination Dashboard
                 </Link>
