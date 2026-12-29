@@ -161,7 +161,7 @@ export default async function VendorMyWorkPage() {
 
         <Link
           href="/vendor/dashboard"
-          className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-charcoal/15 bg-white px-3.5 py-2 text-xs font-medium text-forest transition-colors hover:bg-cream"
+          className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-charcoal/15 bg-white px-3.5 py-2 text-xs font-medium text-forest transition-colors hover:bg-cream"
         >
           Opportunity feed
           <ArrowRight className="h-3.5 w-3.5" />
@@ -453,7 +453,7 @@ function EmptyState({
 
       <Link
         href={href}
-        className="mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-forest px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-forest-deep"
+        className="mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-forest px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-forest-deep"
       >
         {action}
         <ArrowRight className="h-3.5 w-3.5" />
