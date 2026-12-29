@@ -10,7 +10,6 @@ import {
   MessageSquare,
   User,
   LayoutDashboard,
-  Compass,
   Briefcase,
   Store,
   ShieldCheck,
@@ -38,18 +37,10 @@ const NAV: Record<RoleKey, NavItem[]> = {
 
   vendor: [
     { href: "/vendor/dashboard", label: "Home", icon: LayoutDashboard },
-    {
-      href: "/vendor/register/rfqs",
-      label: "Discover",
-      icon: Compass,
-    },
+    { href: "/vendor/menu", label: "Menu", icon: Store },
     { href: "/vendor/my-work", label: "My Work", icon: Briefcase },
     { href: "/messages", label: "Messages", icon: MessageSquare },
-    {
-      href: "/vendor/profile-builder",
-      label: "Profile",
-      icon: Store,
-    },
+    { href: "/profile", label: "Profile", icon: User },
   ],
 
   admin: [
@@ -90,22 +81,6 @@ export function MobileBottomNav({
       href === "/admin"
     ) {
       return false;
-    }
-
-    if (
-      role === "vendor" &&
-      href === "/vendor/profile-builder" &&
-      pathname.startsWith("/profile")
-    ) {
-      return true;
-    }
-
-    if (
-      role === "vendor" &&
-      href === "/vendor/register/rfqs" &&
-      pathname.startsWith("/vendor/rfqs/")
-    ) {
-      return true;
     }
 
     return pathname.startsWith(href + "/");
