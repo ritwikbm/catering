@@ -117,21 +117,15 @@ export async function submitQuotationAction(
     redirect(`/vendor/rfqs/${d.quotation_request_id}?error=${code}`);
   }
 
-  const { data: request } = await supabase
-    .from("quotation_requests")
-    .select("customer_id")
-    .eq("id", d.quotation_request_id)
-    .maybeSingle();
-
-  if (request?.customer_id) {
-    await supabase.from("notifications").insert({
-      user_id: request.customer_id,
-      type: "quotation",
-      title: "New Catering Offer",
-      body: "A caterer sent you an offer.",
-      link: `/dashboard/requests/${d.quotation_request_id}`,
-    });
-  }
+  await supabase.rpc("notify_related_participants", {
+    p_entity_type: "request",
+    p_entity_id: d.quotation_request_id,
+    p_direction: "customer",
+    p_type: "quotation",
+    p_title: "New Catering Offer",
+    p_body: "A caterer sent you an offer.",
+    p_link: `/dashboard/requests/${d.quotation_request_id}`,
+  });
 
   revalidatePath("/vendor/dashboard");
   revalidatePath(`/vendor/rfqs/${d.quotation_request_id}`);
