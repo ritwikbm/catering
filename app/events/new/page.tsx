@@ -33,7 +33,7 @@ export default async function NewEventPage({ searchParams }: { searchParams?: an
           <label className="text-sm font-medium">Visibility *</label>
           <p className="mt-1 text-xs text-muted">You can change this later before publishing a procurement request.</p>
           <div className="mt-2 grid gap-3 sm:grid-cols-2">
-            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-charcoal/15 p-3">
+            <label className="flex min-h-16 cursor-pointer items-start gap-3 rounded-xl border border-charcoal/15 p-3">
               <input type="radio" name="visibility" value="private" defaultChecked />
               <span>
                 <span className="block text-sm font-medium">Private Event</span>
