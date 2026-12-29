@@ -40,7 +40,7 @@ export default async function PackageDetailPage({ params }: { params: any }) {
         <ArrowLeft className="h-3 w-3" /> All Packages
       </Link>
       <div className="mt-3 overflow-hidden rounded-3xl border border-charcoal/10 bg-white shadow-card">
-        {pkg.image_url && <img src={pkg.image_url} alt={pkg.name} className="h-56 w-full object-cover" />}
+        {pkg.image_url && <img src={pkg.image_url} alt={pkg.name} className="h-44 w-full object-cover sm:h-56" />}
         <div className="p-4 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -59,7 +59,7 @@ export default async function PackageDetailPage({ params }: { params: any }) {
               </Link>
             </div>
             {pkg.package_code && (
-              <div className="text-right">
+              <div className="min-w-0 text-left sm:text-right">
                 <p className="text-[10px] uppercase tracking-wide text-muted">Package Code</p>
                 <PackageCodeCopy code={pkg.package_code} />
               </div>
