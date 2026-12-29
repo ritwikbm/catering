@@ -21,12 +21,12 @@ export default async function DisputePage({ params }: { params: any }) {
   if (!order || order.customer_id !== user.id) notFound();
 
   return (
-    <div className="mx-auto max-w-xl px-4 py-8">
+    <div className="mx-auto w-full max-w-xl px-3 py-5 sm:px-4 sm:py-8">
       <Link href={`/orders/${id}`} className="text-xs text-emerald-700 underline">← Back to Order</Link>
       <h1 className="mt-1 text-2xl font-semibold text-forest-deep">Report a Problem</h1>
       <p className="mt-1 text-sm text-muted">{order.vendors?.business_name || "Vendor"} • Order #{order.order_number}</p>
 
-      <form action={fileDisputeAction} className="mt-5 space-y-4 rounded-2xl border border-charcoal/10 bg-white p-5 shadow-card">
+      <form action={fileDisputeAction} className="mt-5 space-y-4 rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card sm:p-5">
         <input type="hidden" name="order_id" value={id} />
         <div>
           <label className="text-sm font-medium">What went wrong? *</label>
@@ -44,7 +44,7 @@ export default async function DisputePage({ params }: { params: any }) {
           <label className="text-sm font-medium">Describe the issue *</label>
           <textarea name="description" rows={5} required placeholder="What happened?" className="mt-1 w-full rounded-xl border border-charcoal/15 p-3 text-sm" />
         </div>
-        <button type="submit" className="inline-flex items-center gap-2 rounded-xl bg-terracotta px-5 py-2.5 text-sm font-medium text-white">
+        <button type="submit" className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-terracotta px-5 py-3 text-sm font-medium text-white sm:w-auto">
           <AlertTriangle className="h-4 w-4" /> Submit Report
         </button>
       </form>
