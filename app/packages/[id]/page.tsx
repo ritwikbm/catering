@@ -35,16 +35,16 @@ export default async function PackageDetailPage({ params }: { params: any }) {
     : "#";
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8">
+    <div className="mx-auto w-full max-w-3xl px-3 py-5 sm:px-4 sm:py-8">
       <Link href="/packages" className="inline-flex items-center gap-1 text-xs text-emerald-700 underline">
         <ArrowLeft className="h-3 w-3" /> All Packages
       </Link>
       <div className="mt-3 overflow-hidden rounded-3xl border border-charcoal/10 bg-white shadow-card">
         {pkg.image_url && <img src={pkg.image_url} alt={pkg.name} className="h-56 w-full object-cover" />}
-        <div className="p-6">
+        <div className="p-4 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h1 className="text-2xl font-semibold text-forest-deep">{pkg.name}</h1>
+              <h1 className="break-words text-xl font-semibold text-forest-deep sm:text-2xl">{pkg.name}</h1>
               <Link href={vendor.slug ? `/caterers/${vendor.slug}` : "#"}
                 className="mt-1 inline-flex items-center gap-1.5 text-sm text-muted hover:text-forest">
                 {vendor.logo_url ? (
@@ -85,17 +85,17 @@ export default async function PackageDetailPage({ params }: { params: any }) {
               </ul>
             </div>
           )}
-          <div className="mt-6 flex flex-wrap gap-2">
-            <Link href={`/packages/${pkg.id}/order`} className="inline-flex items-center gap-2 rounded-xl bg-forest px-5 py-2.5 text-sm font-medium text-white hover:bg-forest-deep">
+          <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+            <Link href={`/packages/${pkg.id}/order`} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-forest px-5 py-3 text-sm font-medium text-white hover:bg-forest-deep sm:w-auto">
               <ShoppingBag className="h-4 w-4" /> Order this Package
             </Link>
             {vendorUserId && (
-              <Link href={messageHref} className="inline-flex items-center gap-2 rounded-xl border border-charcoal/15 bg-white px-5 py-2.5 text-sm font-medium hover:bg-gray-50">
+              <Link href={messageHref} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-charcoal/15 bg-white px-5 py-3 text-sm font-medium hover:bg-gray-50 sm:w-auto">
                 <MessageSquare className="h-4 w-4" /> Message Vendor
               </Link>
             )}
             {vendor.slug && (
-              <Link href={`/caterers/${vendor.slug}`} className="inline-flex items-center gap-2 rounded-xl border border-charcoal/15 bg-white px-5 py-2.5 text-sm font-medium hover:bg-gray-50">
+              <Link href={`/caterers/${vendor.slug}`} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-charcoal/15 bg-white px-5 py-3 text-sm font-medium hover:bg-gray-50 sm:w-auto">
                 View Vendor
               </Link>
             )}
