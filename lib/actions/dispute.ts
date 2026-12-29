@@ -9,9 +9,19 @@ export async function fileDisputeAction(formData: FormData): Promise<void> {
   if (!user) redirect("/login");
 
   const order_id = String(formData.get("order_id") || "").trim();
-  const category = String(formData.get("category") || "other").trim();
+  const category = String(formData.get("category") || "other").trim().slice(0, 80);
   const description = String(formData.get("description") || "").trim().slice(0, 10000);
-  if (!order_id || !description) return;
+  const allowedCategories = new Set([
+    "food_quality",
+    "delivery_delay",
+    "quantity",
+    "pricing",
+    "cancellation",
+    "payment",
+    "other",
+  ]);
+
+  if (!order_id || !description || !allowedCategories.has(category)) return;
 
   const { data: order } = await supabase
     .from("orders")
@@ -26,10 +36,9 @@ export async function fileDisputeAction(formData: FormData): Promise<void> {
     customer_id: user.id,
     vendor_id: order.vendor_id,
     raised_by: user.id,
+    reason: category,
     category,
     description,
-    status: "open",
-    priority: "normal",
   });
 
   if (error) {
