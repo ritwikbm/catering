@@ -43,7 +43,7 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams?:
       <div className="mt-4 flex flex-wrap gap-2">
         {filters.map((f) => (
           <Link key={f.key} href={f.key ? `/admin/orders.ts?status=${f.key}` : "/admin/orders.ts"}
-            className={`rounded-xl px-3 py-1.5 text-xs font-medium ${
+            className={`inline-flex min-h-10 items-center rounded-xl px-3 py-2 text-xs font-medium ${
               statusFilter === f.key ? "bg-forest text-white" : "border border-charcoal/15 bg-white hover:bg-gray-50"
             }`}>
             {f.label}
