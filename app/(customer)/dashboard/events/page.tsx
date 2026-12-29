@@ -39,7 +39,7 @@ export default async function MyEventsPage() {
           <p className="text-sm text-muted">You have not created any events yet.</p>
           <Link
             href="/events/new"
-            className="mt-4 inline-block rounded-xl bg-forest px-4 py-2 text-sm font-medium text-white hover:bg-forest-deep"
+            className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-forest px-4 py-3 text-sm font-medium text-white hover:bg-forest-deep sm:w-auto"
           >
             Create Your First Event
           </Link>
