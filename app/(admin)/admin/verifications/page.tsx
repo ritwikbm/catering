@@ -16,7 +16,7 @@ export default async function AdminVerificationsPage({ searchParams }: { searchP
   if (!isAdmin) redirect("/dashboard");
 
   const [{ data: vendorsRaw }, { data: documentsRaw }] = await Promise.all([
-    supabase.from("vendors").select("*").order("created_at", { ascending: false }),
+    supabase.rpc("admin_list_vendors", { p_limit: 500 }),
     supabase.from("vendor_documents").select("*"),
   ]);
 
