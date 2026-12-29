@@ -182,11 +182,9 @@ export default async function RequestDetailPage({
           { p_vendor_id: vendorId }
         );
 
-        if (error || !data) return null;
-
         return {
           vendor_id: vendorId,
-          user_id: data,
+          user_id: error ? null : data,
         };
       })
     );
