@@ -125,7 +125,7 @@ export default async function VendorRfqDetailPage({
     .eq("vendor_id", vendorId)
     .maybeSingle();
 
-  // Access must be established before creating signed URLs.
+  // Access must be established before recording a view or creating signed URLs.
   if (!invite && !req.is_public) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-12">
@@ -143,6 +143,15 @@ export default async function VendorRfqDetailPage({
         </Link>
       </div>
     );
+  }
+
+  // Record the first time this vendor opens an accessible request.
+  // A tracking failure must not prevent the vendor from viewing the request.
+  const { error: viewError } = await supabase.rpc("mark_vendor_request_view", {
+    p_request_id: id,
+  });
+  if (viewError) {
+    console.error("Could not record vendor request view:", viewError.message);
   }
 
   const referencePhotos = await getRequestPhotos(
