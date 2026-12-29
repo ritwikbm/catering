@@ -10,12 +10,29 @@ async function sendMessage(formData: FormData) {
   "use server";
   const supabase: any = createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return;
-  const recipient_id = String(formData.get("recipient_id") || "");
-  const quotation_request_id = String(formData.get("quotation_request_id") || "") || null;
+  if (!user) redirect("/login");
+
+  const recipientId = String(formData.get("recipient_id") || "").trim();
+  const requestId = String(formData.get("quotation_request_id") || "").trim();
   const body = String(formData.get("body") || "").trim();
-  if (!recipient_id || !body) return;
-  await supabase.from("messages").insert({ sender_id: user.id, recipient_id, quotation_request_id, body });
+
+  if (!recipientId || !body || body.length > 10000 || recipientId === user.id) return;
+
+  const { error } = requestId
+    ? await supabase.rpc("send_request_message", {
+        p_recipient_id: recipientId,
+        p_request_id: requestId,
+        p_body: body,
+      })
+    : await supabase.rpc("send_direct_message", {
+        p_recipient_id: recipientId,
+        p_body: body,
+      });
+
+  if (error) {
+    redirect(`/messages?with=${encodeURIComponent(recipientId)}&error=message_not_allowed`);
+  }
+
   revalidatePath("/messages");
 }
 
