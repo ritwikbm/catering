@@ -164,25 +164,17 @@ export async function submitQuotationAction(
     );
   }
 
-  // Notify the customer after the quotation has been saved.
+  // Notify the request owner through the participant-checked RPC.
   // Notification failure must not undo a successful quotation.
-  const { data: request } = await supabase
-    .from("quotation_requests")
-    .select("customer_id")
-    .eq("id", requestId)
-    .maybeSingle();
-
-  if (request?.customer_id) {
-    await supabase.from("notifications").insert({
-      user_id: request.customer_id,
-      type: "quotation",
-      title: "New Catering Offer",
-      body: `${
-        vendor?.business_name || "A caterer"
-      } sent you an offer.`,
-      link: `/dashboard/requests/${requestId}`,
-    });
-  }
+  await supabase.rpc("notify_related_participants", {
+    p_entity_type: "request",
+    p_entity_id: requestId,
+    p_direction: "customer",
+    p_type: "quotation",
+    p_title: "New Catering Offer",
+    p_body: `${vendor?.business_name || "A caterer"} sent you an offer.`,
+    p_link: `/dashboard/requests/${requestId}`,
+  });
 
   revalidatePath("/vendor/dashboard");
   revalidatePath("/vendor/my-work");
