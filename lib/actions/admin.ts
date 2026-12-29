@@ -3,26 +3,28 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 
-export async function setVendorStatusAction(formData: FormData) {
-  const supabase = createClient();
-  const { data: isAdmin } = await supabase.rpc("is_admin");
-  if (!isAdmin) throw new Error("Unauthorized");
+export async function setVendorStatusAction(formData: FormData): Promise<void> {
+  const supabase: any = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Unauthorized");
 
-  const vendorId = String(formData.get("vendor_id") ?? "");
-  const status = String(formData.get("status") ?? "");
+  const vendorId = String(formData.get("vendor_id") ?? "").trim();
+  const status = String(formData.get("status") ?? "").trim();
   const notes = String(formData.get("approval_notes") ?? "").trim() || null;
-  const allowed = ["draft", "pending_verification", "action_required", "verified", "rejected", "suspended"];
+  const allowed = ["draft", "pending_verification", "action_required", "verified", "rejected", "suspended", "submitted", "pending", "under_review", "approved"];
   if (!vendorId || !allowed.includes(status)) return;
 
-  await supabase
-    .from("vendors")
-    .update({
-      status,
-      approval_notes: notes,
-      verified_at: status === "verified" ? new Date().toISOString() : null,
-    })
-    .eq("id", vendorId);
+  const { data: isAdmin, error: adminError } = await supabase.rpc("is_admin");
+  if (adminError || !isAdmin) throw new Error("Unauthorized");
+
+  const { error } = await supabase.rpc("admin_set_vendor_status", {
+    p_vendor_id: vendorId,
+    p_status: status,
+    p_note: notes,
+  });
+  if (error) throw new Error(error.message);
 
   revalidatePath("/admin");
+  revalidatePath("/admin/verifications");
   revalidatePath("/caterers");
 }
