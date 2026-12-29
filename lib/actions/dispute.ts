@@ -46,6 +46,7 @@ export async function fileDisputeAction(formData: FormData): Promise<void> {
     vendor_id: order.vendor_id,
     raised_by: user.id,
     reason: category,
+    category,
     description,
   });
 
