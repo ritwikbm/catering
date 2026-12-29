@@ -13,7 +13,7 @@ export default async function VendorProfilePage({
 
   const { data: vendor } = await supabase
     .from("vendors")
-    .select("*")
+    .select("id, business_name, slug, tagline, description, city, district, business_type, service_categories, min_order_quantity, lead_time_hours, years_experience, cover_url, logo_url, gallery_urls, portfolio_urls")
     .eq("slug", params.slug)
     .eq("status", "verified")
     .maybeSingle();
