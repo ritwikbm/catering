@@ -485,7 +485,7 @@ export default async function RequestDetailPage({
           {vUid && (
             <Link
               href={`/messages?with=${vUid}&request=${request.id}`}
-              className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-charcoal/15 px-4 py-2 text-xs font-medium hover:bg-gray-50"
+              className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-charcoal/15 px-4 py-2 text-xs font-medium hover:bg-gray-50"
             >
               <MessageSquare className="h-3 w-3" /> Message
             </Link>
@@ -494,7 +494,7 @@ export default async function RequestDetailPage({
           {v.slug && (
             <Link
               href={`/caterers/${v.slug}`}
-              className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-charcoal/15 px-4 py-2 text-xs font-medium hover:bg-gray-50"
+              className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-charcoal/15 px-4 py-2 text-xs font-medium hover:bg-gray-50"
             >
               <ExternalLink className="h-3 w-3" /> View Caterer
             </Link>
@@ -503,7 +503,7 @@ export default async function RequestDetailPage({
           {st === "accepted" && orderId && (
             <Link
               href={`/orders/${orderId}`}
-              className="inline-flex min-h-10 items-center rounded-xl bg-forest px-4 py-2 text-xs font-medium text-white"
+              className="inline-flex min-h-11 items-center rounded-xl bg-forest px-4 py-2 text-xs font-medium text-white"
             >
               Open Order
             </Link>
@@ -660,7 +660,7 @@ export default async function RequestDetailPage({
             <>
               <Link
                 href={`/dashboard/requests/${request.id}?sort=price_asc`}
-                className={`inline-flex min-h-10 items-center justify-center rounded-xl px-3 py-2 text-xs font-medium ${
+                className={`inline-flex min-h-11 items-center justify-center rounded-xl px-3 py-2 text-xs font-medium ${
                   sort === "price_asc"
                     ? "bg-forest text-white"
                     : "border border-charcoal/15 bg-white"
@@ -671,7 +671,7 @@ export default async function RequestDetailPage({
 
               <Link
                 href={`/dashboard/requests/${request.id}?sort=rating`}
-                className={`inline-flex min-h-10 items-center justify-center rounded-xl px-3 py-2 text-xs font-medium ${
+                className={`inline-flex min-h-11 items-center justify-center rounded-xl px-3 py-2 text-xs font-medium ${
                   sort === "rating"
                     ? "bg-forest text-white"
                     : "border border-charcoal/15 bg-white"
@@ -682,7 +682,7 @@ export default async function RequestDetailPage({
 
               <Link
                 href={`/dashboard/requests/${request.id}?sort=recent`}
-                className={`inline-flex min-h-10 items-center justify-center rounded-xl px-3 py-2 text-xs font-medium ${
+                className={`inline-flex min-h-11 items-center justify-center rounded-xl px-3 py-2 text-xs font-medium ${
                   sort === "recent"
                     ? "bg-forest text-white"
                     : "border border-charcoal/15 bg-white"
@@ -698,7 +698,7 @@ export default async function RequestDetailPage({
               <input type="hidden" name="request_id" value={request.id} />
               <button
                 type="submit"
-                className="min-h-10 rounded-xl border border-charcoal/15 bg-white px-3 py-2 text-sm font-medium hover:bg-gray-50"
+                className="min-h-11 rounded-xl border border-charcoal/15 bg-white px-3 py-2 text-sm font-medium hover:bg-gray-50"
               >
                 Close request
               </button>
@@ -735,7 +735,7 @@ export default async function RequestDetailPage({
       )}
 
       {quotations.length === 0 && (
-        <div className="mt-3 rounded-2xl border border-charcoal/10 bg-white p-6 text-sm text-muted shadow-card">
+        <div className="mt-3 rounded-2xl border border-charcoal/10 bg-white p-4 text-sm text-muted shadow-card sm:p-6">
           Your request is {request.is_public ? "published" : "sent"}.
           Waiting for caterers to send offers.
 
