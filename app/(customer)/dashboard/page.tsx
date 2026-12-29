@@ -328,10 +328,10 @@ export default async function CustomerDashboardPage() {
 
       {/* Account shortcuts */}
       <section className="border-t border-[#EAE4DB] pt-5">
-        <div className="flex flex-wrap gap-x-5 gap-y-3 text-xs text-[#77746E]">
+        <div className="flex flex-wrap gap-2 text-xs text-[#77746E]">
           <Link
             href="/messages"
-            className="inline-flex items-center gap-2 hover:text-[#263A30]"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 hover:bg-white hover:text-[#263A30]"
           >
             <MessageSquare className="h-4 w-4" />
             Messages
@@ -447,7 +447,7 @@ function EmptySection({
       </p>
       <Link
         href={actionHref}
-        className="mt-4 inline-flex min-h-9 items-center justify-center gap-2 rounded-lg bg-[#263A30] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#1B3026]"
+        className="mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#263A30] px-4 py-3 text-xs font-semibold text-white transition-colors hover:bg-[#1B3026]"
       >
         {actionLabel}
         <ArrowRight className="h-3.5 w-3.5" />
