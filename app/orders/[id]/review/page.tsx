@@ -25,7 +25,7 @@ export default async function ReviewPage({ params }: { params: any }) {
   const existing = existingRaw as any;
 
   return (
-    <div className="mx-auto max-w-xl px-4 py-8">
+    <div className="mx-auto w-full max-w-xl px-3 py-5 sm:px-4 sm:py-8">
       <Link href={`/orders/${id}`} className="text-xs text-emerald-700 underline">← Back to Order</Link>
       <h1 className="mt-1 text-2xl font-semibold text-forest-deep">Rate Your Experience</h1>
       <p className="mt-1 text-sm text-muted">{order.vendors?.business_name || "Vendor"} • Order #{order.order_number}</p>
@@ -35,7 +35,7 @@ export default async function ReviewPage({ params }: { params: any }) {
           You can rate this order after it is delivered or completed. Current status: {String(order.status || "").replace(/_/g, " ")}.
         </div>
       ) : (
-        <form action={submitReviewAction} className="mt-5 space-y-4 rounded-2xl border border-charcoal/10 bg-white p-5 shadow-card">
+        <form action={submitReviewAction} className="mt-5 space-y-4 rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card sm:p-5">
           <input type="hidden" name="order_id" value={id} />
           <div>
             <label className="text-sm font-medium">Rating *</label>
@@ -51,7 +51,7 @@ export default async function ReviewPage({ params }: { params: any }) {
             <label className="text-sm font-medium">Review</label>
             <textarea name="comment" rows={4} defaultValue={existing?.comment || ""} placeholder="Share your experience..." className="mt-1 w-full rounded-xl border border-charcoal/15 p-3 text-sm" />
           </div>
-          <button type="submit" className="inline-flex items-center gap-2 rounded-xl bg-forest px-5 py-2.5 text-sm font-medium text-white">
+          <button type="submit" className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-forest px-5 py-3 text-sm font-medium text-white sm:w-auto">
             <Star className="h-4 w-4" /> {existing ? "Update Review" : "Submit Review"}
           </button>
         </form>
