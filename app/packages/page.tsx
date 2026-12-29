@@ -55,7 +55,7 @@ export default async function PackagesPage({ searchParams }: { searchParams?: an
                 {p.image_url && (
                   <img src={p.image_url} alt={p.name} className="h-40 w-full object-cover" />
                 )}
-                <div className="flex flex-1 flex-col justify-between p-6">
+                <div className="flex flex-1 flex-col justify-between p-4 sm:p-6">
                   <div>
                     <p className="text-xs text-muted">{vendor?.business_name} • {vendor?.city}</p>
                     <h2 className="mt-1 text-lg font-semibold text-forest-deep">{p.name}</h2>
