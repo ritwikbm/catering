@@ -103,7 +103,7 @@ export default async function VendorMenuPage({
         <h2 className="text-xl font-semibold text-forest-deep">Menu Items</h2>
 
         <details className="mt-3 rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card sm:p-5">
-          <summary className="cursor-pointer text-sm font-medium text-forest">
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-forest">
             + Add New Menu Item
           </summary>
           <form action={upsertMenuItemAction} encType="multipart/form-data" className="mt-4 grid gap-4 md:grid-cols-2">
@@ -174,22 +174,22 @@ export default async function VendorMenuPage({
                   <form action={moveMenuItemAction}>
                     <input type="hidden" name="item_id" value={item.id} />
                     <input type="hidden" name="direction" value="up" />
-                    <button type="submit" disabled={idx === 0} className="inline-flex min-h-10 items-center justify-center rounded-lg border border-charcoal/20 px-3 py-2 text-xs disabled:opacity-40">↑ Up</button>
+                    <button type="submit" disabled={idx === 0} className="inline-flex min-h-10 items-center justify-center inline-flex min-h-11 items-center justify-center rounded-lg border border-charcoal/20 px-3 py-2 text-xs disabled:opacity-40">↑ Up</button>
                   </form>
                   <form action={moveMenuItemAction}>
                     <input type="hidden" name="item_id" value={item.id} />
                     <input type="hidden" name="direction" value="down" />
-                    <button type="submit" disabled={idx === items.length - 1} className="inline-flex min-h-10 items-center justify-center rounded-lg border border-charcoal/20 px-3 py-2 text-xs disabled:opacity-40">↓ Down</button>
+                    <button type="submit" disabled={idx === items.length - 1} className="inline-flex min-h-10 items-center justify-center inline-flex min-h-11 items-center justify-center rounded-lg border border-charcoal/20 px-3 py-2 text-xs disabled:opacity-40">↓ Down</button>
                   </form>
                   <form action={deleteMenuItemAction}>
                     <input type="hidden" name="item_id" value={item.id} />
-                    <button type="submit" className="inline-flex min-h-10 items-center justify-center rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700 hover:bg-red-100">Delete</button>
+                    <button type="submit" className="inline-flex min-h-10 items-center justify-center inline-flex min-h-11 items-center justify-center rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700 hover:bg-red-100">Delete</button>
                   </form>
                 </div>
               </div>
 
               <details className="mt-3">
-                <summary className="cursor-pointer text-xs font-medium text-forest">Edit item</summary>
+                <summary className="flex min-h-11 cursor-pointer items-center text-xs font-medium text-forest">Edit item</summary>
                 <form action={upsertMenuItemAction} encType="multipart/form-data" className="mt-3 grid gap-3 md:grid-cols-2">
                   <input type="hidden" name="item_id" value={item.id} />
                   <div>
@@ -244,7 +244,7 @@ export default async function VendorMenuPage({
         <h2 className="text-xl font-semibold text-forest-deep">Fixed Catering Packages</h2>
 
         <details className="mt-3 rounded-2xl border border-charcoal/10 bg-white p-5 shadow-card">
-          <summary className="cursor-pointer text-sm font-medium text-forest">
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-forest">
             + Add New Package
           </summary>
           <form action={upsertPackageAction} encType="multipart/form-data" className="mt-4 grid gap-4 md:grid-cols-2">
@@ -319,22 +319,22 @@ export default async function VendorMenuPage({
                   <form action={movePackageAction}>
                     <input type="hidden" name="package_id" value={p.id} />
                     <input type="hidden" name="direction" value="up" />
-                    <button type="submit" disabled={idx === 0} className="inline-flex min-h-10 items-center justify-center rounded-lg border border-charcoal/20 px-3 py-2 text-xs disabled:opacity-40">↑ Up</button>
+                    <button type="submit" disabled={idx === 0} className="inline-flex min-h-10 items-center justify-center inline-flex min-h-11 items-center justify-center rounded-lg border border-charcoal/20 px-3 py-2 text-xs disabled:opacity-40">↑ Up</button>
                   </form>
                   <form action={movePackageAction}>
                     <input type="hidden" name="package_id" value={p.id} />
                     <input type="hidden" name="direction" value="down" />
-                    <button type="submit" disabled={idx === pkgList.length - 1} className="inline-flex min-h-10 items-center justify-center rounded-lg border border-charcoal/20 px-3 py-2 text-xs disabled:opacity-40">↓ Down</button>
+                    <button type="submit" disabled={idx === pkgList.length - 1} className="inline-flex min-h-10 items-center justify-center inline-flex min-h-11 items-center justify-center rounded-lg border border-charcoal/20 px-3 py-2 text-xs disabled:opacity-40">↓ Down</button>
                   </form>
                   <form action={deletePackageAction}>
                     <input type="hidden" name="package_id" value={p.id} />
-                    <button type="submit" className="inline-flex min-h-10 items-center justify-center rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700 hover:bg-red-100">Delete</button>
+                    <button type="submit" className="inline-flex min-h-10 items-center justify-center inline-flex min-h-11 items-center justify-center rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700 hover:bg-red-100">Delete</button>
                   </form>
                 </div>
               </div>
 
               <details className="mt-3">
-                <summary className="cursor-pointer text-xs font-medium text-forest">Edit package</summary>
+                <summary className="flex min-h-11 cursor-pointer items-center text-xs font-medium text-forest">Edit package</summary>
                 <form action={upsertPackageAction} encType="multipart/form-data" className="mt-3 grid gap-3 md:grid-cols-2">
                   <input type="hidden" name="package_id" value={p.id} />
                   <div>
