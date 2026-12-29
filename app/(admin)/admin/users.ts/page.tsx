@@ -15,9 +15,10 @@ export default async function AdminUsersPage({ searchParams }: { searchParams?: 
   const { data: isAdmin } = await supabase.rpc("is_admin");
   if (!isAdmin) redirect("/dashboard");
 
-  let query = supabase.from("profiles").select("*")
-    .order("created_at", { ascending: false }).limit(100);
-  if (q) query = query.or(`full_name.ilike.%${q}%,email.ilike.%${q}%`);
+  const query = supabase.rpc("admin_list_profiles", {
+    p_search: q || null,
+    p_limit: 100,
+  });
 
   const [{ data: profilesRaw }, { data: rolesRaw }, { data: vendorMembersRaw }] =
     await Promise.all([
