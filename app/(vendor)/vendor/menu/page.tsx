@@ -54,7 +54,7 @@ export default async function VendorMenuPage({
   const catList = categories ?? [];
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10">
+    <div className="mx-auto w-full max-w-5xl px-3 py-5 sm:px-4 sm:py-8">
       {searchParams?.saved && (
         <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
           Saved successfully.
@@ -75,7 +75,7 @@ export default async function VendorMenuPage({
 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-forest-deep">
+          <h1 className="text-xl font-semibold text-forest-deep sm:text-2xl">
             Food Menu & Packages
           </h1>
           <p className="mt-1 text-sm text-muted">
@@ -102,18 +102,18 @@ export default async function VendorMenuPage({
       <section className="mt-8">
         <h2 className="text-xl font-semibold text-forest-deep">Menu Items</h2>
 
-        <details className="mt-3 rounded-2xl border border-charcoal/10 bg-white p-5 shadow-card">
+        <details className="mt-3 rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card sm:p-5">
           <summary className="cursor-pointer text-sm font-medium text-forest">
             + Add New Menu Item
           </summary>
           <form action={upsertMenuItemAction} encType="multipart/form-data" className="mt-4 grid gap-4 md:grid-cols-2">
             <div>
               <label className="text-xs font-medium">Food name *</label>
-              <input name="name" required className="mt-1 h-10 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
+              <input name="name" required className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
             </div>
             <div>
               <label className="text-xs font-medium">Category</label>
-              <select name="category_id" className="mt-1 h-10 w-full rounded-xl border border-charcoal/15 bg-white px-3 text-sm">
+              <select name="category_id" className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 bg-white px-3 text-sm">
                 <option value="">Uncategorised</option>
                 {catList.map((c: any) => (
                   <option key={c.id} value={c.id}>{c.name}</option>
@@ -122,15 +122,15 @@ export default async function VendorMenuPage({
             </div>
             <div>
               <label className="text-xs font-medium">Price (BDT) *</label>
-              <input name="price" type="number" step="0.01" min={0} required className="mt-1 h-10 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
+              <input name="price" type="number" step="0.01" min={0} required className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
             </div>
             <div>
               <label className="text-xs font-medium">Serving size</label>
-              <input name="serving_size" placeholder="e.g. Per plate / 1kg" className="mt-1 h-10 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
+              <input name="serving_size" placeholder="e.g. Per plate / 1kg" className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
             </div>
             <div>
               <label className="text-xs font-medium">Minimum quantity</label>
-              <input name="min_quantity" type="number" min={1} defaultValue={1} className="mt-1 h-10 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
+              <input name="min_quantity" type="number" min={1} defaultValue={1} className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
             </div>
             <div>
               <label className="text-xs font-medium">Food photo</label>
@@ -144,7 +144,7 @@ export default async function VendorMenuPage({
               <input type="checkbox" name="is_available" defaultChecked /> <span className="text-sm">Available (visible to customers)</span>
             </div>
             <div className="md:col-span-2">
-              <button type="submit" className="rounded-xl bg-forest px-4 py-2 text-sm font-medium text-white">
+              <button type="submit" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-forest px-4 py-2.5 text-sm font-medium text-white">
                 Add Menu Item
               </button>
             </div>
@@ -174,16 +174,16 @@ export default async function VendorMenuPage({
                   <form action={moveMenuItemAction}>
                     <input type="hidden" name="item_id" value={item.id} />
                     <input type="hidden" name="direction" value="up" />
-                    <button type="submit" disabled={idx === 0} className="rounded-lg border border-charcoal/20 px-2 py-1 text-xs disabled:opacity-40">↑ Up</button>
+                    <button type="submit" disabled={idx === 0} className="inline-flex min-h-10 items-center justify-center rounded-lg border border-charcoal/20 px-3 py-2 text-xs disabled:opacity-40">↑ Up</button>
                   </form>
                   <form action={moveMenuItemAction}>
                     <input type="hidden" name="item_id" value={item.id} />
                     <input type="hidden" name="direction" value="down" />
-                    <button type="submit" disabled={idx === items.length - 1} className="rounded-lg border border-charcoal/20 px-2 py-1 text-xs disabled:opacity-40">↓ Down</button>
+                    <button type="submit" disabled={idx === items.length - 1} className="inline-flex min-h-10 items-center justify-center rounded-lg border border-charcoal/20 px-3 py-2 text-xs disabled:opacity-40">↓ Down</button>
                   </form>
                   <form action={deleteMenuItemAction}>
                     <input type="hidden" name="item_id" value={item.id} />
-                    <button type="submit" className="rounded-lg border border-red-300 bg-red-50 px-2 py-1 text-xs text-red-700 hover:bg-red-100">Delete</button>
+                    <button type="submit" className="inline-flex min-h-10 items-center justify-center rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700 hover:bg-red-100">Delete</button>
                   </form>
                 </div>
               </div>
@@ -194,11 +194,11 @@ export default async function VendorMenuPage({
                   <input type="hidden" name="item_id" value={item.id} />
                   <div>
                     <label className="text-xs font-medium">Name *</label>
-                    <input name="name" defaultValue={item.name} required className="mt-1 h-10 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
+                    <input name="name" defaultValue={item.name} required className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
                   </div>
                   <div>
                     <label className="text-xs font-medium">Category</label>
-                    <select name="category_id" defaultValue={item.category_id ?? ""} className="mt-1 h-10 w-full rounded-xl border border-charcoal/15 bg-white px-3 text-sm">
+                    <select name="category_id" defaultValue={item.category_id ?? ""} className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 bg-white px-3 text-sm">
                       <option value="">Uncategorised</option>
                       {catList.map((c: any) => (
                         <option key={c.id} value={c.id}>{c.name}</option>
@@ -207,15 +207,15 @@ export default async function VendorMenuPage({
                   </div>
                   <div>
                     <label className="text-xs font-medium">Price *</label>
-                    <input name="price" type="number" step="0.01" min={0} defaultValue={item.price} required className="mt-1 h-10 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
+                    <input name="price" type="number" step="0.01" min={0} defaultValue={item.price} required className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
                   </div>
                   <div>
                     <label className="text-xs font-medium">Serving size</label>
-                    <input name="serving_size" defaultValue={item.serving_size ?? ""} className="mt-1 h-10 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
+                    <input name="serving_size" defaultValue={item.serving_size ?? ""} className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
                   </div>
                   <div>
                     <label className="text-xs font-medium">Min quantity</label>
-                    <input name="min_quantity" type="number" min={1} defaultValue={item.min_quantity ?? 1} className="mt-1 h-10 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
+                    <input name="min_quantity" type="number" min={1} defaultValue={item.min_quantity ?? 1} className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
                   </div>
                   <div>
                     <label className="text-xs font-medium">Replace photo</label>
@@ -230,7 +230,7 @@ export default async function VendorMenuPage({
                     <span className="text-sm">Available (visible to customers)</span>
                   </div>
                   <div className="md:col-span-2">
-                    <button type="submit" className="rounded-xl bg-forest px-4 py-2 text-sm font-medium text-white">Save Changes</button>
+                    <button type="submit" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-forest px-4 py-2.5 text-sm font-medium text-white">Save Changes</button>
                   </div>
                 </form>
               </details>
@@ -250,30 +250,30 @@ export default async function VendorMenuPage({
           <form action={upsertPackageAction} encType="multipart/form-data" className="mt-4 grid gap-4 md:grid-cols-2">
             <div>
               <label className="text-xs font-medium">Package name *</label>
-              <input name="name" required className="mt-1 h-10 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
+              <input name="name" required className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
             </div>
             <div>
               <label className="text-xs font-medium">Pricing model *</label>
-              <select name="pricing_model" className="mt-1 h-10 w-full rounded-xl border border-charcoal/15 bg-white px-3 text-sm">
+              <select name="pricing_model" className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 bg-white px-3 text-sm">
                 <option value="per_person">Per person</option>
                 <option value="package">Per package</option>
               </select>
             </div>
             <div>
               <label className="text-xs font-medium">Price (BDT) *</label>
-              <input name="price" type="number" step="0.01" min={0} required className="mt-1 h-10 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
+              <input name="price" type="number" step="0.01" min={0} required className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
             </div>
             <div>
               <label className="text-xs font-medium">Delivery charge (BDT)</label>
-              <input name="delivery_charge" type="number" step="0.01" min={0} defaultValue={0} className="mt-1 h-10 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
+              <input name="delivery_charge" type="number" step="0.01" min={0} defaultValue={0} className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
             </div>
             <div>
               <label className="text-xs font-medium">Min guests *</label>
-              <input name="min_guests" type="number" min={1} defaultValue={10} className="mt-1 h-10 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
+              <input name="min_guests" type="number" min={1} defaultValue={10} className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
             </div>
             <div>
               <label className="text-xs font-medium">Max guests</label>
-              <input name="max_guests" type="number" min={1} className="mt-1 h-10 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
+              <input name="max_guests" type="number" min={1} className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
             </div>
             <div>
               <label className="text-xs font-medium">Package photo</label>
@@ -281,7 +281,7 @@ export default async function VendorMenuPage({
             </div>
             <div>
               <label className="text-xs font-medium">Description</label>
-              <input name="description" className="mt-1 h-10 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
+              <input name="description" className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
             </div>
             <div className="md:col-span-2">
               <label className="text-xs font-medium">Includes (comma or newline separated)</label>
@@ -291,7 +291,7 @@ export default async function VendorMenuPage({
               <input type="checkbox" name="is_available" defaultChecked /> <span className="text-sm">Available (visible to customers)</span>
             </div>
             <div className="md:col-span-2">
-              <button type="submit" className="rounded-xl bg-forest px-4 py-2 text-sm font-medium text-white">Add Package</button>
+              <button type="submit" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-forest px-4 py-2.5 text-sm font-medium text-white">Add Package</button>
             </div>
           </form>
         </details>
@@ -319,16 +319,16 @@ export default async function VendorMenuPage({
                   <form action={movePackageAction}>
                     <input type="hidden" name="package_id" value={p.id} />
                     <input type="hidden" name="direction" value="up" />
-                    <button type="submit" disabled={idx === 0} className="rounded-lg border border-charcoal/20 px-2 py-1 text-xs disabled:opacity-40">↑ Up</button>
+                    <button type="submit" disabled={idx === 0} className="inline-flex min-h-10 items-center justify-center rounded-lg border border-charcoal/20 px-3 py-2 text-xs disabled:opacity-40">↑ Up</button>
                   </form>
                   <form action={movePackageAction}>
                     <input type="hidden" name="package_id" value={p.id} />
                     <input type="hidden" name="direction" value="down" />
-                    <button type="submit" disabled={idx === pkgList.length - 1} className="rounded-lg border border-charcoal/20 px-2 py-1 text-xs disabled:opacity-40">↓ Down</button>
+                    <button type="submit" disabled={idx === pkgList.length - 1} className="inline-flex min-h-10 items-center justify-center rounded-lg border border-charcoal/20 px-3 py-2 text-xs disabled:opacity-40">↓ Down</button>
                   </form>
                   <form action={deletePackageAction}>
                     <input type="hidden" name="package_id" value={p.id} />
-                    <button type="submit" className="rounded-lg border border-red-300 bg-red-50 px-2 py-1 text-xs text-red-700 hover:bg-red-100">Delete</button>
+                    <button type="submit" className="inline-flex min-h-10 items-center justify-center rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700 hover:bg-red-100">Delete</button>
                   </form>
                 </div>
               </div>
@@ -339,30 +339,30 @@ export default async function VendorMenuPage({
                   <input type="hidden" name="package_id" value={p.id} />
                   <div>
                     <label className="text-xs font-medium">Name *</label>
-                    <input name="name" defaultValue={p.name} required className="mt-1 h-10 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
+                    <input name="name" defaultValue={p.name} required className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
                   </div>
                   <div>
                     <label className="text-xs font-medium">Pricing model</label>
-                    <select name="pricing_model" defaultValue={p.pricing_model === "fixed" ? "package" : "per_person"} className="mt-1 h-10 w-full rounded-xl border border-charcoal/15 bg-white px-3 text-sm">
+                    <select name="pricing_model" defaultValue={p.pricing_model === "fixed" ? "package" : "per_person"} className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 bg-white px-3 text-sm">
                       <option value="per_person">Per person</option>
                       <option value="package">Per package</option>
                     </select>
                   </div>
                   <div>
                     <label className="text-xs font-medium">Price *</label>
-                    <input name="price" type="number" step="0.01" min={0} defaultValue={p.price} required className="mt-1 h-10 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
+                    <input name="price" type="number" step="0.01" min={0} defaultValue={p.price} required className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
                   </div>
                   <div>
                     <label className="text-xs font-medium">Delivery charge</label>
-                    <input name="delivery_charge" type="number" step="0.01" min={0} defaultValue={p.delivery_charge ?? 0} className="mt-1 h-10 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
+                    <input name="delivery_charge" type="number" step="0.01" min={0} defaultValue={p.delivery_charge ?? 0} className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
                   </div>
                   <div>
                     <label className="text-xs font-medium">Min guests</label>
-                    <input name="min_guests" type="number" min={1} defaultValue={p.min_guests ?? 1} className="mt-1 h-10 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
+                    <input name="min_guests" type="number" min={1} defaultValue={p.min_guests ?? 1} className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
                   </div>
                   <div>
                     <label className="text-xs font-medium">Max guests</label>
-                    <input name="max_guests" type="number" min={1} defaultValue={p.max_guests ?? ""} className="mt-1 h-10 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
+                    <input name="max_guests" type="number" min={1} defaultValue={p.max_guests ?? ""} className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
                   </div>
                   <div>
                     <label className="text-xs font-medium">Replace photo</label>
@@ -370,7 +370,7 @@ export default async function VendorMenuPage({
                   </div>
                   <div>
                     <label className="text-xs font-medium">Description</label>
-                    <input name="description" defaultValue={p.description ?? ""} className="mt-1 h-10 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
+                    <input name="description" defaultValue={p.description ?? ""} className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
                   </div>
                   <div className="md:col-span-2">
                     <label className="text-xs font-medium">Includes (comma/newline separated)</label>
@@ -381,7 +381,7 @@ export default async function VendorMenuPage({
                     <span className="text-sm">Available (visible to customers)</span>
                   </div>
                   <div className="md:col-span-2">
-                    <button type="submit" className="rounded-xl bg-forest px-4 py-2 text-sm font-medium text-white">Save Changes</button>
+                    <button type="submit" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-forest px-4 py-2.5 text-sm font-medium text-white">Save Changes</button>
                   </div>
                 </form>
               </details>
