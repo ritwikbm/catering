@@ -114,7 +114,7 @@ export default async function OrderDetailPage({ params }: { params: any }) {
           </dl>
         </div>
 
-        <div className="rounded-2xl border border-charcoal/10 bg-white p-6 shadow-card">
+        <div className="rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card sm:p-6">
           <h2 className="font-semibold text-forest-deep">Price Summary</h2>
           <dl className="mt-3 space-y-2 text-sm">
             <div className="flex justify-between"><dt>Subtotal</dt><dd>{formatBDT(Number(order.subtotal || 0))}</dd></div>
@@ -136,7 +136,7 @@ export default async function OrderDetailPage({ params }: { params: any }) {
       </div>
 
       {orderItems.length > 0 && (
-        <div className="mt-6 rounded-2xl border border-charcoal/10 bg-white p-6 shadow-card">
+        <div className="mt-6 rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card sm:p-6">
           <h2 className="font-semibold text-forest-deep">Order Items</h2>
           <ul className="mt-3 divide-y divide-charcoal/10 text-sm">
             {orderItems.map((it) => (
@@ -175,14 +175,14 @@ export default async function OrderDetailPage({ params }: { params: any }) {
       )}
 
       {(isVendor || isAdmin) && (
-        <div className="mt-6 rounded-2xl border border-charcoal/10 bg-white p-6 shadow-card">
+        <div className="mt-6 rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card sm:p-6">
           <h2 className="font-semibold text-forest-deep">Update Order Status</h2>
           <div className="mt-3 grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
             {(vendorNextStatuses[String(order.status)] || []).map((st) => (
               <form key={st} action={updateOrderStatusAction}>
                 <input type="hidden" name="order_id" value={order.id} />
                 <input type="hidden" name="status" value={st} />
-                <Button size="sm" variant="secondary" type="submit" className="min-h-10 w-full sm:w-auto">
+                <Button size="sm" variant="secondary" type="submit" className="min-h-11 w-full sm:w-auto">
                   Mark as {customerStatusLabel(st)}
                 </Button>
               </form>
@@ -192,7 +192,7 @@ export default async function OrderDetailPage({ params }: { params: any }) {
       )}
 
       {isAdmin && paymentList.some((p) => p.status === "initiated") && (
-        <div className="mt-6 rounded-2xl border border-charcoal/10 bg-white p-6 shadow-card">
+        <div className="mt-6 rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card sm:p-6">
           <h2 className="font-semibold text-forest-deep">Pending Manual Payments</h2>
           <ul className="mt-3 space-y-3">
             {paymentList.filter((p) => p.status === "initiated").map((p) => (
@@ -205,7 +205,7 @@ export default async function OrderDetailPage({ params }: { params: any }) {
                 </div>
                 <form action={confirmManualPaymentAction}>
                   <input type="hidden" name="payment_id" value={p.id} />
-                  <Button size="sm" type="submit" className="min-h-10 w-full sm:w-auto">Confirm Payment</Button>
+                  <Button size="sm" type="submit" className="min-h-11 w-full sm:w-auto">Confirm Payment</Button>
                 </form>
               </li>
             ))}
@@ -213,7 +213,7 @@ export default async function OrderDetailPage({ params }: { params: any }) {
         </div>
       )}
 
-      <div className="mt-6 rounded-2xl border border-charcoal/10 bg-white p-6 shadow-card">
+      <div className="mt-6 rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card sm:p-6">
         <h2 className="font-semibold text-forest-deep">Order Timeline</h2>
         <ol className="mt-4 space-y-3 border-l border-charcoal/15 pl-4 text-sm">
           {timeline.map((t) => (
