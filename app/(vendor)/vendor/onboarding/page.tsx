@@ -112,8 +112,8 @@ export default async function VendorOnboardingPage({ searchParams }: { searchPar
 
       <div className="mt-5 grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
         <Link href="/vendor/profile-builder" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-charcoal/15 bg-white px-3 py-2 text-xs font-medium hover:bg-gray-50"><Store className="h-4 w-4" /> Logo / Cover / Gallery</Link>
-        <Link href="/vendor/preview" className="inline-flex items-center gap-1.5 rounded-xl border border-charcoal/15 bg-white px-3 py-2 text-xs font-medium hover:bg-gray-50"><Eye className="h-4 w-4" /> Preview Public Profile</Link>
-        <Link href="/vendor/menu" className="inline-flex items-center gap-1.5 rounded-xl border border-charcoal/15 bg-white px-3 py-2 text-xs font-medium hover:bg-gray-50"><UtensilsCrossed className="h-4 w-4" /> Menu & Packages</Link>
+        <Link href="/vendor/preview" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-charcoal/15 bg-white px-3 py-2 text-xs font-medium hover:bg-gray-50"><Eye className="h-4 w-4" /> Preview Public Profile</Link>
+        <Link href="/vendor/menu" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-charcoal/15 bg-white px-3 py-2 text-xs font-medium hover:bg-gray-50"><UtensilsCrossed className="h-4 w-4" /> Menu & Packages</Link>
       </div>
 
       <form action={saveVendorOnboardingAction} className="mt-6 space-y-4 rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card sm:p-5">
@@ -147,7 +147,7 @@ export default async function VendorOnboardingPage({ searchParams }: { searchPar
           <label className="text-xs font-medium">Description</label>
           <textarea name="description" rows={3} defaultValue={vendor.description || ""} className="mt-1 w-full rounded-xl border border-charcoal/15 p-3 text-sm" />
         </div>
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid min-w-0 gap-4 sm:grid-cols-2 md:grid-cols-3">
           <div>
             <label className="text-xs font-medium">City</label>
             <input name="city" defaultValue={vendor.city || ""} className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
