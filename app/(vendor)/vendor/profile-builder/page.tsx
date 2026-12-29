@@ -28,7 +28,7 @@ export default async function VendorProfileBuilderPage({
 
   if (!vendor) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-12">
+      <div className="mx-auto w-full max-w-2xl px-3 py-6 sm:px-4 sm:py-10">
         <h1 className="text-2xl font-semibold text-forest-deep">
           My Business Profile
         </h1>
@@ -38,7 +38,7 @@ export default async function VendorProfileBuilderPage({
         </p>
         <Link
           href="/vendor/onboarding"
-          className="mt-4 inline-block rounded-xl bg-forest px-4 py-2 text-sm font-medium text-white"
+          className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-forest px-4 py-3 text-sm font-medium text-white"
         >
           Go to Onboarding
         </Link>
@@ -126,7 +126,7 @@ export default async function VendorProfileBuilderPage({
           <div className="mt-3 flex flex-wrap gap-2">
             <Link
               href="/profile/settings"
-              className="rounded-xl border border-charcoal/15 bg-white px-3 py-2 text-xs font-medium hover:bg-gray-50"
+              className="inline-flex min-h-11 items-center rounded-xl border border-charcoal/15 bg-white px-3 py-2 text-xs font-medium hover:bg-gray-50"
             >
               Account Settings
             </Link>
@@ -148,7 +148,7 @@ export default async function VendorProfileBuilderPage({
 
         <Link
           href="/vendor/preview"
-          className="rounded-xl bg-forest px-4 py-2.5 text-sm font-medium text-white hover:bg-forest-deep"
+          className="inline-flex min-h-11 items-center rounded-xl bg-forest px-4 py-3 text-sm font-medium text-white hover:bg-forest-deep"
         >
           Preview Public Profile
         </Link>
@@ -339,7 +339,7 @@ export default async function VendorProfileBuilderPage({
         <div className="border-t border-charcoal/10 pt-5">
           <button
             type="submit"
-            className="w-full rounded-xl bg-forest px-5 py-3 text-sm font-semibold text-white hover:bg-forest-deep sm:w-auto"
+            className="min-h-11 w-full rounded-xl bg-forest px-5 py-3 text-sm font-semibold text-white hover:bg-forest-deep sm:w-auto"
           >
             Save Business Profile
           </button>
