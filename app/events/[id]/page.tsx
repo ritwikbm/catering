@@ -173,21 +173,21 @@ export default async function EventDetailPage({ params, searchParams }: { params
               <input type="hidden" name="event_id" value={id} />
               <div>
                 <label className="text-xs font-medium">Item name *</label>
-                <input name="name" required placeholder="e.g. Chicken Biryani, Borhani, Dessert" className="mt-1 h-10 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
+                <input name="name" required placeholder="e.g. Chicken Biryani, Borhani, Dessert" className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="text-xs font-medium">Quantity</label>
-                  <input name="quantity" type="number" min={0} className="mt-1 h-10 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
+                  <input name="quantity" type="number" min={0} className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
                 </div>
                 <div>
                   <label className="text-xs font-medium">Unit</label>
-                  <input name="unit" placeholder="persons, kg" className="mt-1 h-10 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
+                  <input name="unit" placeholder="persons, kg" className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
                 </div>
               </div>
               <div className="md:col-span-2">
                 <label className="text-xs font-medium">Special instructions</label>
-                <input name="notes" placeholder="e.g. less spicy, jumbo size" className="mt-1 h-10 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
+                <input name="notes" placeholder="e.g. less spicy, jumbo size" className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
               </div>
               <div className="md:col-span-2">
                 <label className="text-xs font-medium">Eligible vendor types (leave blank for all verified vendors)</label>
@@ -220,7 +220,7 @@ export default async function EventDetailPage({ params, searchParams }: { params
               Add at least one food item above to configure procurement.
             </p>
           ) : (
-            <form action={configureProcurementAction} className="mt-3 space-y-5 rounded-2xl border border-charcoal/10 bg-white p-5 shadow-card">
+            <form action={configureProcurementAction} className="mt-3 space-y-5 rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card sm:p-5">
               <input type="hidden" name="event_id" value={id} />
 
               <div>
@@ -329,7 +329,7 @@ export default async function EventDetailPage({ params, searchParams }: { params
             <input type="hidden" name="event_id" value={id} />
             <div>
               <label className="text-xs font-medium">Vendor *</label>
-              <select name="vendor_id" required className="mt-1 h-10 w-full rounded-xl border border-charcoal/15 bg-white px-3 text-sm">
+              <select name="vendor_id" required className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 bg-white px-3 text-sm">
                 <option value="">Select a verified vendor</option>
                 {vendors.map((v) => <option key={v.id} value={v.id}>{v.business_name}{v.city ? ` — ${v.city}` : ""}</option>)}
               </select>
