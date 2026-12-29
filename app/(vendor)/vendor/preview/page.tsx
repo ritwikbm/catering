@@ -14,7 +14,7 @@ export default async function VendorPreviewPage() {
   const vendor = Array.isArray(vendorRows) ? vendorRows[0] : null;
   if (!vendor) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-12">
+      <div className="mx-auto w-full max-w-2xl px-3 py-6 sm:px-4 sm:py-10">
         <h1 className="text-2xl font-semibold text-forest-deep">
           Public Profile Preview
         </h1>
@@ -23,7 +23,7 @@ export default async function VendorPreviewPage() {
         </p>
         <Link
           href="/vendor/onboarding"
-          className="mt-4 inline-block rounded-xl bg-forest px-4 py-2 text-sm font-medium text-white"
+          className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-forest px-4 py-3 text-sm font-medium text-white"
         >
           Go to Onboarding
         </Link>
@@ -70,10 +70,10 @@ export default async function VendorPreviewPage() {
               </span>
             )}
           </div>
-          <div className="flex gap-2">
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
             <Link
               href="/vendor/profile-builder"
-              className="rounded-lg border border-amber-400 bg-white px-3 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-100"
+              className="inline-flex min-h-11 items-center justify-center rounded-lg border border-amber-400 bg-white px-3 py-2 text-xs font-medium text-amber-900 hover:bg-amber-100"
             >
               ← Edit Profile
             </Link>
