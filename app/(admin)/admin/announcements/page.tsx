@@ -12,11 +12,11 @@ export default async function AdminAnnouncementsPage() {
   if (!isAdmin) redirect("/dashboard");
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8">
+    <div className="mx-auto w-full max-w-3xl px-3 py-5 sm:px-4 sm:py-8">
       <h1 className="text-2xl font-semibold text-forest-deep">Send Announcement</h1>
       <p className="mt-1 text-sm text-muted">Broadcast an in-app notification to your users.</p>
 
-      <form action={sendAnnouncementAction} className="mt-6 space-y-4 rounded-2xl border border-charcoal/10 bg-white p-6 shadow-card">
+      <form action={sendAnnouncementAction} className="mt-6 space-y-4 rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card sm:p-6">
         <div>
           <label className="text-sm font-medium">Send to *</label>
           <select name="audience" className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 bg-white px-3 text-sm">
@@ -33,7 +33,7 @@ export default async function AdminAnnouncementsPage() {
           <label className="text-sm font-medium">Message *</label>
           <textarea name="body" rows={4} required className="mt-1 w-full rounded-xl border border-charcoal/15 p-3 text-sm" />
         </div>
-        <button type="submit" className="rounded-xl bg-forest px-5 py-2.5 text-sm font-medium text-white hover:bg-forest-deep">
+        <button type="submit" className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-forest px-5 py-3 text-sm font-medium text-white hover:bg-forest-deep sm:w-auto">
           Send Announcement
         </button>
       </form>
