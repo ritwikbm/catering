@@ -73,7 +73,7 @@ export default async function ActivityPage({ searchParams }: { searchParams?: an
                   <p className="break-words font-medium text-forest-deep">#{o.order_number} — {o.vendors?.business_name || "Caterer"}</p>
                   <p className="text-xs text-muted">{o.event_date || ""} • {formatBDT(Number(o.grand_total || 0))} • {customerStatusLabel(o.status)}</p>
                 </div>
-                <ArrowRight className="h-4 w-4 text-muted" />
+                <ArrowRight className="h-4 w-4 shrink-0 text-muted" />
               </Link>
             ))}
           </div>
@@ -98,7 +98,7 @@ export default async function ActivityPage({ searchParams }: { searchParams?: an
       )}
 
       {tab === "all" && requests.length + orders.length + events.length === 0 && (
-        <div className="mt-6 rounded-2xl border border-charcoal/10 bg-white p-8 text-center text-sm text-muted shadow-card">
+        <div className="mt-6 rounded-2xl border border-charcoal/10 bg-white p-5 text-center text-sm text-muted shadow-card sm:p-8">
           <MessageSquare className="mx-auto h-8 w-8 text-muted" />
           <p className="mt-2">Nothing here yet. Start by browsing caterers or requesting a quote.</p>
         </div>
