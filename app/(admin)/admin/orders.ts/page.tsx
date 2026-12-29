@@ -43,7 +43,7 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams?:
       <div className="mt-4 flex flex-wrap gap-2">
         {filters.map((f) => (
           <Link key={f.key} href={f.key ? `/admin/orders.ts?status=${f.key}` : "/admin/orders.ts"}
-            className={`inline-flex min-h-10 items-center rounded-xl px-3 py-2 text-xs font-medium ${
+            className={`inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-xs font-medium ${
               statusFilter === f.key ? "bg-forest text-white" : "border border-charcoal/15 bg-white hover:bg-gray-50"
             }`}>
             {f.label}
@@ -76,7 +76,7 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams?:
           </Link>
         ))}
         {orders.length === 0 && (
-          <div className="rounded-2xl border border-charcoal/10 bg-white p-6 text-sm text-muted shadow-card">
+          <div className="rounded-2xl border border-charcoal/10 bg-white p-4 text-sm text-muted shadow-card sm:p-6">
             No orders found for this filter.
           </div>
         )}
