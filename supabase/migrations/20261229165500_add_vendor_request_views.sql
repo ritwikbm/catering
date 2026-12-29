@@ -48,11 +48,10 @@ begin
   select vm.vendor_id
     into v_vendor_id
   from public.vendor_members vm
-  join public.vendors v on v.id = vm.vendor_id
   where vm.user_id = v_user_id
     and vm.is_active = true
-    and vm.role in ('owner', 'member')
-  order by case when vm.role = 'owner' then 0 else 1 end
+    and vm.role in ('owner', 'manager', 'member')
+  order by case vm.role when 'owner' then 0 when 'manager' then 1 else 2 end
   limit 1;
 
   if v_vendor_id is null then
