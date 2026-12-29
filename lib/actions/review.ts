@@ -41,7 +41,7 @@ export async function submitReviewAction(formData: FormData): Promise<void> {
       });
 
   if (result.error) {
-    redirect(`/orders/${order_id}?review_error=${encodeURIComponent(result.error.message)}`);
+    redirect(`/orders/${order_id}?review_error=save_failed`);
   }
 
   revalidatePath(`/orders/${order_id}/review`);
