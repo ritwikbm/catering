@@ -14,7 +14,7 @@ export default async function AdminReviewsPage() {
   if (!isAdmin) redirect("/dashboard");
 
   const [{ data: reviewsRaw }, { count: disputeCount }] = await Promise.all([
-    supabase.from("reviews").select("*, vendors(business_name)").order("created_at", { ascending: false }).limit(200),
+    supabase.from("reviews").select("id, vendor_id, rating, comment, created_at, vendors(business_name)").order("created_at", { ascending: false }).limit(200),
     supabase.from("disputes").select("id", { count: "exact", head: true }).neq("status", "closed"),
   ]);
 
