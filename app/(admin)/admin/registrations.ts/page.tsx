@@ -15,7 +15,7 @@ export default async function AdminRegistrationsPage({ searchParams }: { searchP
   if (!isAdmin) redirect("/dashboard");
 
   const [{ data: profilesRaw }, { data: vendorsRaw }, { data: vendorMembersRaw }] = await Promise.all([
-    supabase.from("profiles").select("*").order("created_at", { ascending: false }).limit(100),
+    supabase.from("profiles").select("id, full_name, email, customer_type, phone, created_at, org_name").order("created_at", { ascending: false }).limit(100),
     supabase.from("vendors").select("id, business_name, city, status, created_at").order("created_at", { ascending: false }).limit(100),
     supabase.from("vendor_members").select("user_id").eq("is_active", true),
   ]);
