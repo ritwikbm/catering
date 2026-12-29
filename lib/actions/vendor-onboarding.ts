@@ -9,8 +9,8 @@ async function getCtx() {
   if (!user) redirect("/login");
 
   let { data: vm } = await supabase
-    .from("vendor_members").select("vendor_id")
-    .eq("user_id", user.id).eq("is_active", true).maybeSingle();
+    .from("vendor_members").select("vendor_id,role")
+    .eq("user_id", user.id).eq("is_active", true).eq("role", "owner").maybeSingle();
 
   if (!vm?.vendor_id) {
     try {
@@ -134,8 +134,8 @@ export async function uploadVendorDocumentAction(formData: FormData): Promise<vo
     vendor_id: vendorId,
     doc_type: docType,
     document_type: docType,
+    file_path: path,
     file_url: path,
-    status: "submitted",
   });
 
   if (insertError) {
