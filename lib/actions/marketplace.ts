@@ -16,13 +16,7 @@ async function requireVerifiedCustomer() {
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("full_name, phone, contact_verified")
-    .eq("id", user.id)
-    .single();
-  if (!profile?.contact_verified) redirect("/dashboard?verify=1");
-  return { supabase, user, profile };
+  return { supabase, user };
 }
 
 async function createEventRow(
@@ -103,7 +97,7 @@ export async function verifyContactAction(formData: FormData): Promise<ActionSta
   if (phone.length < 6) return { error: "Please enter a valid phone number" };
 
   const { error } = await supabase.from("profiles")
-    .update({ full_name: fullName, phone, contact_verified: true })
+    .update({ full_name: fullName, phone })
     .eq("id", user.id);
   if (error) return { error: error.message };
   revalidatePath("/dashboard");
