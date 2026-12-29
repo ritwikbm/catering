@@ -53,7 +53,7 @@ export default async function AdminQuotationDetailPage({ params }: { params: any
       </div>
 
       <div className="mt-5 grid gap-4 md:grid-cols-2">
-        <div className="rounded-2xl border border-charcoal/10 bg-white p-5 shadow-card">
+        <div className="min-w-0 rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card sm:p-5">
           <p className="text-xs font-medium text-muted">Requirements</p>
           <p className="mt-1 whitespace-pre-line text-sm">
             {req.additional_instructions || "No additional requirements."}
@@ -85,7 +85,7 @@ export default async function AdminQuotationDetailPage({ params }: { params: any
           <Link href="/admin/quotations" className="text-xs text-emerald-700 underline">All</Link>
         </div>
         {quotations.length === 0 ? (
-          <div className="mt-3 rounded-2xl border border-charcoal/10 bg-white p-6 text-sm text-muted shadow-card">
+          <div className="mt-3 rounded-2xl border border-charcoal/10 bg-white p-4 text-sm text-muted shadow-card sm:p-6">
             No quotations submitted yet.
           </div>
         ) : (
