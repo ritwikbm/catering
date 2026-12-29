@@ -24,7 +24,7 @@ export default async function AdminReviewsPage() {
     : "—";
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
+    <div className="mx-auto w-full max-w-5xl px-3 py-5 sm:px-4 sm:py-8">
       <Link href="/admin" className="text-xs text-emerald-700 underline">← Admin</Link>
       <h1 className="mt-1 text-2xl font-semibold text-forest-deep">Reviews & Reports</h1>
       <p className="mt-1 text-sm text-muted">Monitor customer reviews and remove abusive or fake ones.</p>
@@ -55,7 +55,7 @@ export default async function AdminReviewsPage() {
       ) : (
         <div className="mt-6 space-y-4">
           {reviews.map((r) => (
-            <div key={r.id} className="rounded-2xl border border-charcoal/10 bg-white p-5 shadow-card">
+            <div key={r.id} className="rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card sm:p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="font-semibold text-forest-deep">{r.vendors?.business_name || "Vendor"}</p>
@@ -69,7 +69,7 @@ export default async function AdminReviewsPage() {
                 </div>
                 <form action={deleteReviewAction}>
                   <input type="hidden" name="review_id" value={r.id} />
-                  <button type="submit" className="rounded-xl border border-red-300 bg-red-50 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-100">
+                  <button type="submit" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-xs font-medium text-red-700 hover:bg-red-100">
                     Delete Review
                   </button>
                 </form>
