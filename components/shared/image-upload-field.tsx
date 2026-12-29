@@ -150,7 +150,7 @@ export function ImageUploadField({
                 type="button"
                 onClick={() => removeSelected(index)}
                 aria-label="Remove selected image"
-                className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-black/65 text-white shadow-sm hover:bg-black/80"
+                className="absolute right-2 top-2 grid h-11 w-11 place-items-center rounded-full bg-black/65 text-white shadow-sm hover:bg-black/80"
               >
                 <X className="h-4 w-4" />
               </button>
