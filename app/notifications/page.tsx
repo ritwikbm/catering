@@ -43,8 +43,8 @@ export default async function NotificationsPage({ searchParams }: { searchParams
       </div>
 
       <div className="mt-4 flex flex-wrap gap-2">
-        <Link href="/notifications" className={`inline-flex min-h-10 items-center rounded-xl px-3 py-2 text-xs font-medium ${filter !== "unread" ? "bg-forest text-white" : "border border-charcoal/15 bg-white"}`}>All</Link>
-        <Link href="/notifications?filter=unread" className={`inline-flex min-h-10 items-center rounded-xl px-3 py-2 text-xs font-medium ${filter === "unread" ? "bg-forest text-white" : "border border-charcoal/15 bg-white"}`}>Unread</Link>
+        <Link href="/notifications" className={`inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-xs font-medium ${filter !== "unread" ? "bg-forest text-white" : "border border-charcoal/15 bg-white"}`}>All</Link>
+        <Link href="/notifications?filter=unread" className={`inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-xs font-medium ${filter === "unread" ? "bg-forest text-white" : "border border-charcoal/15 bg-white"}`}>Unread</Link>
       </div>
 
       {notifications.length === 0 ? (
@@ -72,12 +72,12 @@ export default async function NotificationsPage({ searchParams }: { searchParams
                     {!n.is_read && (
                       <form action={markNotificationReadAction}>
                         <input type="hidden" name="id" value={n.id} />
-                        <button type="submit" className="grid h-10 w-10 place-items-center rounded-lg text-emerald-700 hover:bg-emerald-100"><Check className="h-4 w-4" /></button>
+                        <button type="submit" className="grid h-11 w-11 place-items-center rounded-lg text-emerald-700 hover:bg-emerald-100"><Check className="h-4 w-4" /></button>
                       </form>
                     )}
                     <form action={deleteNotificationAction}>
                       <input type="hidden" name="id" value={n.id} />
-                      <button type="submit" className="grid h-10 w-10 place-items-center rounded-lg text-muted hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
+                      <button type="submit" className="grid h-11 w-11 place-items-center rounded-lg text-muted hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
                     </form>
                   </div>
                 </div>
