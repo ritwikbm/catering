@@ -56,9 +56,9 @@ export default async function AdminUserDetailPage({ params }: { params: any }) {
 
         <form action={adminUserAction} className="flex flex-col items-end gap-2">
           <input type="hidden" name="user_id" value={id} />
-          <input name="note" placeholder="Admin note / reason" className="h-9 w-56 rounded-xl border border-charcoal/15 px-2 text-xs" />
+          <input name="note" placeholder="Admin note / reason" className="h-11 w-full rounded-xl border border-charcoal/15 px-3 text-xs sm:w-56" />
           <button type="submit" name="action" value={profile.is_suspended ? "reactivate" : "suspend"}
-            className={`h-9 rounded-xl px-3 text-xs font-medium text-white ${profile.is_suspended ? "bg-emerald-700" : "bg-red-600"}`}>
+            className={`min-h-11 w-full rounded-xl px-3 py-2 text-xs font-medium text-white sm:w-auto ${profile.is_suspended ? "bg-emerald-700" : "bg-red-600"}`}>
             {profile.is_suspended ? "Reactivate Account" : "Suspend Account"}
           </button>
         </form>
@@ -93,7 +93,7 @@ export default async function AdminUserDetailPage({ params }: { params: any }) {
       <section className="mt-8">
         <h2 className="text-lg font-semibold text-forest-deep">Recent Orders</h2>
         {orders.length === 0 ? (
-          <div className="mt-3 rounded-2xl border border-charcoal/10 bg-white p-6 text-sm text-muted shadow-card">No orders yet.</div>
+          <div className="mt-3 rounded-2xl border border-charcoal/10 bg-white p-4 text-sm text-muted shadow-card sm:p-6">No orders yet.</div>
         ) : (
           <div className="mt-3 space-y-3">
             {orders.map((o) => (
