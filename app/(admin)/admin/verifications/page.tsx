@@ -60,7 +60,7 @@ export default async function AdminVerificationsPage({ searchParams }: { searchP
       <div className="mt-5 flex gap-1 overflow-x-auto border-b border-charcoal/10 pb-px">
         {tabs.map((t) => (
           <Link key={t.key} href={`/admin/verifications?filter=${t.key}`}
-            className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${
+            className={`-mb-px min-h-11 shrink-0 border-b-2 px-3 py-2 text-sm font-medium ${
               filter === t.key ? "border-forest text-forest" : "border-transparent text-muted hover:text-forest"
             }`}>
             {t.label} <span className="ml-1 rounded-full bg-cream px-1.5 text-[10px]">{t.count}</span>
@@ -75,7 +75,7 @@ export default async function AdminVerificationsPage({ searchParams }: { searchP
           {vendors.map((v) => {
             const vDocs = docsList.filter((d) => String(d.vendor_id) === String(v.id));
             return (
-              <div key={v.id} className="rounded-2xl border border-charcoal/10 bg-white p-6 shadow-card">
+              <div key={v.id} className="rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card sm:p-6">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <h2 className="text-lg font-semibold text-forest-deep">{v.business_name}</h2>
