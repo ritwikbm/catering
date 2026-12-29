@@ -94,15 +94,11 @@ export async function VendorProfileView({
     isLoggedIn = Boolean(user);
 
     if (user) {
-      const { data: ownerRow } = await supabase
-        .from("vendor_members")
-        .select("user_id")
-        .eq("vendor_id", v.id)
-        .eq("is_active", true)
-        .limit(1)
-        .maybeSingle();
-
-      vendorUserId = ownerRow?.user_id as string | undefined;
+      const { data: vendorContact } = await supabase.rpc(
+        "get_verified_vendor_contact",
+        { p_vendor_id: v.id }
+      );
+      vendorUserId = vendorContact ? String(vendorContact) : undefined;
     }
 
     if (user && !preview) {
