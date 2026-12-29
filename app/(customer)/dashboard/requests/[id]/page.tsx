@@ -175,17 +175,28 @@ export default async function RequestDetailPage({
       )
       .map((q) => q.id);
 
+    const contactRowsPromise = Promise.all(
+      vendorIds.map(async (vendorId: string) => {
+        const { data, error } = await supabase.rpc(
+          "get_verified_vendor_contact",
+          { p_vendor_id: vendorId }
+        );
+
+        if (error || !data) return null;
+
+        return {
+          vendor_id: vendorId,
+          user_id: data,
+        };
+      })
+    );
+
     const promises: any[] = [
       supabase
         .from("reviews")
         .select("vendor_id, rating")
         .in("vendor_id", vendorIds),
-
-      supabase
-        .from("vendor_members")
-        .select("vendor_id, user_id")
-        .in("vendor_id", vendorIds)
-        .eq("is_active", true),
+      contactRowsPromise,
     ];
 
     if (acceptedIds.length) {
@@ -200,7 +211,7 @@ export default async function RequestDetailPage({
     const results = await Promise.all(promises);
 
     const revRaw = results[0]?.data;
-    const vmRaw = results[1]?.data;
+    const vmRaw = results[1] as any[];
     const ordRaw = results[2]?.data;
 
     const grouped = new Map<string, number[]>();
