@@ -12,10 +12,9 @@ export default async function AdminVendorsPage() {
   const { data: isAdmin } = await supabase.rpc("is_admin");
   if (!isAdmin) redirect("/dashboard");
 
-  const { data: vendors } = await supabase
-    .from("vendors")
-    .select("*")
-    .order("created_at", { ascending: false });
+  const { data: vendors } = await supabase.rpc("admin_list_vendors", {
+    p_limit: 500,
+  });
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
