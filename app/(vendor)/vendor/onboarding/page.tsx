@@ -38,25 +38,17 @@ export default async function VendorOnboardingPage({ searchParams }: { searchPar
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  let { data: vmRaw } = await supabase
-    .from("vendor_members")
-    .select("vendor_id, vendors(*)")
-    .eq("user_id", user.id).eq("is_active", true).maybeSingle();
+  let { data: vendorRows } = await supabase.rpc("get_my_vendor_profile");
 
-  if (!vmRaw?.vendor_id) {
+  if (!Array.isArray(vendorRows) || vendorRows.length === 0) {
     try {
-      const { data: newId } = await supabase.rpc("ensure_my_vendor");
-      if (newId) {
-        const refetch = await supabase
-          .from("vendor_members").select("vendor_id, vendors(*)")
-          .eq("user_id", user.id).eq("is_active", true).maybeSingle();
-        vmRaw = refetch.data;
-      }
+      await supabase.rpc("ensure_my_vendor");
+      const refetch = await supabase.rpc("get_my_vendor_profile");
+      vendorRows = refetch.data;
     } catch {}
   }
 
-  const vm = vmRaw as any;
-  const vendor = vm?.vendors;
+  const vendor = Array.isArray(vendorRows) ? vendorRows[0] : null;
 
   if (!vendor) {
     return (
@@ -112,9 +104,9 @@ export default async function VendorOnboardingPage({ searchParams }: { searchPar
       {sp.error && <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{decodeURIComponent(String(sp.error))}</div>}
       {sp.already_verified && <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">Your business is already verified.</div>}
 
-      {vendor.admin_notes && (
+      {vendor.approval_notes && (
         <div className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-          <strong>Admin note:</strong> {vendor.admin_notes}
+          <strong>Admin note:</strong> {vendor.approval_notes}
         </div>
       )}
 
