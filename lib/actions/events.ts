@@ -182,18 +182,21 @@ export async function configureProcurementAction(formData: FormData): Promise<vo
   }
   if (!requestId) redirect(`/events/${event_id}?error=procurement_failed`);
 
-  const { data: event } = await supabase.from("events").select("event_name").eq("id", event_id).eq("customer_id", user.id).maybeSingle();
-  const { data: recipients } = await supabase.from("quotation_recipients").select("vendor_id").eq("quotation_request_id", requestId);
-  const vendorIds = Array.from(new Set(((recipients || []) as any[]).map((row) => String(row.vendor_id))));
-  if (vendorIds.length) {
-    const { data: members } = await supabase.from("vendor_members").select("user_id").in("vendor_id", vendorIds).eq("is_active", true);
-    const userIds = Array.from(new Set(((members || []) as any[]).map((row) => String(row.user_id)).filter(Boolean)));
-    if (userIds.length) await supabase.from("notifications").insert(userIds.map((uid) => ({
-      user_id: uid, type: "request", title: "New Bidding Opportunity",
-      body: `${event?.event_name || "Event"} — ${structure === "complete" ? "complete order" : "item-wise"} bidding`,
-      link: `/vendor/rfqs/${requestId}`,
-    })));
-  }
+  const { data: event } = await supabase.from("events")
+    .select("event_name")
+    .eq("id", event_id)
+    .eq("customer_id", user.id)
+    .maybeSingle();
+
+  await supabase.rpc("notify_related_participants", {
+    p_entity_type: "request",
+    p_entity_id: requestId,
+    p_direction: "vendors",
+    p_type: "request",
+    p_title: "New Bidding Opportunity",
+    p_body: `${event?.event_name || "Event"} — ${structure === "complete" ? "complete order" : "item-wise"} bidding`,
+    p_link: `/vendor/rfqs/${requestId}`,
+  });
   revalidatePath(`/events/${event_id}`);
   redirect(`/events/${event_id}?published=1`);
 }
