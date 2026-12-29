@@ -46,13 +46,12 @@ export async function updateVendorProfileAction(
 
   const vendorId = membership.vendor_id as string;
 
-  const { data: currentVendor } = await supabase
-    .from("vendors")
-    .select("*")
-    .eq("id", vendorId)
-    .maybeSingle();
+  const { data: vendorRows, error: vendorProfileError } = await supabase.rpc("get_my_vendor_profile");
+  const currentVendor = Array.isArray(vendorRows)
+    ? vendorRows.find((row: any) => String(row.id) === String(vendorId))
+    : null;
 
-  if (!currentVendor) redirect("/vendor/onboarding");
+  if (vendorProfileError || !currentVendor) redirect("/vendor/onboarding");
 
   const cv = currentVendor as any;
   const isVerified = ["verified", "approved"].includes(String(cv.status || "").toLowerCase());
