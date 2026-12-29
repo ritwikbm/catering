@@ -221,14 +221,21 @@ export async function createEventVendorRequestAction(formData: FormData): Promis
   });
   if (error || !requestId) redirect(`/events/${event_id}?error=request_creation_failed`);
 
-  const { data: event } = await supabase.from("events").select("event_name").eq("id", event_id).eq("customer_id", user.id).maybeSingle();
-  const { data: members } = await supabase.from("vendor_members").select("user_id").eq("vendor_id", vendor_id).eq("is_active", true);
-  const userIds = Array.from(new Set(((members || []) as any[]).map((row) => String(row.user_id)).filter(Boolean)));
-  if (userIds.length) await supabase.from("notifications").insert(userIds.map((uid) => ({
-    user_id: uid, type: "request", title: "New Direct Request",
-    body: `${event?.event_name || "Event"} — ${items.length} item${items.length > 1 ? "s" : ""} requested`,
-    link: `/vendor/rfqs/${requestId}`,
-  })));
+  const { data: event } = await supabase.from("events")
+    .select("event_name")
+    .eq("id", event_id)
+    .eq("customer_id", user.id)
+    .maybeSingle();
+
+  await supabase.rpc("notify_related_participants", {
+    p_entity_type: "request",
+    p_entity_id: requestId,
+    p_direction: "vendors",
+    p_type: "request",
+    p_title: "New Direct Request",
+    p_body: `${event?.event_name || "Event"} — ${items.length} item${items.length > 1 ? "s" : ""} requested`,
+    p_link: `/vendor/rfqs/${requestId}`,
+  });
   revalidatePath(`/events/${event_id}`);
   redirect(`/events/${event_id}?request_sent=1`);
 }
