@@ -365,7 +365,7 @@ export async function VendorProfileView({
                     />
                   )}
 
-                  <div className="flex flex-1 flex-col p-5 sm:p-6">
+                  <div className="flex flex-1 flex-col p-4 sm:p-6">
                     <h3 className="text-lg font-semibold text-forest-deep">
                       {p.name}
                     </h3>
@@ -405,7 +405,7 @@ export async function VendorProfileView({
 
                     <div className={`mt-auto pt-6 ${lockClass}`}>
                       <Link href={`/packages/${p.id}/order`}>
-                        <Button className="w-full">View & Order</Button>
+                        <Button className="min-h-11 w-full">View & Order</Button>
                       </Link>
                     </div>
                   </div>
@@ -512,7 +512,7 @@ export async function VendorProfileView({
                 </p>
                 <Link
                   href="/events/new"
-                  className="mt-2 inline-block text-sm font-semibold text-forest underline"
+                  className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-forest underline"
                 >
                   Create a Private Event
                 </Link>
@@ -586,7 +586,7 @@ export async function VendorProfileView({
               href={`/login?next=${encodeURIComponent(
                 `/caterers/${v.slug || ""}`
               )}`}
-              className="mt-4 inline-flex rounded-xl bg-forest px-5 py-3 text-sm font-semibold text-white"
+              className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-forest px-5 py-3 text-sm font-semibold text-white sm:w-auto"
             >
               Sign in to continue
             </Link>
