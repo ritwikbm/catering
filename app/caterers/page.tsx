@@ -154,7 +154,7 @@ export default async function CaterersPage({
               name="q"
               defaultValue={q}
               placeholder="Search by business name, cuisine, area..."
-              className="h-10 w-full bg-transparent text-sm outline-none"
+              className="h-11 w-full min-w-0 bg-transparent text-sm outline-none"
             />
           </div>
           <select name="business_type" defaultValue={businessType} className="h-11 w-full min-w-0 rounded-xl border border-charcoal/15 bg-white px-3 text-sm">
