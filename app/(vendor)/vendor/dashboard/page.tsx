@@ -85,6 +85,7 @@ export default async function VendorDashboardPage({
     { data: quotesRaw, error: quotesError },
     { data: invitedRaw, error: invitedError },
     { data: publicRaw, error: publicError },
+    { data: viewedRaw, error: viewedError },
   ] = await Promise.all([
     supabase
       .from("quotations")
@@ -106,13 +107,19 @@ export default async function VendorDashboardPage({
       .eq("status", "open")
       .order("event_date", { ascending: true })
       .limit(100),
+
+    supabase
+      .from("vendor_request_views")
+      .select("quotation_request_id")
+      .eq("vendor_id", vendorId),
   ]);
 
-  if (quotesError || invitedError || publicError) {
+  if (quotesError || invitedError || publicError || viewedError) {
     console.error("Vendor opportunity feed query failed:", {
       quotesError: quotesError?.message,
       invitedError: invitedError?.message,
       publicError: publicError?.message,
+      viewedError: viewedError?.message,
     });
   }
 
@@ -153,6 +160,11 @@ export default async function VendorDashboardPage({
   });
 
   const requestRows: any[] = Array.from(allRequests.values());
+  const viewedRequestIds = new Set(
+    ((viewedRaw ?? []) as any[])
+      .map((row) => String(row.quotation_request_id))
+      .filter(Boolean)
+  );
 
   const requestIds = requestRows.map((request) =>
     String(request.id)
@@ -352,6 +364,7 @@ export default async function VendorDashboardPage({
       latestQuote: quotes[0] || null,
       isItemWise,
       hasApplied,
+      hasViewed: viewedRequestIds.has(requestId),
       hasNewOpportunity,
       availableItemCount: remainingEligibleItems.length,
     };
@@ -362,7 +375,11 @@ export default async function VendorDashboardPage({
     .filter(
       (request) =>
         String(request.status || "").toLowerCase() === "open" &&
-        request.hasNewOpportunity
+        request.hasNewOpportunity &&
+        (!request.hasViewed ||
+          (request.isItemWise &&
+            request.hasApplied &&
+            request.availableItemCount > 0))
     )
     .sort((a, b) => score(b) - score(a));
 
