@@ -29,15 +29,15 @@ export default async function PackagesPage({ searchParams }: { searchParams?: an
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10">
-      <h1 className="text-3xl font-semibold text-forest-deep">Catering Packages</h1>
+    <div className="mx-auto w-full max-w-6xl px-3 py-5 sm:px-4 sm:py-8">
+      <h1 className="text-2xl font-semibold text-forest-deep sm:text-3xl">Catering Packages</h1>
       <p className="mt-1 text-sm text-muted">Fixed menus and per-person packages — order directly, no event needed.</p>
 
       <form className="mt-6 flex flex-col gap-2 rounded-2xl border border-charcoal/10 bg-white p-3 shadow-card md:flex-row">
         <input name="q" defaultValue={q} placeholder="Search package name (e.g. Buffet, Kacchi)"
-          className="h-10 flex-1 rounded-xl border border-charcoal/15 px-3 text-sm" />
+          className="h-11 w-full min-w-0 flex-1 rounded-xl border border-charcoal/15 px-3 text-sm" />
         <input name="max_price" type="number" defaultValue={sp?.max_price ?? ""} placeholder="Max price"
-          className="h-10 rounded-xl border border-charcoal/15 px-3 text-sm md:w-56" />
+          className="h-11 w-full min-w-0 rounded-xl border border-charcoal/15 px-3 text-sm md:w-56" />
         <Button type="submit">Filter</Button>
       </form>
 
