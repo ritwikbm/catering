@@ -57,17 +57,15 @@ export async function createVendorEventRequestAction(formData: FormData): Promis
     redirect(`/events/${eventId}?error=${code}`);
   }
 
-  const { data: members } = await supabase.from("vendor_members").select("user_id").eq("vendor_id", vendorId).eq("is_active", true);
-  const userIds = Array.from(new Set(((members || []) as any[]).map((member) => String(member.user_id || "")).filter(Boolean)));
-  if (userIds.length) {
-    await supabase.from("notifications").insert(userIds.map((userId) => ({
-      user_id: userId,
-      type: "request",
-      title: "New Direct Catering Request",
-      body: `${event.event_name} — ${items.length} item${items.length > 1 ? "s" : ""} requested`,
-      link: `/vendor/rfqs/${requestId}`,
-    })));
-  }
+  await supabase.rpc("notify_related_participants", {
+    p_entity_type: "request",
+    p_entity_id: requestId,
+    p_direction: "vendors",
+    p_type: "request",
+    p_title: "New Direct Catering Request",
+    p_body: `${event.event_name} — ${items.length} item${items.length > 1 ? "s" : ""} requested`,
+    p_link: `/vendor/rfqs/${requestId}`,
+  });
   revalidatePath(`/events/${eventId}`);
   revalidatePath("/dashboard");
   revalidatePath("/vendor/dashboard");
