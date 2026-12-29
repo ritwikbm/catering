@@ -57,25 +57,15 @@ export async function createPackageOrderAction(formData: FormData): Promise<void
     redirect(`/packages/${packageId}/order?error=${code}`);
   }
 
-  const { data: members } = await supabase
-    .from("vendor_members")
-    .select("user_id")
-    .eq("vendor_id", pkg.vendor_id)
-    .eq("is_active", true);
-
-  const userIds = Array.from(new Set(
-    ((members ?? []) as any[]).map((member) => String(member.user_id || "")).filter(Boolean)
-  ));
-
-  if (userIds.length) {
-    await supabase.from("notifications").insert(userIds.map((uid) => ({
-      user_id: uid,
-      type: "order",
-      title: "New Package Order",
-      body: `${pkg.name} — ${quantity} ${pkg.pricing_model === "per_person" ? "persons" : "packages"}`,
-      link: `/orders/${orderId}`,
-    })));
-  }
+  await supabase.rpc("notify_related_participants", {
+    p_entity_type: "order",
+    p_entity_id: orderId,
+    p_direction: "vendors",
+    p_type: "order",
+    p_title: "New Package Order",
+    p_body: `${pkg.name} — ${quantity} ${pkg.pricing_model === "per_person" ? "persons" : "packages"}`,
+    p_link: `/orders/${orderId}`,
+  });
 
   revalidatePath("/vendor/my-work");
   revalidatePath("/vendor/dashboard");
