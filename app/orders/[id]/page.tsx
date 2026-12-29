@@ -47,6 +47,8 @@ export default async function OrderDetailPage({ params }: { params: any }) {
   const paymentList: PaymentRow[] = (paymentsRaw ?? []) as PaymentRow[];
 
   const vendorNextStatuses: Record<string, string[]> = {
+    awaiting_confirmation: ["confirmed"],
+    pending_vendor_confirmation: ["confirmed"],
     confirmed: ["preparing"],
     preparing: ["ready_for_dispatch"],
     ready_for_dispatch: ["out_for_delivery"],
@@ -175,7 +177,7 @@ export default async function OrderDetailPage({ params }: { params: any }) {
         <div className="mt-6 rounded-2xl border border-charcoal/10 bg-white p-6 shadow-card">
           <h2 className="font-semibold text-forest-deep">Update Order Status</h2>
           <div className="mt-3 grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
-            {(vendorNextStatuses[String(order.status)] || ["confirmed", "preparing", "out_for_delivery", "delivered", "completed"]).map((st) => (
+            {(vendorNextStatuses[String(order.status)] || []).map((st) => (
               <form key={st} action={updateOrderStatusAction}>
                 <input type="hidden" name="order_id" value={order.id} />
                 <input type="hidden" name="status" value={st} />
