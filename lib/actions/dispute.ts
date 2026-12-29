@@ -1,16 +1,21 @@
 "use server";
+
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 export async function fileDisputeAction(formData: FormData): Promise<void> {
   const supabase: any = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
   if (!user) redirect("/login");
 
   const order_id = String(formData.get("order_id") || "").trim();
-  const category = String(formData.get("category") || "other").trim().slice(0, 80);
+  const category = String(formData.get("category") || "other").trim();
   const description = String(formData.get("description") || "").trim().slice(0, 10000);
+
   const allowedCategories = new Set([
     "food_quality",
     "delivery_delay",
@@ -21,15 +26,19 @@ export async function fileDisputeAction(formData: FormData): Promise<void> {
     "other",
   ]);
 
-  if (!order_id || !description || !allowedCategories.has(category)) return;
+  if (!order_id || !description || !allowedCategories.has(category)) {
+    redirect("/orders?dispute_error=invalid_input");
+  }
 
-  const { data: order } = await supabase
+  const { data: order, error: orderError } = await supabase
     .from("orders")
     .select("id, customer_id, vendor_id")
     .eq("id", order_id)
     .maybeSingle();
 
-  if (!order || order.customer_id !== user.id) return;
+  if (orderError || !order || order.customer_id !== user.id) {
+    redirect("/orders?dispute_error=order_not_found");
+  }
 
   const { error } = await supabase.from("disputes").insert({
     order_id,
@@ -37,7 +46,6 @@ export async function fileDisputeAction(formData: FormData): Promise<void> {
     vendor_id: order.vendor_id,
     raised_by: user.id,
     reason: category,
-    category,
     description,
   });
 
