@@ -239,10 +239,10 @@ export default async function CaterersPage({
                   </div>
                   <div className="grid w-full grid-cols-2 gap-2 sm:w-auto">
                     <Link href={`/caterers/${v.slug}`}>
-                      <Button variant="secondary" size="sm" className="min-h-10 w-full">View Profile</Button>
+                      <Button variant="secondary" size="sm" className="min-h-11 w-full">View Profile</Button>
                     </Link>
                     <Link href={`/quote?vendor=${v.id}`}>
-                      <Button size="sm" className="min-h-10 w-full">Get Quote</Button>
+                      <Button size="sm" className="min-h-11 w-full">Get Quote</Button>
                     </Link>
                   </div>
                 </div>
