@@ -39,7 +39,7 @@ export default async function ProfilePage({
   if (!profile) {
     return (
       <main className="mx-auto max-w-2xl px-4 py-10">
-        <div className="rounded-2xl border border-charcoal/10 bg-white p-6">
+        <div className="rounded-2xl border border-charcoal/10 bg-white p-4 sm:p-6">
           <h1 className="text-xl font-semibold text-forest-deep">
             Profile unavailable
           </h1>
