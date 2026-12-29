@@ -20,11 +20,11 @@ export default function LoginPage() {
   const errors = state && "error" in state ? state.error : {};
 
   return (
-    <div className="mx-auto flex max-w-md flex-col justify-center px-4 py-16">
+    <div className="mx-auto flex min-h-[calc(100svh-5rem)] w-full max-w-md flex-col justify-center px-4 py-8 sm:py-16">
       <h1 className="text-2xl font-semibold text-forest-deep">Welcome back</h1>
       <p className="mt-1 text-sm text-muted">Sign in to manage your bookings and enquiries.</p>
 
-      <form action={formAction} className="mt-8 space-y-4">
+      <form action={formAction} className="mt-6 space-y-4 sm:mt-8">
         {errors._form && (
           <p className="rounded-xl bg-terracotta-soft px-4 py-2 text-sm text-terracotta">
             {errors._form[0]}
@@ -32,12 +32,12 @@ export default function LoginPage() {
         )}
         <div>
           <label htmlFor="email" className="text-sm font-medium">Email</label>
-          <Input id="email" name="email" type="email" required autoComplete="email" />
+          <Input id="email" name="email" type="email" required autoComplete="email" className="min-h-11" />
           {errors.email && <p className="mt-1 text-xs text-terracotta">{errors.email[0]}</p>}
         </div>
         <div>
           <label htmlFor="password" className="text-sm font-medium">Password</label>
-          <Input id="password" name="password" type="password" required autoComplete="current-password" />
+          <Input id="password" name="password" type="password" required autoComplete="current-password" className="min-h-11" />
           {errors.password && <p className="mt-1 text-xs text-terracotta">{errors.password[0]}</p>}
         </div>
         <SubmitButton />
