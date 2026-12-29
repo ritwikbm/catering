@@ -98,7 +98,7 @@ export function QuoteForm({
           <button
             type="button"
             onClick={() => setTargeting("direct_vendor")}
-            className={`rounded-2xl border p-4 text-left text-sm transition ${
+            className={`min-h-24 rounded-2xl border p-4 text-left text-sm transition ${
               isDirect
                 ? "border-forest bg-forest-soft"
                 : "border-charcoal/15 bg-white"
