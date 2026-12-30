@@ -1,274 +1,82 @@
-
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { updateCustomerProfileAction } from "@/lib/actions/customer-profile";
-import { ImageUploadField } from "@/components/shared/image-upload-field";
+import { Badge } from "@/components/ui/badge";
+import { ArrowRight, BriefcaseBusiness, Settings, UserRound, UtensilsCrossed, ShieldCheck, MapPin } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
-export default async function ProfilePage({
-  searchParams,
-}: {
-  searchParams: any;
-}) {
-  const params = await Promise.resolve(searchParams);
+export default async function ProfilePage() {
   const supabase: any = createClient();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
+  const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const [{ data: profile }, { data: vendorMembership }] = await Promise.all([
-    supabase
-      .from("profiles")
-      .select("id, full_name, phone, avatar_url, customer_type, org_name, org_type, contact_person, cover_url, city, about")
-      .eq("id", user.id)
-      .maybeSingle(),
-    supabase
-      .from("vendor_members")
-      .select("vendor_id")
-      .eq("user_id", user.id)
-      .eq("is_active", true)
-      .limit(1)
-      .maybeSingle(),
+  const [{ data: profile }, { data: membership }] = await Promise.all([
+    supabase.from("profiles").select("full_name, phone, avatar_url, city, about").eq("id", user.id).maybeSingle(),
+    supabase.from("vendor_members").select("vendor_id").eq("user_id", user.id).eq("is_active", true).limit(1).maybeSingle(),
   ]);
 
-  if (!profile) {
-    return (
-      <main className="mx-auto max-w-2xl px-4 py-10">
-        <div className="rounded-2xl border border-charcoal/10 bg-white p-4 sm:p-6">
-          <h1 className="text-xl font-semibold text-forest-deep">
-            Profile unavailable
-          </h1>
-          <p className="mt-2 text-sm text-muted">
-            Your profile record could not be found.
-          </p>
-        </div>
-      </main>
-    );
+  let vendor: any = null;
+  if (membership?.vendor_id) {
+    const { data } = await supabase.rpc("get_my_vendor_profile");
+    vendor = Array.isArray(data) ? data[0] : data;
   }
 
+  const displayName = profile?.full_name || user.user_metadata?.full_name || user.email?.split("@")[0] || "Your account";
+  const verified = ["verified", "approved"].includes(String(vendor?.status || "").toLowerCase());
+
   return (
-    <main className="mx-auto max-w-3xl px-3 py-5 pb-12 sm:px-5 sm:py-9">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-forest-deep">
-            Edit Profile
-          </h1>
-          <p className="mt-1 text-sm text-muted">
-            Manage your public identity on CaterHub.
-          </p>
-        </div>
+    <main className="mx-auto w-full max-w-3xl space-y-5 px-3 py-5 pb-12 sm:px-5 sm:py-9">
+      <header>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#A69D91]">CaterHub account</p>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[#263A30]">Profile</h1>
+        <p className="mt-1 text-sm text-[#77746E]">Your account and business information in one place.</p>
+      </header>
 
-        <div className="flex flex-wrap gap-2">
-          {vendorMembership?.vendor_id && (
-            <Link
-              href="/vendor/profile-builder"
-              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-charcoal/15 bg-white px-4 py-2.5 text-sm font-medium text-forest"
-            >
-              Business Profile
-            </Link>
-          )}
-          <Link
-            href="/profile/settings"
-            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-charcoal/15 bg-white px-4 py-2.5 text-sm font-medium text-forest"
-          >
-            Settings
-          </Link>
-          <Link
-            href={`/customers/${user.id}`}
-            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-charcoal/15 bg-white px-4 py-2.5 text-sm font-medium text-forest"
-          >
-            View Public Profile →
-          </Link>
-        </div>
-      </div>
-
-      {params?.saved && (
-        <div className="mb-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">
-          Profile updated successfully.
-        </div>
+      {vendor ? (
+        <section className="overflow-hidden rounded-2xl border border-[#EEE7DE] bg-white">
+          <div className="relative h-28 bg-gradient-to-r from-[#263A30] to-[#55715F] sm:h-36">
+            {vendor.cover_url && <img src={vendor.cover_url} alt="" className="h-full w-full object-cover" />}
+          </div>
+          <div className="px-4 pb-4 sm:px-5">
+            <div className="-mt-8 flex items-end gap-3">
+              <div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-2xl border-4 border-white bg-[#F4F0E9] text-[#A45D41] shadow-sm">
+                {vendor.logo_url ? <img src={vendor.logo_url} alt="" className="h-full w-full object-cover" /> : <BriefcaseBusiness className="h-7 w-7" />}
+              </div>
+              <div className="min-w-0 flex-1 pb-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="truncate text-lg font-semibold text-[#263A30]">{vendor.business_name || "Your business"}</h2>
+                  {verified && <Badge variant="success"><ShieldCheck className="mr-1 h-3 w-3" />Verified</Badge>}
+                </div>
+                <p className="text-xs text-[#89847C]">{vendor.business_type?.replace(/_/g, " ") || "Catering business"}</p>
+              </div>
+            </div>
+            {vendor.tagline && <p className="mt-3 text-sm font-medium text-[#555B53]">{vendor.tagline}</p>}
+            {vendor.description && <p className="mt-2 line-clamp-3 text-sm leading-6 text-[#77746E]">{vendor.description}</p>}
+            {(vendor.city || vendor.district) && <p className="mt-3 inline-flex items-center gap-1 text-xs text-[#89847C]"><MapPin className="h-3.5 w-3.5" />{[vendor.city, vendor.district].filter(Boolean).join(", ")}</p>}
+            <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <Link href="/vendor/profile-builder" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#263A30] px-4 py-3 text-sm font-semibold text-white">Manage Business Profile <ArrowRight className="h-4 w-4" /></Link>
+              <Link href="/vendor/preview" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#DED5C9] px-4 py-3 text-sm font-medium text-[#39483D]">Preview Public Profile</Link>
+            </div>
+          </div>
+        </section>
+      ) : (
+        <section className="rounded-2xl border border-[#EEE7DE] bg-white p-4 sm:p-5">
+          <div className="flex items-center gap-3">
+            <span className="grid h-12 w-12 place-items-center rounded-xl bg-[#F4F0E9] text-[#A45D41]"><UserRound className="h-6 w-6" /></span>
+            <div className="min-w-0"><h2 className="truncate text-base font-semibold text-[#263A30]">{displayName}</h2><p className="truncate text-xs text-[#89847C]">{user.email}</p></div>
+          </div>
+        </section>
       )}
 
-      {params?.error && (
-        <div className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">
-          {params.error === "invalid_image"
-            ? "Please upload a JPG, PNG or WebP image under 5 MB."
-            : params.error === "upload_failed"
-              ? "Image upload failed. Please try again."
-              : params.error === "profile_unavailable"
-                ? "Your profile could not be loaded."
-                : "Could not update your profile. Please try again."}
-        </div>
-      )}
-
-      <form
-        action={updateCustomerProfileAction}
-        encType="multipart/form-data"
-        className="space-y-6 rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card sm:p-7"
-      >
-        <section className="space-y-5">
-          <div>
-            <h2 className="text-base font-semibold text-forest-deep">
-              Profile appearance
-            </h2>
-            <p className="mt-1 text-xs text-muted">
-              Add photos to make your profile recognizable.
-            </p>
-          </div>
-
-          <ImageUploadField
-            name="cover"
-            label="Cover photo"
-            currentImages={profile.cover_url ? [profile.cover_url] : []}
-            removalName="remove_cover"
-            multiple={false}
-            helperText="A wide photo works best. JPG, PNG or WebP · Max 5 MB."
-          />
-
-          <div className="border-t border-charcoal/10 pt-5">
-            <ImageUploadField
-              name="avatar"
-              label="Profile photo"
-              currentImages={profile.avatar_url ? [profile.avatar_url] : []}
-              removalName="remove_avatar"
-              multiple={false}
-              helperText="Choose a clear photo. JPG, PNG or WebP · Max 5 MB."
-            />
-          </div>
-        </section>
-
-        <div className="border-t border-charcoal/10" />
-
-        <section className="space-y-4">
-          <h2 className="text-base font-semibold text-forest-deep">
-            Basic information
-          </h2>
-
-          <label className="block text-sm font-medium">
-            Account type
-            <select
-              name="customer_type"
-              defaultValue={profile.customer_type || "individual"}
-              className="mt-2 h-11 w-full rounded-xl border border-charcoal/15 bg-white px-3"
-            >
-              <option value="individual">Individual</option>
-              <option value="organization">Organization</option>
-            </select>
-          </label>
-
-          <label className="block text-sm font-medium">
-            Full name
-            <input
-              name="full_name"
-              defaultValue={profile.full_name || ""}
-              className="mt-2 h-11 w-full rounded-xl border border-charcoal/15 px-3"
-            />
-          </label>
-
-          <label className="block text-sm font-medium">
-            Phone
-            <input
-              name="phone"
-              defaultValue={profile.phone || ""}
-              className="mt-2 h-11 w-full rounded-xl border border-charcoal/15 px-3"
-            />
-            <span className="mt-1 block text-xs text-muted">
-              Your phone number is not displayed on your public profile.
-            </span>
-          </label>
-
-          <label className="block text-sm font-medium">
-            City
-            <input
-              name="city"
-              defaultValue={profile.city || ""}
-              placeholder="e.g. Dhaka"
-              className="mt-2 h-11 w-full rounded-xl border border-charcoal/15 px-3"
-            />
-          </label>
-
-          <label className="block text-sm font-medium">
-            About
-            <textarea
-              name="about"
-              defaultValue={profile.about || ""}
-              rows={4}
-              placeholder="Tell others a little about yourself..."
-              className="mt-2 w-full rounded-xl border border-charcoal/15 p-3"
-            />
-          </label>
-        </section>
-
-        <div className="border-t border-charcoal/10" />
-
-        <section className="space-y-4">
-          <div>
-            <h2 className="text-base font-semibold text-forest-deep">
-              Organization details
-            </h2>
-            <p className="mt-1 text-xs text-muted">
-              Fill these fields if your account represents an organization.
-            </p>
-          </div>
-
-          <label className="block text-sm font-medium">
-            Organization name
-            <input
-              name="org_name"
-              defaultValue={profile.org_name || ""}
-              placeholder="Organization name"
-              className="mt-2 h-11 w-full rounded-xl border border-charcoal/15 px-3"
-            />
-          </label>
-
-          <label className="block text-sm font-medium">
-            Organization type
-            <select
-              name="org_type"
-              defaultValue={profile.org_type || "other"}
-              className="mt-2 h-11 w-full rounded-xl border border-charcoal/15 bg-white px-3"
-            >
-              <option value="corporate">Corporate Company</option>
-              <option value="university">University / Institution</option>
-              <option value="ngo">NGO / Non-profit</option>
-              <option value="government">
-                Government / Public Institution
-              </option>
-              <option value="other">Other</option>
-            </select>
-          </label>
-
-          <label className="block text-sm font-medium">
-            Contact person
-            <input
-              name="contact_person"
-              defaultValue={profile.contact_person || ""}
-              placeholder="Contact person's name"
-              className="mt-2 h-11 w-full rounded-xl border border-charcoal/15 px-3"
-            />
-          </label>
-        </section>
-
-        <div className="flex flex-col-reverse gap-3 border-t border-charcoal/10 pt-5 sm:flex-row sm:justify-between">
-          <Link
-            href={`/customers/${user.id}`}
-            className="rounded-xl border border-charcoal/15 px-5 py-3 text-center text-sm font-medium"
-          >
-            Cancel
-          </Link>
-
-          <button
-            type="submit"
-            className="rounded-xl bg-forest px-6 py-3 text-sm font-semibold text-white hover:bg-forest-deep"
-          >
-            Save Profile
-          </button>
-        </div>
-      </form>
+      <section className="overflow-hidden rounded-2xl border border-[#EEE7DE] bg-white">
+        <div className="border-b border-[#F0EBE4] px-4 py-3"><h2 className="text-sm font-semibold text-[#263A30]">Account details</h2></div>
+        <Link href="/profile/edit" className="flex min-h-14 items-center gap-3 px-4 py-3 hover:bg-[#FCFAF7]">
+          <UserRound className="h-4 w-4 text-[#89847C]" /><span className="min-w-0 flex-1"><span className="block text-sm font-medium text-[#263A30]">Personal information</span><span className="block text-xs text-[#89847C]">Name, phone, photo and contact details</span></span><ArrowRight className="h-4 w-4 text-[#A69D91]" />
+        </Link>
+        {vendor && <Link href="/vendor/menu" className="flex min-h-14 items-center gap-3 border-t border-[#F0EBE4] px-4 py-3 hover:bg-[#FCFAF7]"><UtensilsCrossed className="h-4 w-4 text-[#89847C]" /><span className="min-w-0 flex-1"><span className="block text-sm font-medium text-[#263A30]">Food menu & packages</span><span className="block text-xs text-[#89847C]">Manage the items customers can order</span></span><ArrowRight className="h-4 w-4 text-[#A69D91]" /></Link>}
+        <Link href="/profile/settings" className="flex min-h-14 items-center gap-3 border-t border-[#F0EBE4] px-4 py-3 hover:bg-[#FCFAF7]"><Settings className="h-4 w-4 text-[#89847C]" /><span className="min-w-0 flex-1"><span className="block text-sm font-medium text-[#263A30]">Settings</span><span className="block text-xs text-[#89847C]">Account preferences and sign out</span></span><ArrowRight className="h-4 w-4 text-[#A69D91]" /></Link>
+      </section>
     </main>
   );
 }
