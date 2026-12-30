@@ -168,7 +168,7 @@ body {
 @media (max-width: 767px) {
   .mobile-sticky-form-action {
     position: sticky;
-    bottom: calc(62px + env(safe-area-inset-bottom));
+    bottom: calc(60px + env(safe-area-inset-bottom));
     z-index: 20;
     margin-left: -1rem;
     margin-right: -1rem;

@@ -250,7 +250,7 @@ export function AppShellChrome({
           </div>
         </header>
 
-        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-y-contain px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-5 sm:px-6 sm:pt-6 md:pb-10 md:pt-7 lg:px-8">
+        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-y-contain px-4 pb-[calc(4.75rem+env(safe-area-inset-bottom))] pt-5 sm:px-6 sm:pt-6 md:pb-10 md:pt-7 lg:px-8">
           <div className="mx-auto w-full max-w-[1440px] min-w-0">
             {children}
           </div>

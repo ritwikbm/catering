@@ -94,7 +94,7 @@ export function MobileBottomNav({
         paddingBottom: "env(safe-area-inset-bottom)",
       }}
     >
-      <div className="mx-auto grid min-h-[66px] max-w-xl grid-cols-5">
+      <div className="mx-auto grid min-h-[60px] max-w-xl grid-cols-5">
         {items.map((item) => {
           const Icon = item.icon;
           const active = isActive(item.href);
@@ -104,23 +104,23 @@ export function MobileBottomNav({
               key={item.href}
               href={item.href}
               aria-current={active ? "page" : undefined}
-              className={`flex min-h-[66px] min-w-0 flex-col items-center justify-center gap-1 px-1 pt-2 text-center transition-colors ${
+              className={`flex min-h-[60px] min-w-0 flex-col items-center justify-center gap-0.5 px-1 pt-1.5 text-center transition-colors ${
                 active ? "text-[#263A30]" : "text-[#969087]"
               }`}
             >
               <span
-                className={`grid h-7 w-10 place-items-center rounded-full transition-colors ${
+                className={`grid h-6 w-10 place-items-center rounded-full transition-colors ${
                   active ? "bg-[#EAF0E9]" : "bg-transparent"
                 }`}
               >
                 <Icon
-                  className="h-[19px] w-[19px]"
+                  className="h-[18px] w-[18px]"
                   strokeWidth={active ? 2.2 : 1.8}
                 />
               </span>
 
               <span
-                className={`max-w-full truncate text-[11px] leading-4 ${
+                className={`max-w-full truncate text-[10px] leading-3 ${
                   active ? "font-bold" : "font-medium"
                 }`}
               >
