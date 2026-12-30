@@ -4,7 +4,11 @@ import { AppShellChrome } from "@/components/app/app-shell-chrome";
 
 export async function AppShell({ children }: { children: React.ReactNode }) {
   const supabase: any = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  // This is presentation context only (name and navigation). Do not use this
+  // session snapshot to authorize access; protected pages/actions must verify
+  // the user server-side and database access remains protected by RLS.
+  const { data: { session } } = await supabase.auth.getSession();
+  const user = session?.user ?? null;
 
   if (!user) {
     return (
