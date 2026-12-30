@@ -156,7 +156,7 @@ export function AppShellChrome({
         userName={vendorName || userName}
       />
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {canAdmin && role !== "admin" && (
           <div className="sticky top-0 z-40 flex items-center justify-between gap-3 border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900">
             <span>
