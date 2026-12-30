@@ -67,3 +67,9 @@ export async function updateSession(request: NextRequest) {
 
   return response;
 }
+
+// Next.js only executes this file when it exports a middleware entry point.
+// Keep the session refresh and protected-route checks in one shared handler.
+export async function middleware(request: NextRequest) {
+  return updateSession(request);
+}
