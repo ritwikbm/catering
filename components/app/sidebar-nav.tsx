@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   Users,
   Star,
+  Settings,
   Briefcase,
   Eye,
   type LucideIcon,
