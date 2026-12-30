@@ -1,29 +1,13 @@
-
 "use client";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Home,
-  Search,
-  Activity,
-  MessageSquare,
-  User,
-  LayoutDashboard,
-  Briefcase,
-  Store,
-  ShieldCheck,
-  Package,
-  Bell,
-  type LucideIcon,
+  Home, Search, Activity, MessageSquare, User, LayoutDashboard,
+  Briefcase, Store, ShieldCheck, Package, Bell, type LucideIcon,
 } from "lucide-react";
 
-type NavItem = {
-  href: string;
-  label: string;
-  icon: LucideIcon;
-};
-
+type NavItem = { href: string; label: string; icon: LucideIcon };
 type RoleKey = "customer" | "vendor" | "admin";
 
 const NAV: Record<RoleKey, NavItem[]> = {
@@ -34,7 +18,6 @@ const NAV: Record<RoleKey, NavItem[]> = {
     { href: "/messages", label: "Messages", icon: MessageSquare },
     { href: "/profile", label: "Profile", icon: User },
   ],
-
   vendor: [
     { href: "/vendor/dashboard", label: "Home", icon: LayoutDashboard },
     { href: "/vendor/menu", label: "Menu", icon: Store },
@@ -42,88 +25,45 @@ const NAV: Record<RoleKey, NavItem[]> = {
     { href: "/messages", label: "Messages", icon: MessageSquare },
     { href: "/profile", label: "Profile", icon: User },
   ],
-
   admin: [
     { href: "/admin", label: "Home", icon: ShieldCheck },
     { href: "/admin/orders.ts", label: "Orders", icon: Package },
-    {
-      href: "/admin/verifications",
-      label: "Vendors",
-      icon: Store,
-    },
-    {
-      href: "/admin/announcements",
-      label: "Broadcast",
-      icon: Bell,
-    },
-    {
-      href: "/admin/users.ts",
-      label: "Users",
-      icon: User,
-    },
+    { href: "/admin/verifications", label: "Vendors", icon: Store },
+    { href: "/admin/announcements", label: "Broadcast", icon: Bell },
+    { href: "/admin/users.ts", label: "Users", icon: User },
   ],
 };
 
-export function MobileBottomNav({
-  role,
-}: {
-  role: RoleKey;
-}) {
+export function MobileBottomNav({ role }: { role: RoleKey }) {
   const pathname = usePathname() || "/";
   const items = NAV[role] ?? NAV.customer;
-
   const isActive = (href: string) => {
     if (pathname === href) return true;
-
-    if (
-      href === "/dashboard" ||
-      href === "/vendor/dashboard" ||
-      href === "/admin"
-    ) {
-      return false;
-    }
-
+    if (href === "/dashboard" || href === "/vendor/dashboard" || href === "/admin") return false;
     return pathname.startsWith(href + "/");
   };
 
   return (
     <nav
       aria-label="Main navigation"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-[#EAE4DB] bg-white/95 backdrop-blur-xl md:hidden"
-      style={{
-        paddingBottom: "env(safe-area-inset-bottom)",
-      }}
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-[#EAE4DB] bg-white/98 shadow-[0_-5px_20px_rgba(38,58,48,0.07)] backdrop-blur-xl md:hidden"
+      style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
-      <div className="mx-auto grid min-h-[60px] max-w-xl grid-cols-5">
+      <div className="mx-auto grid min-h-[76px] max-w-xl grid-cols-5">
         {items.map((item) => {
           const Icon = item.icon;
           const active = isActive(item.href);
-
           return (
             <Link
               key={item.href}
               href={item.href}
               aria-current={active ? "page" : undefined}
-              className={`flex min-h-[60px] min-w-0 flex-col items-center justify-center gap-0.5 px-1 pt-1.5 text-center transition-colors ${
-                active ? "text-[#263A30]" : "text-[#969087]"
-              }`}
+              className={`flex min-h-[76px] min-w-0 flex-col items-center justify-center gap-1 px-0.5 pt-1 text-center transition-colors ${active ? "text-[#263A30]" : "text-[#827F78]"}`}
             >
-              <span
-                className={`grid h-6 w-10 place-items-center rounded-full transition-colors ${
-                  active ? "bg-[#EAF0E9]" : "bg-transparent"
-                }`}
-              >
-                <Icon
-                  className="h-[18px] w-[18px]"
-                  strokeWidth={active ? 2.2 : 1.8}
-                />
+              <span className={`grid h-9 w-12 place-items-center rounded-2xl transition-colors ${active ? "bg-[#EAF0E9]" : "bg-transparent"}`}>
+                <Icon className="h-[23px] w-[23px]" strokeWidth={active ? 2.25 : 1.9} />
               </span>
-
-              <span
-                className={`max-w-full truncate text-[10px] leading-3 ${
-                  active ? "font-bold" : "font-medium"
-                }`}
-              >
+              <span className={`max-w-full whitespace-nowrap text-[11px] leading-4 ${active ? "font-bold" : "font-medium"}`}>
                 {item.label}
               </span>
             </Link>
