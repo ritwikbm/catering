@@ -49,7 +49,9 @@ export function AppShellChrome({
         ? "/vendor/dashboard"
         : "/dashboard";
 
-  if (!loggedIn) {
+  // The public landing page must keep its public shell even when this browser
+  // already has a valid Supabase session. Never mount workspace navigation on "/".
+  if (!loggedIn || pathname === "/") {
     return (
       <div className="flex min-h-screen flex-col bg-[#FCFAF7]">
         <header className="sticky top-0 z-40 border-b border-[#EEE7DE]/80 bg-[#FCFAF7]/95 backdrop-blur-xl">
