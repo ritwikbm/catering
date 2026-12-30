@@ -3,13 +3,28 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Home, Search, Activity, MessageSquare, User,
-  LayoutDashboard, Compass, Briefcase, Store,
-  ShieldCheck, Package, Bell, Settings,
+  Home,
+  Search,
+  Activity,
+  MessageSquare,
+  User,
+  LayoutDashboard,
+  Compass,
+  Briefcase,
+  Store,
+  ShieldCheck,
+  Package,
+  Bell,
+  Settings,
   type LucideIcon,
 } from "lucide-react";
 
-type NavItem = { href: string; label: string; icon: LucideIcon };
+type NavItem = {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+};
+
 type RoleKey = "customer" | "vendor" | "admin";
 
 const NAV: Record<RoleKey, NavItem[]> = {
@@ -37,33 +52,64 @@ const NAV: Record<RoleKey, NavItem[]> = {
 };
 
 export function MobileBottomNav({ role }: { role: RoleKey }) {
-  const pathname = usePathname();
-  const items: NavItem[] = NAV[role] ?? NAV.customer;
+  const pathname = usePathname() || "/";
+  const items = NAV[role] ?? NAV.customer;
+
+  const isActive = (href: string) => {
+    if (pathname === href) return true;
+
+    if (
+      href === "/dashboard" ||
+      href === "/vendor/dashboard" ||
+      href === "/admin"
+    ) {
+      return false;
+    }
+
+    return pathname.startsWith(href + "/");
+  };
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-40 flex border-t border-charcoal/10 bg-white/95 backdrop-blur md:hidden">
-      {items.map((it) => {
-        const Icon = it.icon;
-        const active =
-          pathname === it.href ||
-          (it.href !== "/dashboard" &&
-            it.href !== "/vendor/dashboard" &&
-            it.href !== "/admin" &&
-            pathname.startsWith(it.href + "/"));
+    <nav
+      aria-label="Main navigation"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-charcoal/10 bg-white/95 backdrop-blur-xl md:hidden"
+      style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+    >
+      <div className="mx-auto grid min-h-[62px] max-w-xl grid-cols-5">
+        {items.map((item) => {
+          const Icon = item.icon;
+          const active = isActive(item.href);
 
-        return (
-          <Link
-            key={it.href}
-            href={it.href}
-            className={`flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px] font-medium ${
-              active ? "text-forest" : "text-muted"
-            }`}
-          >
-            <Icon className="h-5 w-5" />
-            {it.label}
-          </Link>
-        );
-      })}
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={active ? "page" : undefined}
+              className={`flex min-h-[62px] min-w-0 flex-col items-center justify-center gap-1 px-1 pt-2 text-center transition-colors ${
+                active ? "text-forest" : "text-muted"
+              }`}
+            >
+              <span
+                className={`grid h-7 w-10 place-items-center rounded-full transition-colors ${
+                  active ? "bg-forest/10" : "bg-transparent"
+                }`}
+              >
+                <Icon
+                  className="h-[19px] w-[19px]"
+                  strokeWidth={active ? 2.2 : 1.8}
+                />
+              </span>
+              <span
+                className={`max-w-full truncate text-[10px] leading-3 ${
+                  active ? "font-bold" : "font-medium"
+                }`}
+              >
+                {item.label}
+              </span>
+            </Link>
+          );
+        })}
+      </div>
     </nav>
   );
 }
