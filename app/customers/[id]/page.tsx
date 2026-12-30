@@ -98,9 +98,9 @@ export default async function CustomerPublicProfilePage({
             )}
           </div>
 
-          <div className="px-5 pb-6 sm:px-8 sm:pb-8">
-            <div className="-mt-12 flex flex-col gap-4 sm:-mt-14 sm:flex-row sm:items-end">
-              <div className="h-24 w-24 shrink-0 overflow-hidden rounded-3xl border-4 border-white bg-[#E9EFE8] shadow-md sm:h-28 sm:w-28">
+          <div className="px-5 pb-6 text-center sm:px-8 sm:pb-8">
+            <div className="flex flex-col items-center gap-3">
+              <div className="-mt-12 h-24 w-24 shrink-0 overflow-hidden rounded-full border-4 border-white bg-[#E9EFE8] shadow-md sm:-mt-14 sm:h-28 sm:w-28">
                 {profile.avatar_url ? (
                   <img
                     src={profile.avatar_url}
@@ -118,7 +118,7 @@ export default async function CustomerPublicProfilePage({
                 )}
               </div>
 
-              <div className="min-w-0 flex-1 pb-1">
+              <div className="min-w-0 w-full pb-1">
                 <h1 className="break-words text-2xl font-bold text-forest-deep sm:text-3xl">
                   {displayName}
                 </h1>
@@ -130,7 +130,7 @@ export default async function CustomerPublicProfilePage({
                 </p>
               </div>
 
-              <div className="flex gap-2 pb-1">
+              <div className="flex justify-center gap-2 pb-1">
                 {isSelf ? (
                   <Link
                     href="/profile"

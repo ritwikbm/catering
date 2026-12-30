@@ -3,9 +3,9 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { Badge } from "@/components/ui/badge";
 import {
-  ArrowLeft, ArrowRight, BriefcaseBusiness, CalendarDays, Camera,
-  CheckCircle2, ChevronRight, MapPin, Pencil, Settings, ShieldCheck,
-  Star, UtensilsCrossed, UserRound
+  ArrowRight, BriefcaseBusiness, CalendarDays, Camera,
+  CheckCircle2, MapPin, Pencil, Settings, ShieldCheck,
+  UtensilsCrossed
 } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +16,7 @@ export default async function ProfilePage() {
   if (!user) redirect("/login");
 
   const [{ data: profile }, { data: membership }] = await Promise.all([
-    supabase.from("profiles").select("full_name, phone, avatar_url, city, about").eq("id", user.id).maybeSingle(),
+    supabase.from("profiles").select("full_name, phone, avatar_url, cover_url, city, about").eq("id", user.id).maybeSingle(),
     supabase.from("vendor_members").select("vendor_id").eq("user_id", user.id).eq("is_active", true).limit(1).maybeSingle(),
   ]);
 
@@ -68,16 +68,16 @@ export default async function ProfilePage() {
             </div>
 
             <div className="px-4 pb-5 sm:px-6">
-              <div className="-mt-10 flex items-end gap-3 sm:-mt-12">
-                <div className="grid h-[76px] w-[76px] shrink-0 place-items-center overflow-hidden rounded-2xl border-[4px] border-white bg-[#F3EEE6] text-[#A45D41] shadow-md sm:h-[92px] sm:w-[92px]">
-                  {vendor.logo_url ? <img src={vendor.logo_url} alt="Business logo" className="h-full w-full object-cover" /> : <BriefcaseBusiness className="h-8 w-8" />}
+              <div className="flex flex-col items-center text-center">
+                <div className="mt-5 grid h-24 w-24 place-items-center overflow-hidden rounded-full border-4 border-white bg-[#F3EEE6] text-[#A45D41] shadow-lg sm:h-28 sm:w-28">
+                  {vendor.logo_url ? <img src={vendor.logo_url} alt="Business logo" className="h-full w-full object-cover" /> : <BriefcaseBusiness className="h-10 w-10" />}
                 </div>
-                <div className="min-w-0 flex-1 pb-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <h2 className="max-w-full truncate text-lg font-bold text-[#263A30] sm:text-xl">{vendor.business_name || "Your business"}</h2>
+                <div className="mt-3 min-w-0">
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    <h2 className="break-words text-xl font-bold text-[#263A30] sm:text-2xl">{vendor.business_name || "Your business"}</h2>
                     {verified && <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#2876D2] text-white" title="Verified business"><CheckCircle2 className="h-3.5 w-3.5" /></span>}
                   </div>
-                  <p className="mt-0.5 text-xs text-[#817D75]">{vendor.business_type?.replace(/_/g, " ") || "Catering & Event Services"}</p>
+                  <p className="mt-1 text-sm capitalize text-[#817D75]">{vendor.business_type?.replace(/_/g, " ") || "Catering & Event Services"}</p>
                 </div>
               </div>
 
@@ -150,25 +150,23 @@ export default async function ProfilePage() {
           </section>
         </>
       ) : (
-        <section className="mx-4 overflow-hidden rounded-2xl border border-[#EEE7DE] bg-white p-5 sm:mx-0">
-          <div className="flex items-center gap-3">
-            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-[#F4F0E9] text-[#A45D41]"><UserRound className="h-7 w-7" /></span>
-            <div className="min-w-0"><h2 className="truncate text-lg font-bold text-[#263A30]">{name}</h2><p className="truncate text-xs text-[#89847C]">{user.email}</p></div>
+        <section className="mx-4 overflow-hidden rounded-3xl border border-[#EEE7DE] bg-white shadow-sm sm:mx-0">
+          <div className="relative h-36 bg-[#E5EAE1] sm:h-48">
+            {profile?.cover_url ? <img src={profile.cover_url} alt="Profile cover" className="h-full w-full object-cover" /> : <div className="h-full w-full bg-gradient-to-br from-[#E8EDE5] via-[#DCE6DC] to-[#F1E9DE]" />}
           </div>
-          {profile?.about && <p className="mt-4 text-sm leading-6 text-[#686B64]">{profile.about}</p>}
-          {profile?.city && <p className="mt-3 inline-flex items-center gap-1 text-xs text-[#77766F]"><MapPin className="h-3.5 w-3.5" />{profile.city}</p>}
-          <Link href="/profile/edit" className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#B85F3D] px-4 py-3 text-sm font-semibold text-white"><Pencil className="h-4 w-4" /> Edit profile</Link>
+          <div className="px-5 pb-6 text-center sm:px-7">
+            <div className="mx-auto -mt-12 grid h-24 w-24 place-items-center overflow-hidden rounded-full border-4 border-white bg-[#E9EFE8] text-forest shadow-md sm:h-28 sm:w-28">
+              {profile?.avatar_url ? <img src={profile.avatar_url} alt={name} className="h-full w-full object-cover" /> : <span className="text-3xl font-bold">{String(name).charAt(0).toUpperCase()}</span>}
+            </div>
+            <h2 className="mt-3 break-words text-xl font-bold text-[#263A30] sm:text-2xl">{name}</h2>
+            <p className="mt-1 text-xs text-[#89847C]">{user.email}</p>
+            {profile?.city && <p className="mt-3 inline-flex items-center gap-1 text-sm text-[#77766F]"><MapPin className="h-4 w-4 text-[#B76543]" />{profile.city}</p>}
+            {profile?.about && <p className="mx-auto mt-4 max-w-xl whitespace-pre-line text-sm leading-6 text-[#686B64]">{profile.about}</p>}
+            <Link href="/profile/edit" className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#B85F3D] px-4 py-3 text-sm font-semibold text-white sm:w-auto sm:px-8"><Pencil className="h-4 w-4" /> Edit profile</Link>
+          </div>
         </section>
       )}
 
-      <section className="mx-4 mt-5 overflow-hidden rounded-2xl border border-[#EEE7DE] bg-white sm:mx-0">
-        <Link href="/profile/edit" className="flex min-h-14 items-center gap-3 px-4 py-3 hover:bg-[#FBF9F5]">
-          <UserRound className="h-4 w-4 text-[#89847C]" /><span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-[#344638]">Personal information</span><span className="block text-xs text-[#89847C]">Name, phone and account details</span></span><ChevronRight className="h-4 w-4 text-[#A69D91]" />
-        </Link>
-        <Link href="/profile/settings" className="flex min-h-14 items-center gap-3 border-t border-[#F0EBE4] px-4 py-3 hover:bg-[#FBF9F5]">
-          <Settings className="h-4 w-4 text-[#89847C]" /><span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-[#344638]">Settings</span><span className="block text-xs text-[#89847C]">Account preferences and sign out</span></span><ChevronRight className="h-4 w-4 text-[#A69D91]" />
-        </Link>
-      </section>
     </main>
   );
 }
