@@ -45,6 +45,16 @@ export default async function MessagesPage({ searchParams }: { searchParams?: an
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
+  // Mark this partner's incoming messages as read before loading the thread.
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(activePartner)) {
+    const { error: markReadError } = await supabase.rpc("mark_messages_read", {
+      p_partner_id: activePartner,
+    });
+    if (markReadError) {
+      console.error("Could not mark conversation as read:", markReadError.message);
+    }
+  }
+
   const { data: msgsRaw } = await supabase.from("messages")
     .select("id, sender_id, recipient_id, quotation_request_id, body, created_at, is_read")
     .or(`sender_id.eq.${user.id},recipient_id.eq.${user.id}`)
