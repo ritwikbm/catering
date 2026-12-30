@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Search } from "lucide-react";
+import { ArrowLeft, Bell, Search } from "lucide-react";
 import { SidebarNav } from "@/components/app/sidebar-nav";
 import { MobileBottomNav } from "@/components/app/mobile-bottom-nav";
 import { RoleSwitcher } from "@/components/app/role-switcher";
@@ -36,10 +36,10 @@ export function AppShellChrome({
     [
       "/login",
       "/register",
-      "/vendor/register",
       "/become-a-vendor",
       "/forgot-password",
     ].some((p) => pathname === p || pathname.startsWith(p + "/")) ||
+    pathname === "/vendor/register" ||
     pathname.startsWith("/auth");
 
   const dashboardHref =
@@ -113,14 +113,11 @@ export function AppShellChrome({
           <div className="mx-auto flex h-14 max-w-4xl items-center justify-between gap-3 px-4 sm:h-16 sm:px-5">
             <Link
               href={dashboardHref}
-              className="min-w-0 truncate text-sm font-semibold text-[#263A30] hover:text-[#B96748]"
+              aria-label="Back to workspace"
+              title="Back to workspace"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[#263A30] transition-colors hover:bg-[#F5F1EB] hover:text-[#B96748]"
             >
-              ← Back to{" "}
-              {role === "vendor"
-                ? "Vendor Dashboard"
-                : role === "admin"
-                  ? "Admin"
-                  : "Dashboard"}
+              <ArrowLeft className="h-5 w-5" />
             </Link>
 
             <span className="max-w-[42%] truncate text-xs text-[#89847C]">
