@@ -27,9 +27,7 @@ export async function createEventAction(
   const event_time =
     String(formData.get("event_time") || "").trim() || null;
   const guest_count = Number(formData.get("guest_count") || 0) || null;
-  const event_location = String(
-    formData.get("event_location") || ""
-  ).trim();
+  const event_location = String(formData.get("event_location") || "").trim();
   const delivery_location =
     String(formData.get("delivery_location") || "").trim() || null;
   const budget_min = Number(formData.get("budget_min") || 0) || null;
@@ -67,9 +65,7 @@ export async function createEventAction(
 
   if (error || !inserted) {
     redirect(
-      `/events/new?error=${encodeURIComponent(
-        error?.message || "failed"
-      )}`
+      `/events/new?error=${encodeURIComponent(error?.message || "failed")}`
     );
   }
 
@@ -81,7 +77,6 @@ export async function makeEventPublicAction(
   formData: FormData
 ): Promise<void> {
   const { supabase, user } = await ctx();
-
   const event_id = String(formData.get("event_id") || "").trim();
 
   if (!event_id) return;
@@ -92,9 +87,7 @@ export async function makeEventPublicAction(
     .eq("id", event_id)
     .maybeSingle();
 
-  if (!ev || ev.customer_id !== user.id) {
-    redirect("/events");
-  }
+  if (!ev || ev.customer_id !== user.id) redirect("/events");
 
   if (ev.procurement_state === "published") {
     redirect(`/events/${event_id}?error=already_published`);
@@ -125,9 +118,7 @@ export async function addEventItemAction(
     .map((x) => String(x))
     .filter(Boolean);
 
-  if (!event_id || !name) {
-    redirect(`/events/${event_id}?error=missing`);
-  }
+  if (!event_id || !name) redirect(`/events/${event_id}?error=missing`);
 
   const { data: ev } = await supabase
     .from("events")
@@ -135,9 +126,7 @@ export async function addEventItemAction(
     .eq("id", event_id)
     .maybeSingle();
 
-  if (!ev || ev.customer_id !== user.id) {
-    redirect("/events");
-  }
+  if (!ev || ev.customer_id !== user.id) redirect("/events");
 
   if (ev.procurement_state === "published") {
     redirect(`/events/${event_id}?error=already_published`);
@@ -217,9 +206,7 @@ export async function configureProcurementAction(
     .eq("id", event_id)
     .maybeSingle();
 
-  if (!ev || ev.customer_id !== user.id) {
-    redirect("/events");
-  }
+  if (!ev || ev.customer_id !== user.id) redirect("/events");
 
   if (ev.procurement_state === "published") {
     redirect(`/events/${event_id}?error=already_published`);
@@ -314,7 +301,6 @@ export async function configureProcurementAction(
     .eq("event_id", event_id)
     .is("quotation_request_id", null);
 
-  // Load only verified vendors.
   const { data: vendorsRaw } = await supabase
     .from("vendors")
     .select("id, business_type")
@@ -322,7 +308,6 @@ export async function configureProcurementAction(
 
   const vendors = (vendorsRaw ?? []) as any[];
 
-  // Check whether a vendor is eligible for the procurement structure.
   const vendorMatchesProcurement = (vendor: any) => {
     const matchesItem = (item: any) => {
       const eligibleTypes = Array.isArray(item.eligible_vendor_types)
@@ -335,12 +320,10 @@ export async function configureProcurementAction(
       );
     };
 
-    // Complete Order: vendor must be eligible for every item.
     if (structure === "complete") {
       return items.every(matchesItem);
     }
 
-    // Item-wise: vendor must be eligible for at least one item.
     return items.some(matchesItem);
   };
 
@@ -360,7 +343,6 @@ export async function configureProcurementAction(
       .map((vendor) => String(vendor.id));
   }
 
-  // Do not publish a request if no verified eligible vendor exists.
   if (eligibleVendorIds.length === 0) {
     await supabase
       .from("event_items")
@@ -481,9 +463,7 @@ export async function createEventVendorRequestAction(
     .eq("id", event_id)
     .maybeSingle();
 
-  if (!ev || ev.customer_id !== user.id) {
-    redirect("/events");
-  }
+  if (!ev || ev.customer_id !== user.id) redirect("/events");
 
   const { data: newReq, error: reqErr } = await supabase
     .from("quotation_requests")
@@ -594,13 +574,20 @@ export async function cancelSuborderAction(
     );
   }
 
-  await supabase
-    .from("orders")
-    .update({
-      status: "cancelled",
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", order_id);
+  const { error: cancelError } = await supabase.rpc(
+    "update_order_status",
+    {
+      p_order_id: order_id,
+      p_new_status: "cancelled",
+      p_note: "Customer cancelled the event suborder",
+    }
+  );
+
+  if (cancelError) {
+    redirect(
+      `/events/${event_id || order.event_id}?error=cannot_cancel`
+    );
+  }
 
   const { data: vms } = await supabase
     .from("vendor_members")

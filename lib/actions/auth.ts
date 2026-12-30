@@ -9,48 +9,104 @@ export type ActionResult =
   | { success: true }
   | null;
 
+function safeInternalPath(value: FormDataEntryValue | null): string {
+  const path = String(value || "").trim();
+
+  if (
+    !path ||
+    !path.startsWith("/") ||
+    path.startsWith("//") ||
+    path.includes("\\")
+  ) {
+    return "/dashboard";
+  }
+
+  return path;
+}
+
 export async function registerAction(
   _prev: ActionResult,
   formData: FormData
 ): Promise<ActionResult> {
   const raw = Object.fromEntries(formData);
   const parsed = registerSchema.safeParse(raw);
-  if (!parsed.success) return { error: parsed.error.flatten().fieldErrors };
 
-  const { accountType, fullName, email, phone, password, companyName, businessName } = parsed.data;
+  if (!parsed.success) {
+    return { error: parsed.error.flatten().fieldErrors };
+  }
+
+  const {
+    accountType,
+    fullName,
+    email,
+    phone,
+    password,
+    companyName,
+    businessName,
+  } = parsed.data;
+
   const supabase = createClient();
+
+  const metadata: Record<string, unknown> = {
+    full_name: fullName,
+    phone,
+    role: accountType === "vendor" ? "vendor" : "customer",
+  };
+
+  if (accountType === "vendor") {
+    metadata.business_name = businessName || `${fullName}'s Catering`;
+    metadata.business_type = "catering_company";
+    metadata.city = process.env.NEXT_PUBLIC_DEFAULT_CITY ?? "Dhaka";
+    metadata.district =
+      process.env.NEXT_PUBLIC_DEFAULT_DISTRICT ?? "Dhaka";
+  }
 
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { data: { full_name: fullName, phone } },
+    options: { data: metadata },
   });
 
-  if (error) return { error: { _form: [error.message] } };
-  if (!data.user) return { error: { _form: ["Signup failed. Please try again."] } };
+  if (error) {
+    return { error: { _form: [error.message] } };
+  }
 
-  if (!data.session) {
-    return {
-      error: { _form: ["Please check your email to confirm your account, then log in."] },
-    };
+  if (!data.user) {
+    return { error: { _form: ["Signup failed. Please try again."] } };
   }
 
   if (accountType === "vendor") {
-    const { error: rpcErr } = await supabase.rpc("register_vendor", {
-      p_business_name: businessName || `${fullName}'s Catering`,
-      p_city: process.env.NEXT_PUBLIC_DEFAULT_CITY ?? "Dhaka",
-      p_district: process.env.NEXT_PUBLIC_DEFAULT_DISTRICT ?? "Dhaka",
-      p_business_type: "catering_company",
-    });
-    if (rpcErr) return { error: { _form: [rpcErr.message] } };
-    redirect("/vendor/onboarding");
+    if (!data.session) {
+      redirect(
+        "/login?check_email=1&role=vendor&next=%2Fvendor%2Fonboarding"
+      );
+    }
+
+    redirect("/vendor/onboarding?welcome=1");
+  }
+
+  if (!data.session) {
+    return {
+      error: {
+        _form: [
+          "Please check your email to confirm your account, then log in.",
+        ],
+      },
+    };
   }
 
   if (accountType === "corporate") {
-    const { error: rpcErr } = await supabase.rpc("register_corporate_account", {
-      p_company_name: companyName || fullName,
-    });
-    if (rpcErr) return { error: { _form: [rpcErr.message] } };
+    const { error: rpcErr } = await supabase.rpc(
+      "register_corporate_account",
+      {
+        p_company_name: companyName || fullName,
+      }
+    );
+
+    if (rpcErr) {
+      return { error: { _form: [rpcErr.message] } };
+    }
+
     redirect("/corporate/dashboard");
   }
 
@@ -62,14 +118,26 @@ export async function loginAction(
   formData: FormData
 ): Promise<ActionResult> {
   const parsed = loginSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { error: parsed.error.flatten().fieldErrors };
+
+  if (!parsed.success) {
+    return { error: parsed.error.flatten().fieldErrors };
+  }
 
   const { email, password } = parsed.data;
-  const supabase = createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const nextPath = safeInternalPath(formData.get("next"));
 
-  if (error) return { error: { _form: [error.message] } };
-  redirect("/dashboard");
+  const supabase = createClient();
+
+  const { error } = await supabase.auth.signInWithPassword({
+    email,
+    password,
+  });
+
+  if (error) {
+    return { error: { _form: [error.message] } };
+  }
+
+  redirect(nextPath);
 }
 
 export async function signOutAction() {

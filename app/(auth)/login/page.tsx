@@ -1,51 +1,46 @@
-"use client";
 
-import { useFormState, useFormStatus } from "react-dom";
 import Link from "next/link";
-import { loginAction, type ActionResult } from "@/lib/actions/auth";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import LoginForm from "../../../components/auth/login-form";
 
-function SubmitButton() {
-  const { pending } = useFormStatus();
+type LoginSearchParams = {
+  next?: string;
+  check_email?: string;
+  role?: string;
+  error?: string;
+};
+
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams?: Promise<LoginSearchParams> | LoginSearchParams;
+}) {
+  const params = (await Promise.resolve(searchParams)) || {};
+
   return (
-    <Button type="submit" className="w-full" disabled={pending}>
-      {pending ? "Signing in…" : "Sign in"}
-    </Button>
-  );
-}
+    <div className="mx-auto flex w-full max-w-md flex-col justify-center px-4 py-10 sm:py-16">
+      <h1 className="text-2xl font-semibold text-forest-deep">
+        Welcome back
+      </h1>
 
-export default function LoginPage() {
-  const [state, formAction] = useFormState<ActionResult, FormData>(loginAction, null);
-  const errors = state && "error" in state ? state.error : {};
+      <p className="mt-1 text-sm text-muted">
+        Sign in to manage your bookings and enquiries.
+      </p>
 
-  return (
-    <div className="mx-auto flex max-w-md flex-col justify-center px-4 py-16">
-      <h1 className="text-2xl font-semibold text-forest-deep">Welcome back</h1>
-      <p className="mt-1 text-sm text-muted">Sign in to manage your bookings and enquiries.</p>
-
-      <form action={formAction} className="mt-8 space-y-4">
-        {errors._form && (
-          <p className="rounded-xl bg-terracotta-soft px-4 py-2 text-sm text-terracotta">
-            {errors._form[0]}
-          </p>
-        )}
-        <div>
-          <label htmlFor="email" className="text-sm font-medium">Email</label>
-          <Input id="email" name="email" type="email" required autoComplete="email" />
-          {errors.email && <p className="mt-1 text-xs text-terracotta">{errors.email[0]}</p>}
-        </div>
-        <div>
-          <label htmlFor="password" className="text-sm font-medium">Password</label>
-          <Input id="password" name="password" type="password" required autoComplete="current-password" />
-          {errors.password && <p className="mt-1 text-xs text-terracotta">{errors.password[0]}</p>}
-        </div>
-        <SubmitButton />
-      </form>
+      <LoginForm
+        nextPath={params.next || "/dashboard"}
+        showCheckEmail={params.check_email === "1"}
+        isVendor={params.role === "vendor"}
+        confirmationError={params.error === "confirmation"}
+      />
 
       <p className="mt-6 text-center text-sm text-muted">
         New to CaterHub?{" "}
-        <Link href="/register" className="font-medium text-forest hover:underline">Create an account</Link>
+        <Link
+          href="/register"
+          className="font-medium text-forest hover:underline"
+        >
+          Create an account
+        </Link>
       </p>
     </div>
   );

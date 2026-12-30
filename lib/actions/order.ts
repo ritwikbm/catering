@@ -28,7 +28,14 @@ const orderSchema = z.object({
 
 const paymentProofSchema = z.object({
   order_id: z.string().uuid("Invalid order"),
-  method: z.string().trim().min(1, "Select payment method"),
+  method: z.enum([
+    "bkash",
+    "nagad",
+    "card",
+    "bank_transfer",
+    "cash",
+    "manual",
+  ]),
   provider_ref: z.string().trim().min(3, "Enter a valid transaction reference"),
 });
 
@@ -58,61 +65,57 @@ export async function createMenuOrderAction(
   _prev: OrderActionResult,
   formData: FormData
 ): Promise<OrderActionResult> {
-  const supabase = createClient();
+  const supabase: any = createClient();
+
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
   if (!user) redirect("/login");
 
-  const raw = Object.fromEntries(formData);
-  const parsed = orderSchema.safeParse(raw);
+  const parsed = orderSchema.safeParse(Object.fromEntries(formData));
+
   if (!parsed.success) {
     return { error: parsed.error.flatten().fieldErrors };
   }
 
   const d = parsed.data;
 
+  // Fetch available menu items to validate the submitted form.
+  // The RPC independently rechecks availability, ownership and price.
   const { data: menuItems, error: menuErr } = await supabase
     .from("menu_items")
-    .select("id, vendor_id, name, price, serving_size, min_quantity, is_available")
+    .select("id, name, min_quantity, is_available")
     .eq("vendor_id", d.vendor_id)
     .eq("is_available", true);
 
   if (menuErr || !menuItems) {
-    return { error: { _form: ["Could not load vendor menu"] } };
+    return {
+      error: { _form: ["Could not load vendor menu"] },
+    };
   }
 
-  const selectedItems: {
-    menu_item_id: string;
-    name: string;
-    quantity: number;
-    unit_price: number;
-    line_total: number;
-  }[] = [];
+  const selectedItems: { menu_item_id: string; quantity: number }[] = [];
 
   for (const item of menuItems) {
-    const selected = formData.get(`select_${item.id}`);
-    if (!selected) continue;
+    if (!formData.get(`select_${item.id}`)) continue;
 
-    const qty = Number(formData.get(`qty_${item.id}`) || 0);
-    const minQty = Number(item.min_quantity || 1);
+    const quantity = Number(formData.get(`qty_${item.id}`) || 0);
+    const minimum = Number(item.min_quantity || 1);
 
-    if (!Number.isFinite(qty) || qty < minQty) {
+    if (!Number.isFinite(quantity) || quantity < minimum) {
       return {
         error: {
-          _form: [`Quantity for "${item.name}" must be at least ${minQty}`],
+          _form: [
+            `Quantity for "${item.name}" must be at least ${minimum}`,
+          ],
         },
       };
     }
 
-    const unitPrice = Number(item.price || 0);
     selectedItems.push({
       menu_item_id: item.id,
-      name: item.name,
-      quantity: qty,
-      unit_price: unitPrice,
-      line_total: qty * unitPrice,
+      quantity,
     });
   }
 
@@ -124,83 +127,51 @@ export async function createMenuOrderAction(
     };
   }
 
-  const subtotal = selectedItems.reduce((sum, it) => sum + it.line_total, 0);
-  const orderNumber = `ORD-${Date.now().toString().slice(-6)}-${Math.random()
-    .toString(36)
-    .slice(2, 5)
-    .toUpperCase()}`;
+  const { data: orderId, error: orderError } = await supabase.rpc(
+    "create_customer_menu_order",
+    {
+      p_vendor_id: d.vendor_id,
+      p_event_type: d.event_type,
+      p_event_date: d.event_date,
+      p_event_time: d.event_time || null,
+      p_guest_count: d.guest_count,
+      p_delivery_address: d.delivery_address,
+      p_special_instructions: d.special_instructions || null,
+      p_items: selectedItems,
+    }
+  );
 
-  const { data: order, error: orderErr } = await supabase
-    .from("orders")
-    .insert({
-      order_number: orderNumber,
-      customer_id: user.id,
-      vendor_id: d.vendor_id,
-      status: "awaiting_confirmation",
-      payment_status: "unpaid",
-      event_type: d.event_type,
-      event_date: d.event_date,
-      event_time: d.event_time || null,
-      guest_count: d.guest_count,
-      delivery_address: d.delivery_address,
-      special_instructions: d.special_instructions || null,
-      subtotal,
-      discount_total: 0,
-      delivery_charge: 0,
-      service_charge: 0,
-      tax_total: 0,
-      platform_commission: 0,
-      vendor_payable: subtotal,
-      grand_total: subtotal,
-      currency: "BDT",
-      ordering_method: "menu_direct",
-    })
-    .select("id")
-    .single();
-
-  if (orderErr || !order) {
+  if (orderError || !orderId) {
     return {
       error: {
-        _form: [orderErr?.message || "Failed to create order"],
+        _form: [
+          orderError?.message || "Failed to create menu order",
+        ],
       },
     };
   }
 
-  const orderItemsRows = selectedItems.map((it, idx) => ({
-    order_id: order.id,
-    description: it.name,
-    quantity: it.quantity,
-    unit_price: it.unit_price,
-    per_person: false,
-    line_total: it.line_total,
-    sort_order: idx,
-  }));
-
-  const { error: itemsErr } = await supabase
-    .from("order_items")
-    .insert(orderItemsRows);
-
-  if (itemsErr) {
-    await supabase.from("orders").delete().eq("id", order.id);
-    return { error: { _form: [itemsErr.message] } };
-  }
-
   revalidatePath("/orders");
   revalidatePath("/dashboard");
-  redirect(`/orders/${order.id}?created=1`);
+  revalidatePath("/vendor/my-work");
+
+  redirect(`/orders/${orderId}?created=1`);
 }
 
 export async function submitPaymentProofAction(
   _prev: ActionResult,
   formData: FormData
 ): Promise<ActionResult> {
-  const supabase = createClient();
+  const supabase: any = createClient();
+
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return { error: { _form: ["Please login to submit payment proof"] } };
+    return {
+      error: { _form: ["Please login to submit payment proof"] },
+    };
   }
 
   const parsed = paymentProofSchema.safeParse({
@@ -217,49 +188,40 @@ export async function submitPaymentProofAction(
 
   const { data: order } = await supabase
     .from("orders")
-    .select("id, customer_id, grand_total, payment_status")
+    .select("id, customer_id")
     .eq("id", order_id)
     .maybeSingle();
 
-  if (order?.customer_id !== user.id) {
-    return { error: { _form: ["Order not found or unauthorized"] } };
+  if (!order || order.customer_id !== user.id) {
+    return {
+      error: { _form: ["Order not found or unauthorized"] },
+    };
   }
 
-  if (["paid", "refunded"].includes(String(order.payment_status))) {
-    return { error: { _form: ["This order cannot accept another payment proof"] } };
+  const { error: paymentError } = await supabase.rpc(
+    "submit_manual_payment",
+    {
+      p_order_id: order_id,
+      p_method: method,
+      p_provider_ref: provider_ref,
+    }
+  );
+
+  if (paymentError) {
+    return {
+      error: { _form: [paymentError.message] },
+    };
   }
 
-  const { error: payErr } = await supabase.from("payments").insert({
-    order_id: order.id,
-    amount: Number(order.grand_total),
-    method,
-    status: "initiated",
-    provider_ref,
-  });
-
-  if (payErr) {
-    return { error: { _form: [payErr.message] } };
-  }
-
-  await supabase
-    .from("orders")
-    .update({ payment_status: "pending" })
-    .eq("id", order.id)
-    .eq("customer_id", user.id);
-
-  revalidatePath(`/orders/${order.id}`);
+  revalidatePath(`/orders/${order_id}`);
   revalidatePath("/dashboard");
+
   return { success: true };
 }
 
-/**
- * Order status changes are restricted by role:
- * - Customers cannot change order status.
- * - Vendors can only move an order through the next delivery stage.
- * - Admins can apply an allowed status when operationally necessary.
- */
 export async function updateOrderStatusAction(formData: FormData) {
-  const supabase = createClient();
+  const supabase: any = createClient();
+
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -269,7 +231,10 @@ export async function updateOrderStatusAction(formData: FormData) {
   const orderId = String(
     formData.get("order_id") || formData.get("id") || ""
   ).trim();
+
   const status = String(formData.get("status") || "").trim();
+
+  const note = String(formData.get("note") || "").trim() || null;
 
   if (
     !orderId ||
@@ -282,7 +247,7 @@ export async function updateOrderStatusAction(formData: FormData) {
 
   const { data: order } = await supabase
     .from("orders")
-    .select("id, customer_id, vendor_id, status")
+    .select("id, vendor_id, status")
     .eq("id", orderId)
     .maybeSingle();
 
@@ -290,28 +255,30 @@ export async function updateOrderStatusAction(formData: FormData) {
 
   const [{ data: isAdmin }, { data: isVendor }] = await Promise.all([
     supabase.rpc("is_admin"),
-    supabase.rpc("is_vendor_member", { p_vendor: order.vendor_id }),
+    supabase.rpc("is_vendor_member", {
+      p_vendor: order.vendor_id,
+    }),
   ]);
 
   const currentStatus = String(order.status || "");
 
   if (Boolean(isAdmin)) {
-    // Admin may correct an operational status, but cannot submit unknown values.
+    // Admin authorization and status validation are enforced again by the RPC.
   } else if (Boolean(isVendor)) {
     const permittedNextStatuses = VENDOR_TRANSITIONS[currentStatus] || [];
+
     if (!permittedNextStatuses.includes(status)) return;
   } else {
-    // Being the customer does not grant permission to alter order status.
     return;
   }
 
   if (currentStatus === status) return;
 
-  const { error } = await supabase
-    .from("orders")
-    .update({ status, updated_at: new Date().toISOString() })
-    .eq("id", orderId)
-    .eq("status", currentStatus);
+  const { error } = await supabase.rpc("update_order_status", {
+    p_order_id: orderId,
+    p_new_status: status,
+    p_note: note,
+  });
 
   if (error) return;
 
@@ -324,7 +291,8 @@ export async function updateOrderStatusAction(formData: FormData) {
 }
 
 export async function confirmManualPaymentAction(formData: FormData) {
-  const supabase = createClient();
+  const supabase: any = createClient();
+
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -332,34 +300,21 @@ export async function confirmManualPaymentAction(formData: FormData) {
   if (!user) return;
 
   const { data: isAdmin } = await supabase.rpc("is_admin");
+
   if (!isAdmin) return;
 
   const paymentId = String(formData.get("payment_id") || "").trim();
+
   if (!paymentId) return;
 
-  const { data: payment } = await supabase
-    .from("payments")
-    .select("id, order_id")
-    .eq("id", paymentId)
-    .maybeSingle();
+  const { error } = await supabase.rpc("confirm_manual_payment", {
+    p_payment_id: paymentId,
+  });
 
-  if (!payment) return;
-
-  const { error: paymentError } = await supabase
-    .from("payments")
-    .update({ status: "confirmed" })
-    .eq("id", paymentId);
-
-  if (paymentError) return;
-
-  if (payment.order_id) {
-    await supabase
-      .from("orders")
-      .update({ payment_status: "paid" })
-      .eq("id", payment.order_id);
-
-    revalidatePath(`/orders/${payment.order_id}`);
-  }
+  if (error) return;
 
   revalidatePath("/admin");
+  revalidatePath("/admin/confirmations");
+  revalidatePath("/orders");
+  revalidatePath("/dashboard");
 }
