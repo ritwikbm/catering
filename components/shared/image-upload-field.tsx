@@ -92,6 +92,22 @@ export function ImageUploadField({
         <p className="mt-1 text-xs text-[#89847C]">{helperText}</p>
       </div>
 
+      {clickablePreview && !hasCurrentImages && !multiple && (
+        <button
+          type="button"
+          onClick={() => inputRef.current?.click()}
+          aria-label={`Choose ${label.toLowerCase()}`}
+          className={`group relative block w-full overflow-hidden rounded-2xl border border-dashed border-[#C9D3C8] bg-[#F1F3EF] text-[#34513E] transition-colors hover:bg-[#E8EDE5] ${
+            previewAspect === "square" ? "aspect-square max-w-[220px]" : "aspect-[16/7]"
+          }`}
+        >
+          <span className="absolute inset-0 flex items-center justify-center gap-2 bg-black/10 text-sm font-semibold text-[#34513E] transition-colors group-hover:bg-black/15">
+            <Upload className="h-4 w-4" />
+            Add {label}
+          </span>
+        </button>
+      )}
+
       {hasCurrentImages && (
         <div
           className={
@@ -119,7 +135,7 @@ export function ImageUploadField({
                       className="h-full w-full object-cover"
                     />
                   </div>
-                  <span className="absolute inset-0 flex items-center justify-center gap-2 bg-black/0 text-sm font-semibold text-white opacity-0 transition-all group-hover:bg-black/35 group-hover:opacity-100 focus-visible:bg-black/40 focus-visible:opacity-100">
+                  <span className="absolute inset-0 flex items-center justify-center gap-2 bg-black/20 text-sm font-semibold text-white opacity-100 transition-all sm:bg-black/0 sm:opacity-0 sm:group-hover:bg-black/35 sm:group-hover:opacity-100 focus-visible:bg-black/40 focus-visible:opacity-100">
                     <Upload className="h-4 w-4" />
                     Change photo
                   </span>
@@ -157,7 +173,7 @@ export function ImageUploadField({
               key={`${url}-${index}`}
               className="relative overflow-hidden rounded-2xl border border-[#D8E2D8] bg-[#F5F7F3]"
             >
-              <div className={previewAspect === "square" ? "aspect-square" : "aspect-[16/7]"}>
+              <div className={multiple || previewAspect === "square" ? "aspect-square" : "aspect-[16/7]"}>
                 <img
                   src={url}
                   alt={`Selected image ${index + 1}`}
