@@ -36,7 +36,7 @@ export default async function VendorProfileBuilderPage({
     return (
       <div className="mx-auto max-w-2xl px-4 py-12">
         <h1 className="text-2xl font-semibold text-forest-deep">
-          My Business Profile
+          Edit Business Profile
         </h1>
         <p className="mt-2 text-sm text-muted">
           You do not have an active vendor business profile yet. Complete
@@ -131,6 +131,12 @@ export default async function VendorProfileBuilderPage({
 
           <div className="mt-3 flex flex-wrap gap-2">
             <Link
+              href="/vendor/settings"
+              className="rounded-xl border border-charcoal/15 bg-white px-3 py-2 text-xs font-medium hover:bg-gray-50"
+            >
+              Settings
+            </Link>
+            <Link
               href="/vendor/menu"
               className="rounded-xl border border-charcoal/15 bg-white px-3 py-2 text-xs font-medium hover:bg-gray-50"
             >
@@ -154,6 +160,36 @@ export default async function VendorProfileBuilderPage({
         encType="multipart/form-data"
         className="mt-6 space-y-6 rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card sm:p-6"
       >
+
+        <section className="space-y-5 rounded-2xl border border-charcoal/10 bg-[#FCFAF7] p-4 sm:p-5">
+          <div>
+            <h2 className="text-base font-semibold text-forest-deep">Profile photos</h2>
+            <p className="mt-1 text-xs text-muted">Tap the cover or business logo itself to choose a new image from your device.</p>
+          </div>
+          <ImageUploadField
+            name="cover"
+            label="Cover photo"
+            currentImages={vendor.cover_url ? [vendor.cover_url] : []}
+            removalName="remove_cover"
+            multiple={false}
+            clickablePreview
+            previewAspect="cover"
+            helperText="Tap the cover image to change it. JPG, PNG or WebP · Max 5 MB."
+          />
+          <div className="border-t border-charcoal/10 pt-5">
+            <ImageUploadField
+              name="logo"
+              label="Business profile picture"
+              currentImages={vendor.logo_url ? [vendor.logo_url] : []}
+              removalName="remove_logo"
+              multiple={false}
+              clickablePreview
+              previewAspect="square"
+              helperText="Tap the image to change it. JPG, PNG or WebP · Max 5 MB."
+            />
+          </div>
+        </section>
+
         <section className="grid gap-4 sm:grid-cols-2">
           <label className="text-sm font-medium">
             Business name *
@@ -291,35 +327,6 @@ export default async function VendorProfileBuilderPage({
               className="mt-2 h-11 w-full rounded-xl border border-charcoal/15 px-3 text-sm"
             />
           </label>
-        </section>
-
-        <section className="space-y-5 rounded-2xl border border-charcoal/10 bg-[#FCFAF7] p-4 sm:p-5">
-          <div>
-            <h2 className="text-base font-semibold text-forest-deep">Profile photos</h2>
-            <p className="mt-1 text-xs text-muted">Tap the cover or business logo itself to choose a new image from your device.</p>
-          </div>
-          <ImageUploadField
-            name="cover"
-            label="Cover photo"
-            currentImages={vendor.cover_url ? [vendor.cover_url] : []}
-            removalName="remove_cover"
-            multiple={false}
-            clickablePreview
-            previewAspect="cover"
-            helperText="Tap the cover image to change it. JPG, PNG or WebP · Max 5 MB."
-          />
-          <div className="border-t border-charcoal/10 pt-5">
-            <ImageUploadField
-              name="logo"
-              label="Business profile picture"
-              currentImages={vendor.logo_url ? [vendor.logo_url] : []}
-              removalName="remove_logo"
-              multiple={false}
-              clickablePreview
-              previewAspect="square"
-              helperText="Tap the image to change it. JPG, PNG or WebP · Max 5 MB."
-            />
-          </div>
         </section>
 
         <section className="space-y-5 border-t border-charcoal/10 pt-5">
