@@ -30,6 +30,7 @@ html {
 
 body {
   min-height: 100vh;
+  min-height: 100dvh;
   margin: 0;
   background: var(--ch-cream);
   color: var(--ch-charcoal);
@@ -121,7 +122,7 @@ textarea {
 
 /* Better mobile scrolling */
 body {
-  overscroll-behavior-y: none;
+  overscroll-behavior-y: auto;
   -webkit-overflow-scrolling: touch;
 }
 

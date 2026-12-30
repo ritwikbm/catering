@@ -3,10 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   Search,
-  Package,
   CalendarDays,
-  MessageSquare,
-  Bell,
   ArrowRight,
   Plus,
   ClipboardList,
@@ -146,7 +143,7 @@ export default async function CustomerDashboardPage() {
       {/* Simple service shortcuts */}
       <section>
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold text-[#263A30]">
+          <h2 className="text-lg font-semibold text-[#263A30] sm:text-xl">
             Arrange your catering
           </h2>
           <Link
@@ -184,8 +181,8 @@ export default async function CustomerDashboardPage() {
         <SectionHeading
           title="Catering requests"
           description="Quotes and proposals you have requested."
-          href="/dashboard/activity"
-          linkLabel="View activity"
+          href="/dashboard/activity?tab=requests"
+          linkLabel="See all requests"
         />
 
         {requests.length === 0 ? (
@@ -228,8 +225,8 @@ export default async function CustomerDashboardPage() {
         <SectionHeading
           title="Your orders"
           description="Confirmed and ongoing catering orders."
-          href="/dashboard/activity"
-          linkLabel="View activity"
+          href="/dashboard/orders"
+          linkLabel="See all orders"
         />
 
         {orders.length === 0 ? (
@@ -283,7 +280,7 @@ export default async function CustomerDashboardPage() {
           title="Your events"
           description="Events you have created and are planning."
           href="/dashboard/events"
-          linkLabel="View all"
+          linkLabel="See all events"
         />
 
         {events.length === 0 ? (
@@ -326,44 +323,6 @@ export default async function CustomerDashboardPage() {
         )}
       </section>
 
-      {/* Account shortcuts */}
-      <section className="border-t border-[#EAE4DB] pt-5">
-        <div className="flex flex-wrap gap-2 text-xs text-[#77746E]">
-          <Link
-            href="/messages"
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 hover:bg-white hover:text-[#263A30]"
-          >
-            <MessageSquare className="h-4 w-4" />
-            Messages
-            {Number(unreadMessages || 0) > 0 && (
-              <span className="rounded-full bg-[#C86B4A] px-1.5 py-0.5 text-[10px] font-semibold text-white">
-                {unreadMessages}
-              </span>
-            )}
-          </Link>
-
-          <Link
-            href="/notifications"
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 hover:bg-white hover:text-[#263A30]"
-          >
-            <Bell className="h-4 w-4" />
-            Notifications
-            {Number(unreadNotifications || 0) > 0 && (
-              <span className="rounded-full bg-[#C86B4A] px-1.5 py-0.5 text-[10px] font-semibold text-white">
-                {unreadNotifications}
-              </span>
-            )}
-          </Link>
-
-          <Link
-            href="/packages"
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 hover:bg-white hover:text-[#263A30]"
-          >
-            <Package className="h-4 w-4" />
-            Fixed packages
-          </Link>
-        </div>
-      </section>
     </main>
   );
 }
@@ -388,10 +347,10 @@ function ActionLink({
         {icon}
       </span>
       <span className="min-w-0">
-        <span className="block text-sm font-semibold text-[#263A30]">
+        <span className="block text-base font-semibold text-[#263A30]">
           {title}
         </span>
-        <span className="mt-1 block text-xs leading-5 text-[#89847C]">
+        <span className="mt-1 block text-sm leading-5 text-[#89847C]">
           {description}
         </span>
       </span>
@@ -415,7 +374,7 @@ function SectionHeading({
     <div className="mb-3 flex items-end justify-between gap-3">
       <div className="min-w-0">
         <h2 className="text-base font-semibold text-[#263A30]">{title}</h2>
-        <p className="mt-1 text-xs leading-5 text-[#89847C]">{description}</p>
+        <p className="mt-1 text-sm leading-6 text-[#89847C]">{description}</p>
       </div>
       <Link
         href={href}
