@@ -3,17 +3,12 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   Search,
-  CalendarDays,
   ArrowRight,
   Plus,
   ClipboardList,
-  ShoppingBag,
-  MapPin,
-  Users,
   Utensils,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { formatBDT } from "@/lib/utils";
 import { customerStatusLabel } from "@/lib/status-labels";
 
 export const dynamic = "force-dynamic";
@@ -49,28 +44,12 @@ export default async function CustomerDashboardPage() {
 
   const [
     { data: requestsRaw },
-    { data: eventsRaw },
-    { data: ordersRaw },
     { count: unreadMessages },
     { count: unreadNotifications },
   ] = await Promise.all([
     supabase
       .from("quotation_requests")
       .select("id, title, event_type, event_date, guest_count, status, created_at")
-      .eq("customer_id", user.id)
-      .order("created_at", { ascending: false })
-      .limit(5),
-
-    supabase
-      .from("events")
-      .select("id, event_name, event_date, guest_count, event_location")
-      .eq("customer_id", user.id)
-      .order("event_date", { ascending: true })
-      .limit(5),
-
-    supabase
-      .from("orders")
-      .select("id, order_number, status, grand_total, event_date, vendors(business_name)")
       .eq("customer_id", user.id)
       .order("created_at", { ascending: false })
       .limit(5),
@@ -88,8 +67,6 @@ export default async function CustomerDashboardPage() {
   ]);
 
   const requests: any[] = requestsRaw ?? [];
-  const events: any[] = eventsRaw ?? [];
-  const orders: any[] = ordersRaw ?? [];
 
   const displayName =
     user.user_metadata?.full_name ||
@@ -98,8 +75,7 @@ export default async function CustomerDashboardPage() {
     "there";
 
   const firstName = String(displayName).trim().split(/\s+/)[0];
-  const hasActivity =
-    requests.length > 0 || orders.length > 0 || events.length > 0;
+  const hasActivity = requests.length > 0;
 
   return (
     <main className="mx-auto w-full max-w-5xl space-y-8 pb-5 sm:space-y-10">
@@ -181,8 +157,8 @@ export default async function CustomerDashboardPage() {
         <SectionHeading
           title="Catering requests"
           description="Quotes and proposals you have requested."
-          href="/dashboard/activity?tab=requests"
-          linkLabel="See all requests"
+          href={requests.length > 0 ? "/dashboard/activity?tab=requests" : undefined}
+          linkLabel={requests.length > 0 ? "See all requests" : undefined}
         />
 
         {requests.length === 0 ? (
@@ -211,109 +187,6 @@ export default async function CustomerDashboardPage() {
                       <span>{request.guest_count} guests</span>
                     ) : null}
                     <span>{customerStatusLabel(request.status)}</span>
-                  </p>
-                </div>
-                <ArrowRight className="h-4 w-4 shrink-0 text-[#B7AEA2] transition-transform group-hover:translate-x-1" />
-              </Link>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* Orders */}
-      <section>
-        <SectionHeading
-          title="Your orders"
-          description="Confirmed and ongoing catering orders."
-          href="/dashboard/orders"
-          linkLabel="See all orders"
-        />
-
-        {orders.length === 0 ? (
-          <EmptySection
-            title="No orders yet"
-            description="Orders you place with caterers will be listed here."
-            actionHref="/caterers"
-            actionLabel="Find a caterer"
-          />
-        ) : (
-          <div className="divide-y divide-[#F0EBE4] overflow-hidden rounded-xl border border-[#EAE4DB] bg-white">
-            {orders.map((order) => (
-              <Link
-                key={order.id}
-                href={`/orders/${order.id}`}
-                className="group flex min-h-[76px] items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-[#FCFAF7] sm:px-5"
-              >
-                <div className="flex min-w-0 flex-1 items-center gap-3">
-                  <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#F0F4EF] text-[#42614A]">
-                    <ShoppingBag className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-[#263A30]">
-                      Order #{order.order_number}
-                    </p>
-                    <p className="mt-1 truncate text-xs text-[#89847C]">
-                      {order.vendors?.business_name || "Caterer"}
-                      {order.event_date ? ` · ${order.event_date}` : ""}
-                    </p>
-                    <p className="mt-1 text-[11px] text-[#77746E]">
-                      {customerStatusLabel(order.status)}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="shrink-0 text-right">
-                  <p className="text-sm font-semibold text-[#263A30]">
-                    {formatBDT(Number(order.grand_total || 0))}
-                  </p>
-                  <ArrowRight className="ml-auto mt-1 h-3.5 w-3.5 text-[#B7AEA2] transition-transform group-hover:translate-x-1" />
-                </div>
-              </Link>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* Events */}
-      <section>
-        <SectionHeading
-          title="Your events"
-          description="Events you have created and are planning."
-          href="/dashboard/events"
-          linkLabel="See all events"
-        />
-
-        {events.length === 0 ? (
-          <EmptySection
-            title="No events created yet"
-            description="Create an event to organise catering for a wedding, party, or gathering."
-            actionHref="/events/new"
-            actionLabel="Create an event"
-          />
-        ) : (
-          <div className="divide-y divide-[#F0EBE4] overflow-hidden rounded-xl border border-[#EAE4DB] bg-white">
-            {events.map((event) => (
-              <Link
-                key={event.id}
-                href={`/events/${event.id}`}
-                className="group flex min-h-[76px] items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-[#FCFAF7] sm:px-5"
-              >
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-[#263A30]">
-                    {event.event_name}
-                  </p>
-                  <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#89847C]">
-                    <span>{event.event_date}</span>
-                    <span className="inline-flex items-center gap-1">
-                      <Users className="h-3 w-3" />
-                      {event.guest_count} guests
-                    </span>
-                    {event.event_location && (
-                      <span className="inline-flex min-w-0 items-center gap-1">
-                        <MapPin className="h-3 w-3 shrink-0" />
-                        <span className="truncate">{event.event_location}</span>
-                      </span>
-                    )}
                   </p>
                 </div>
                 <ArrowRight className="h-4 w-4 shrink-0 text-[#B7AEA2] transition-transform group-hover:translate-x-1" />
@@ -367,8 +240,8 @@ function SectionHeading({
 }: {
   title: string;
   description: string;
-  href: string;
-  linkLabel: string;
+  href?: string;
+  linkLabel?: string;
 }) {
   return (
     <div className="mb-3 flex items-end justify-between gap-3">
@@ -376,13 +249,15 @@ function SectionHeading({
         <h2 className="text-base font-semibold text-[#263A30]">{title}</h2>
         <p className="mt-1 text-sm leading-6 text-[#89847C]">{description}</p>
       </div>
-      <Link
-        href={href}
-        className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-[#A45D41] hover:text-[#263A30]"
-      >
-        {linkLabel}
-        <ArrowRight className="h-3.5 w-3.5" />
-      </Link>
+      {href && linkLabel && (
+        <Link
+          href={href}
+          className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-[#A45D41] hover:text-[#263A30]"
+        >
+          {linkLabel}
+          <ArrowRight className="h-3.5 w-3.5" />
+        </Link>
+      )}
     </div>
   );
 }
