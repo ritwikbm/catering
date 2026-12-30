@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { formatBDT } from "@/lib/utils";
 import { getBusinessTypeLabel } from "@/lib/vendor-categories";
 import { MenuOrderBuilder } from "@/components/vendor/menu-order-builder";
+import { AboutReadMore } from "@/components/vendor/about-read-more";
 import { createVendorEventRequestAction } from "@/lib/actions/vendor-event-request";
 import { createClient } from "@/lib/supabase/server";
 
@@ -213,9 +214,12 @@ export async function VendorProfileView({
                   </p>
                 )}
                 {v.description && (
-                  <p className="mt-2 whitespace-pre-line text-sm leading-7 text-charcoal">
-                    {v.description}
-                  </p>
+                  <section className="mt-4">
+                    <h2 className="text-sm font-semibold text-forest-deep">About</h2>
+                    <div className="mt-2">
+                      <AboutReadMore text={String(v.description)} />
+                    </div>
+                  </section>
                 )}
               </div>
             )}

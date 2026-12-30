@@ -146,12 +146,7 @@ export default async function VendorProfileBuilderPage({
           </div>
         </div>
 
-        <Link
-          href="/vendor/preview"
-          className="rounded-xl bg-forest px-4 py-2.5 text-sm font-medium text-white hover:bg-forest-deep"
-        >
-          Preview Public Profile
-        </Link>
+
       </div>
 
       <form
@@ -298,42 +293,46 @@ export default async function VendorProfileBuilderPage({
           </label>
         </section>
 
-        <section className="space-y-5 border-t border-charcoal/10 pt-5">
-          <h2 className="text-base font-semibold text-forest-deep">
-            Business photos
-          </h2>
-
+        <section className="space-y-5 rounded-2xl border border-charcoal/10 bg-[#FCFAF7] p-4 sm:p-5">
+          <div>
+            <h2 className="text-base font-semibold text-forest-deep">Profile photos</h2>
+            <p className="mt-1 text-xs text-muted">Tap the cover or business logo itself to choose a new image from your device.</p>
+          </div>
           <ImageUploadField
-            name="logo"
-            label="Business logo"
-            currentImages={vendor.logo_url ? [vendor.logo_url] : []}
-            removalName="remove_logo"
+            name="cover"
+            label="Cover photo"
+            currentImages={vendor.cover_url ? [vendor.cover_url] : []}
+            removalName="remove_cover"
             multiple={false}
-            helperText="Square logo recommended. JPG, PNG or WebP · Max 5 MB."
+            clickablePreview
+            previewAspect="cover"
+            helperText="Tap the cover image to change it. JPG, PNG or WebP · Max 5 MB."
           />
-
           <div className="border-t border-charcoal/10 pt-5">
             <ImageUploadField
-              name="cover"
-              label="Cover / banner photo"
-              currentImages={vendor.cover_url ? [vendor.cover_url] : []}
-              removalName="remove_cover"
+              name="logo"
+              label="Business profile picture"
+              currentImages={vendor.logo_url ? [vendor.logo_url] : []}
+              removalName="remove_logo"
               multiple={false}
-              helperText="A wide photo of your food, team or setup works best."
+              clickablePreview
+              previewAspect="square"
+              helperText="Tap the image to change it. JPG, PNG or WebP · Max 5 MB."
             />
           </div>
+        </section>
 
-          <div className="border-t border-charcoal/10 pt-5">
-            <ImageUploadField
-              name="gallery"
-              label="Food & event gallery"
-              currentImages={gallery}
-              removalName="remove_gallery"
-              multiple={true}
-              maxFiles={8}
-              helperText="Show food, catering setups and past events. You can select multiple photos at once."
-            />
-          </div>
+        <section className="space-y-5 border-t border-charcoal/10 pt-5">
+          <h2 className="text-base font-semibold text-forest-deep">Food & event gallery</h2>
+          <ImageUploadField
+            name="gallery"
+            label="Gallery photos"
+            currentImages={gallery}
+            removalName="remove_gallery"
+            multiple={true}
+            maxFiles={8}
+            helperText="Show food, catering setups and past events. You can select multiple photos at once."
+          />
         </section>
 
         <div className="border-t border-charcoal/10 pt-5">

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
-  Store, Eye, UtensilsCrossed, ShieldCheck, MessageSquare, Bell,
+  Store, UtensilsCrossed, ShieldCheck, MessageSquare, Bell,
   LogOut, User as UserIcon, ArrowRight,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -35,10 +35,6 @@ export default async function VendorSettingsPage() {
       <div className="mt-6 space-y-2">
         <Link href="/vendor/profile-builder" className="flex items-center justify-between rounded-xl border border-charcoal/15 bg-white px-4 py-3 text-sm hover:bg-gray-50">
           <span className="inline-flex items-center gap-2"><Store className="h-4 w-4 text-forest" /> Business Profile</span>
-          <ArrowRight className="h-4 w-4 text-muted" />
-        </Link>
-        <Link href="/vendor/preview" className="flex items-center justify-between rounded-xl border border-charcoal/15 bg-white px-4 py-3 text-sm hover:bg-gray-50">
-          <span className="inline-flex items-center gap-2"><Eye className="h-4 w-4 text-forest" /> Preview Public Profile</span>
           <ArrowRight className="h-4 w-4 text-muted" />
         </Link>
         <Link href="/vendor/menu" className="flex items-center justify-between rounded-xl border border-charcoal/15 bg-white px-4 py-3 text-sm hover:bg-gray-50">

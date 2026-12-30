@@ -54,12 +54,7 @@ export default async function ProfilePage({
           </p>
         </div>
 
-        <Link
-          href={`/customers/${user.id}`}
-          className="rounded-xl border border-charcoal/15 bg-white px-4 py-2.5 text-sm font-medium text-forest"
-        >
-          View Public Profile →
-        </Link>
+
       </div>
 
       {params?.saved && (
@@ -101,7 +96,9 @@ export default async function ProfilePage({
             currentImages={profile.cover_url ? [profile.cover_url] : []}
             removalName="remove_cover"
             multiple={false}
-            helperText="A wide photo works best. JPG, PNG or WebP · Max 5 MB."
+            clickablePreview
+            previewAspect="cover"
+            helperText="Tap the cover image to choose a new photo. JPG, PNG or WebP · Max 5 MB."
           />
 
           <div className="border-t border-charcoal/10 pt-5">
@@ -111,7 +108,9 @@ export default async function ProfilePage({
               currentImages={profile.avatar_url ? [profile.avatar_url] : []}
               removalName="remove_avatar"
               multiple={false}
-              helperText="Choose a clear photo. JPG, PNG or WebP · Max 5 MB."
+              clickablePreview
+              previewAspect="square"
+              helperText="Tap your profile picture to choose a new photo. JPG, PNG or WebP · Max 5 MB."
             />
           </div>
         </section>
@@ -230,7 +229,7 @@ export default async function ProfilePage({
 
         <div className="flex flex-col-reverse gap-3 border-t border-charcoal/10 pt-5 sm:flex-row sm:justify-between">
           <Link
-            href={`/customers/${user.id}`}
+            href="/dashboard"
             className="rounded-xl border border-charcoal/15 px-5 py-3 text-center text-sm font-medium"
           >
             Cancel

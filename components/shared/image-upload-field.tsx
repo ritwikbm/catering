@@ -12,6 +12,8 @@ type ImageUploadFieldProps = {
   removalName?: string;
   maxFiles?: number;
   helperText?: string;
+  clickablePreview?: boolean;
+  previewAspect?: "cover" | "square";
 };
 
 export function ImageUploadField({
@@ -22,6 +24,8 @@ export function ImageUploadField({
   removalName,
   maxFiles = 8,
   helperText = "JPG, PNG or WebP · Maximum 5 MB per image",
+  clickablePreview = false,
+  previewAspect = "cover",
 }: ImageUploadFieldProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [files, setFiles] = useState<File[]>([]);
@@ -101,19 +105,34 @@ export function ImageUploadField({
               key={`${url}-${index}`}
               className="overflow-hidden rounded-2xl border border-[#EEE7DE] bg-[#FCFAF7]"
             >
-              <div
-                className={
-                  multiple
-                    ? "aspect-square"
-                    : "aspect-[16/7]"
-                }
-              >
-                <img
-                  src={url}
-                  alt={`${label} ${index + 1}`}
-                  className="h-full w-full object-cover"
-                />
-              </div>
+              {clickablePreview && !multiple ? (
+                <button
+                  type="button"
+                  onClick={() => inputRef.current?.click()}
+                  aria-label={`Change ${label.toLowerCase()}`}
+                  className="group relative block w-full text-left"
+                >
+                  <div className={previewAspect === "square" ? "aspect-square" : "aspect-[16/7]"}>
+                    <img
+                      src={url}
+                      alt={`${label} ${index + 1}`}
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                  <span className="absolute inset-0 flex items-center justify-center gap-2 bg-black/0 text-sm font-semibold text-white opacity-0 transition-all group-hover:bg-black/35 group-hover:opacity-100 focus-visible:bg-black/40 focus-visible:opacity-100">
+                    <Upload className="h-4 w-4" />
+                    Change photo
+                  </span>
+                </button>
+              ) : (
+                <div className={multiple || previewAspect === "square" ? "aspect-square" : "aspect-[16/7]"}>
+                  <img
+                    src={url}
+                    alt={`${label} ${index + 1}`}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              )}
 
               {removalName && (
                 <label className="flex min-h-10 cursor-pointer items-center gap-2 px-3 text-xs text-[#77746E]">
@@ -138,7 +157,7 @@ export function ImageUploadField({
               key={`${url}-${index}`}
               className="relative overflow-hidden rounded-2xl border border-[#D8E2D8] bg-[#F5F7F3]"
             >
-              <div className="aspect-square">
+              <div className={previewAspect === "square" ? "aspect-square" : "aspect-[16/7]"}>
                 <img
                   src={url}
                   alt={`Selected image ${index + 1}`}
