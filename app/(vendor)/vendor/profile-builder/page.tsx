@@ -23,12 +23,34 @@ export default async function VendorProfileBuilderPage({
 
   if (!user) redirect("/login");
 
-  const { data: membership } = await supabase
+  let { data: membership } = await supabase
     .from("vendor_members")
     .select("vendor_id, vendors(*)")
     .eq("user_id", user.id)
     .eq("is_active", true)
     .maybeSingle();
+
+  // Vendor registration may create the auth account before the business
+  // membership is provisioned. Reuse the existing onboarding RPC to complete
+  // that setup before deciding the account has no business profile.
+  if (!membership?.vendor_id) {
+    try {
+      const { data: ensuredVendorId } = await supabase.rpc("ensure_my_vendor");
+
+      if (ensuredVendorId) {
+        const refreshed = await supabase
+          .from("vendor_members")
+          .select("vendor_id, vendors(*)")
+          .eq("user_id", user.id)
+          .eq("is_active", true)
+          .maybeSingle();
+
+        membership = refreshed.data;
+      }
+    } catch {
+      // Keep the existing onboarding fallback if provisioning is unavailable.
+    }
+  }
 
   const vendor = (membership as any)?.vendors;
 
