@@ -63,7 +63,7 @@ export async function updateCustomerProfileAction(
     .maybeSingle();
 
   if (readError || !current) {
-    redirect("/profile?error=profile_unavailable");
+    redirect("/profile/edit?error=profile_unavailable");
   }
 
   const customerType =
@@ -105,7 +105,7 @@ export async function updateCustomerProfileAction(
 
   if (avatarFile instanceof File && avatarFile.size > 0) {
     if (!isValidImageFile(avatarFile)) {
-      redirect("/profile?error=invalid_image");
+      redirect("/profile/edit?error=invalid_image");
     }
 
     const uploaded = await uploadOne(
@@ -115,7 +115,7 @@ export async function updateCustomerProfileAction(
       "avatar"
     );
 
-    if (!uploaded) redirect("/profile?error=upload_failed");
+    if (!uploaded) redirect("/profile/edit?error=upload_failed");
     avatarUrl = uploaded;
   }
 
@@ -123,7 +123,7 @@ export async function updateCustomerProfileAction(
 
   if (coverFile instanceof File && coverFile.size > 0) {
     if (!isValidImageFile(coverFile)) {
-      redirect("/profile?error=invalid_image");
+      redirect("/profile/edit?error=invalid_image");
     }
 
     const uploaded = await uploadOne(
@@ -133,7 +133,7 @@ export async function updateCustomerProfileAction(
       "cover"
     );
 
-    if (!uploaded) redirect("/profile?error=upload_failed");
+    if (!uploaded) redirect("/profile/edit?error=upload_failed");
     coverUrl = uploaded;
   }
 
@@ -146,13 +146,14 @@ export async function updateCustomerProfileAction(
     .eq("id", user.id);
 
   if (error) {
-    redirect(`/profile?error=${encodeURIComponent(error.message)}`);
+    redirect(`/profile/edit?error=${encodeURIComponent(error.message)}`);
   }
 
   revalidatePath("/profile");
+  revalidatePath("/profile/edit");
   revalidatePath(`/customers/${user.id}`);
 
-  redirect("/profile?saved=1");
+  redirect("/profile/edit?saved=1");
 }
 
 export async function updateBasicProfileAction(
@@ -178,11 +179,12 @@ export async function updateBasicProfileAction(
     .eq("id", user.id);
 
   if (error) {
-    redirect(`/profile?error=${encodeURIComponent(error.message)}`);
+    redirect(`/profile/edit?error=${encodeURIComponent(error.message)}`);
   }
 
   revalidatePath("/profile");
+  revalidatePath("/profile/edit");
   revalidatePath(`/customers/${user.id}`);
 
-  redirect("/profile?saved=1");
+  redirect("/profile/edit?saved=1");
 }
