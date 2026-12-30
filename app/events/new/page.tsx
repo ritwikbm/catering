@@ -37,14 +37,14 @@ export default async function NewEventPage({ searchParams }: { searchParams?: an
               <input type="radio" name="visibility" value="private" defaultChecked />
               <span>
                 <span className="block text-sm font-medium">Private Event</span>
-                <span className="block text-xs text-muted">Only you can see it. Request specific vendors directly.</span>
+                <span className="block text-xs text-muted">Only you can see it. Send private requests to vendors you choose.</span>
               </span>
             </label>
             <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-charcoal/15 p-3">
               <input type="radio" name="visibility" value="public" />
               <span>
                 <span className="block text-sm font-medium">Public Event</span>
-                <span className="block text-xs text-muted">Publish a procurement request and receive competitive offers from verified vendors.</span>
+                <span className="block text-xs text-muted">For multi-vendor bidding: add food items next, then let different vendors bid on each item.</span>
               </span>
             </label>
           </div>

@@ -212,7 +212,7 @@ export default async function EventDetailPage({ params, searchParams }: { params
         <section className="mt-10">
           <h2 className="text-lg font-semibold text-forest-deep">Configure Procurement</h2>
           <p className="mt-1 text-xs text-muted">
-            Choose how you want offers: a single vendor for the whole order, or item-wise bidding where different vendors can win different items.
+            For item-by-item offers, choose Item-wise Procurement. Example: one vendor can win biryani while another wins borhani. Then choose whether all eligible vendors or only selected vendors can bid.
           </p>
 
           {items.length === 0 ? (
@@ -287,7 +287,7 @@ export default async function EventDetailPage({ params, searchParams }: { params
                 </button>
               </div>
               <p className="text-xs text-muted">
-                Publishing sends one combined request. Vendors see the whole food list. Item-wise vendors submit per-item quotes.
+                Item-wise: vendors submit a separate price for each food item. You can compare offers item by item and award different items to different vendors.
               </p>
             </form>
           )}
