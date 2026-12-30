@@ -67,20 +67,20 @@ export default async function ProfilePage({
           {vendorMembership?.vendor_id && (
             <Link
               href="/vendor/profile-builder"
-              className="rounded-xl border border-charcoal/15 bg-white px-4 py-2.5 text-sm font-medium text-forest"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-charcoal/15 bg-white px-4 py-2.5 text-sm font-medium text-forest"
             >
               Business Profile
             </Link>
           )}
           <Link
             href="/profile/settings"
-            className="rounded-xl border border-charcoal/15 bg-white px-4 py-2.5 text-sm font-medium text-forest"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-charcoal/15 bg-white px-4 py-2.5 text-sm font-medium text-forest"
           >
             Settings
           </Link>
           <Link
             href={`/customers/${user.id}`}
-            className="rounded-xl border border-charcoal/15 bg-white px-4 py-2.5 text-sm font-medium text-forest"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-charcoal/15 bg-white px-4 py-2.5 text-sm font-medium text-forest"
           >
             View Public Profile →
           </Link>
