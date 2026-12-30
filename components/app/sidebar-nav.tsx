@@ -18,7 +18,6 @@ import {
   Star,
   Settings,
   Briefcase,
-  Eye,
   type LucideIcon,
 } from "lucide-react";
 
@@ -62,11 +61,6 @@ const VENDOR_NAV: NavItem[] = [
     href: "/vendor/profile-builder",
     label: "Business Profile",
     icon: Store,
-  },
-  {
-    href: "/vendor/preview",
-    label: "Preview Public Profile",
-    icon: Eye,
   },
   {
     href: "/vendor/menu",

@@ -8,6 +8,7 @@ import {
   User,
   LayoutDashboard,
   Briefcase,
+  Store,
   ShieldCheck,
   Package,
   Bell,
@@ -41,7 +42,7 @@ const NAV: Record<RoleKey, NavItem[]> = {
   admin: [
     { href: "/admin", label: "Home", icon: ShieldCheck },
     { href: "/admin/orders", label: "Orders", icon: Package },
-    { href: "/admin/vendors", label: "Vendors", icon: Briefcase },
+    { href: "/admin/vendors", label: "Vendors", icon: Store },
     { href: "/admin/announcements", label: "Broadcast", icon: Bell },
     { href: "/admin/settings", label: "Settings", icon: Settings },
   ],
