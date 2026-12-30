@@ -155,7 +155,7 @@ export default async function ProfilePage() {
             {profile?.cover_url ? <img src={profile.cover_url} alt="Profile cover" className="h-full w-full object-cover" /> : <div className="h-full w-full bg-gradient-to-br from-[#E8EDE5] via-[#DCE6DC] to-[#F1E9DE]" />}
           </div>
           <div className="px-5 pb-6 text-center sm:px-7">
-            <div className="mx-auto -mt-12 grid h-24 w-24 place-items-center overflow-hidden rounded-full border-4 border-white bg-[#E9EFE8] text-forest shadow-md sm:h-28 sm:w-28">
+            <div className="mx-auto mt-5 grid h-24 w-24 place-items-center overflow-hidden rounded-full border-4 border-white bg-[#E9EFE8] text-forest shadow-md sm:h-28 sm:w-28">
               {profile?.avatar_url ? <img src={profile.avatar_url} alt={name} className="h-full w-full object-cover" /> : <span className="text-3xl font-bold">{String(name).charAt(0).toUpperCase()}</span>}
             </div>
             <h2 className="mt-3 break-words text-xl font-bold text-[#263A30] sm:text-2xl">{name}</h2>

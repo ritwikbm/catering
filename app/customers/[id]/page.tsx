@@ -100,7 +100,7 @@ export default async function CustomerPublicProfilePage({
 
           <div className="px-5 pb-6 text-center sm:px-8 sm:pb-8">
             <div className="flex flex-col items-center gap-3">
-              <div className="-mt-12 h-24 w-24 shrink-0 overflow-hidden rounded-full border-4 border-white bg-[#E9EFE8] shadow-md sm:-mt-14 sm:h-28 sm:w-28">
+              <div className="mt-5 h-24 w-24 shrink-0 overflow-hidden rounded-full border-4 border-white bg-[#E9EFE8] shadow-md sm:-mt-14 sm:h-28 sm:w-28">
                 {profile.avatar_url ? (
                   <img
                     src={profile.avatar_url}
