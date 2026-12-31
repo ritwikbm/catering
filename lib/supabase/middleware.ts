@@ -8,6 +8,7 @@ type CookieToSet = {
 };
 
 export async function updateSession(request: NextRequest) {
+  const pendingCookies: CookieToSet[] = [];
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
@@ -22,8 +23,9 @@ export async function updateSession(request: NextRequest) {
           cookiesToSet.forEach(({ name, value }) => {
             request.cookies.set(name, value);
           });
+          pendingCookies.push(...cookiesToSet);
           response = NextResponse.next({ request });
-          cookiesToSet.forEach(({ name, value, options }) => {
+          pendingCookies.forEach(({ name, value, options }) => {
             response.cookies.set(name, value, options);
           });
         },
@@ -31,45 +33,78 @@ export async function updateSession(request: NextRequest) {
     }
   );
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
+  const claims = claimsError ? null : claimsData?.claims;
+  const userId = typeof claims?.sub === "string" ? claims.sub : null;
+  const userEmail = typeof claims?.email === "string" ? claims.email : "";
 
   const path = request.nextUrl.pathname;
+  const isAuthPage = path.startsWith("/login") || path.startsWith("/register");
+  const isProtected = [
+    "/dashboard",
+    "/vendor",
+    "/corporate",
+    "/admin",
+    "/profile",
+  ].some((prefix) => path === prefix || path.startsWith(prefix + "/"));
 
-  if (user && path !== "/account-suspended") {
-    const { data: profile } = await supabase
+  let profile: { full_name?: string | null; is_suspended?: boolean | null } | null = null;
+  if (userId && path !== "/account-suspended") {
+    const { data } = await supabase
       .from("profiles")
-      .select("is_suspended")
-      .eq("id", user.id)
+      .select("full_name, is_suspended")
+      .eq("id", userId)
       .maybeSingle();
+    profile = data;
 
     if (profile?.is_suspended === true) {
       const url = request.nextUrl.clone();
       url.pathname = "/account-suspended";
       url.search = "";
-      return NextResponse.redirect(url);
+      const redirectResponse = NextResponse.redirect(url);
+      pendingCookies.forEach(({ name, value, options }) => {
+        redirectResponse.cookies.set(name, value, options);
+      });
+      return redirectResponse;
     }
   }
 
-  const isAuthPage = path.startsWith("/login") || path.startsWith("/register");
-  const isProtected =
-    path.startsWith("/dashboard") ||
-    path.startsWith("/vendor") ||
-    path.startsWith("/corporate") ||
-    path.startsWith("/admin");
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.delete("x-caterhub-user-id");
+  requestHeaders.delete("x-caterhub-user-email");
+  requestHeaders.delete("x-caterhub-user-name");
+  requestHeaders.set("x-caterhub-pathname", path);
 
-  if (isProtected && !user) {
+  if (userId) {
+    requestHeaders.set("x-caterhub-user-id", userId);
+    requestHeaders.set("x-caterhub-user-email", userEmail);
+    requestHeaders.set("x-caterhub-user-name", encodeURIComponent(profile?.full_name || ""));
+  }
+
+  response = NextResponse.next({ request: { headers: requestHeaders } });
+  pendingCookies.forEach(({ name, value, options }) => {
+    response.cookies.set(name, value, options);
+  });
+
+  if (isProtected && !userId) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.searchParams.set("next", path);
-    return NextResponse.redirect(url);
+    const redirectResponse = NextResponse.redirect(url);
+    pendingCookies.forEach(({ name, value, options }) => {
+      redirectResponse.cookies.set(name, value, options);
+    });
+    return redirectResponse;
   }
 
-  if (isAuthPage && user) {
+  if (isAuthPage && userId) {
     const url = request.nextUrl.clone();
     url.pathname = "/dashboard";
-    return NextResponse.redirect(url);
+    const redirectResponse = NextResponse.redirect(url);
+    pendingCookies.forEach(({ name, value, options }) => {
+      redirectResponse.cookies.set(name, value, options);
+    });
+    return redirectResponse;
   }
 
   return response;

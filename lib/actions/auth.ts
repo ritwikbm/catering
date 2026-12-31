@@ -77,3 +77,12 @@ export async function signOutAction() {
   await supabase.auth.signOut();
   redirect("/");
 }
+
+export async function signOutAndRedirectAction(formData: FormData) {
+  const requestedDestination = String(formData.get("destination") || "/login");
+  const destination = requestedDestination === "/register" ? "/register" : "/login";
+
+  const supabase = createClient();
+  await supabase.auth.signOut();
+  redirect(destination);
+}

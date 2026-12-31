@@ -1,9 +1,10 @@
 
 import Link from "next/link";
+import { headers } from "next/headers";
 import {
   MapPin, Clock, Users, ShieldCheck, CheckCircle2, Star,
   UtensilsCrossed, FileText, Image as ImageIcon, MessageSquare,
-  Sparkles, CalendarDays, Send,
+  Sparkles, CalendarDays, Send, Settings as SettingsIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -84,31 +85,22 @@ export async function VendorProfileView({
   let customerEvents: any[] = [];
   let isLoggedIn = false;
 
-  if (v.id) {
-    const supabase: any = createClient();
+  if (v.id && !preview) {
+    const currentUserId = headers().get("x-caterhub-user-id");
+    isLoggedIn = Boolean(currentUserId);
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    isLoggedIn = Boolean(user);
-
-    if (user) {
-      const { data: vendorContact } = await supabase.rpc(
-        "get_verified_vendor_contact",
-        { p_vendor_id: v.id }
-      );
+    if (currentUserId) {
+      const supabase: any = createClient();
+      const [{ data: vendorContact }, { data: events }] = await Promise.all([
+        supabase.rpc("get_verified_vendor_contact", { p_vendor_id: v.id }),
+        supabase
+          .from("events")
+          .select("id, event_name, event_date, event_type, event_code")
+          .eq("customer_id", currentUserId)
+          .eq("visibility", "private")
+          .order("event_date", { ascending: true }),
+      ]);
       vendorUserId = vendorContact ? String(vendorContact) : undefined;
-    }
-
-    if (user && !preview) {
-      const { data: events } = await supabase
-        .from("events")
-        .select("id, event_name, event_date, event_type, event_code")
-        .eq("customer_id", user.id)
-        .eq("visibility", "private")
-        .order("event_date", { ascending: true });
-
       customerEvents = events ?? [];
     }
   }
@@ -121,7 +113,7 @@ export async function VendorProfileView({
       <div className="mx-auto max-w-6xl">
         {/* Profile header */}
         <section className="overflow-hidden rounded-3xl border border-charcoal/10 bg-white shadow-card">
-          <div className="relative h-36 bg-[#E8EDE5] sm:h-52 md:h-60">
+          <div className="relative z-0 h-36 bg-[#E8EDE5] sm:h-52 md:h-60">
             {v.cover_url ? (
               <img
                 src={v.cover_url}
@@ -133,19 +125,24 @@ export async function VendorProfileView({
                 <UtensilsCrossed className="h-14 w-14 text-forest/20" />
               </div>
             )}
+            {preview && (
+              <Link href="/profile/settings" aria-label="Business and account settings" title="Settings" className="absolute right-4 top-4 z-30 grid h-10 w-10 place-items-center rounded-full bg-white/95 text-forest-deep shadow-md transition hover:bg-white">
+                <SettingsIcon className="h-5 w-5" />
+              </Link>
+            )}
           </div>
 
-          <div className="px-4 pb-6 sm:px-7 sm:pb-8">
-            <div className="-mt-11 flex flex-col gap-4 sm:-mt-14 sm:flex-row sm:items-end sm:justify-between">
+          <div className="relative z-10 px-4 pb-6 sm:px-7 sm:pb-8">
+            <div className="relative z-20 -mt-11 flex flex-col gap-4 sm:-mt-14 sm:flex-row sm:items-end sm:justify-between">
               <div className="flex min-w-0 items-end gap-3 sm:gap-4">
                 {v.logo_url ? (
                   <img
                     src={v.logo_url}
                     alt={`${v.business_name || "Vendor"} logo`}
-                    className="h-24 w-24 shrink-0 rounded-2xl border-4 border-white bg-white object-cover shadow-md sm:h-28 sm:w-28"
+                    className="relative z-30 h-24 w-24 shrink-0 rounded-2xl border-4 border-white bg-white object-cover shadow-md sm:h-28 sm:w-28"
                   />
                 ) : (
-                  <div className="grid h-24 w-24 shrink-0 place-items-center rounded-2xl border-4 border-white bg-forest text-3xl font-bold text-white shadow-md sm:h-28 sm:w-28">
+                  <div className="relative z-30 grid h-24 w-24 shrink-0 place-items-center rounded-2xl border-4 border-white bg-forest text-3xl font-bold text-white shadow-md sm:h-28 sm:w-28">
                     {String(v.business_name || "V").charAt(0).toUpperCase()}
                   </div>
                 )}
@@ -181,39 +178,26 @@ export async function VendorProfileView({
                 </div>
               </div>
 
-              <div className={`flex flex-wrap gap-2 sm:pb-1 ${lockClass}`}>
-                <Link href={`/quote?vendor=${v.id}`}>
-                  <Button size="lg" variant="secondary">
-                    <FileText className="mr-2 h-4 w-4" />
-                    Get Quote
-                  </Button>
-                </Link>
-
-                {vendorUserId && (
-                  <Link href={`/messages?with=${vendorUserId}`}>
-                    <Button size="lg">
-                      <MessageSquare className="mr-2 h-4 w-4" />
-                      Message
+              {!preview && (
+                <div className={`flex flex-wrap gap-2 sm:pb-1 ${lockClass}`}>
+                  <Link href={`/quote?vendor=${v.id}`}>
+                    <Button size="lg" variant="secondary">
+                      <FileText className="mr-2 h-4 w-4" />
+                      Get Quote
                     </Button>
                   </Link>
-                )}
-              </div>
-            </div>
 
-            {(v.tagline || v.description) && (
-              <div className="mt-5 max-w-3xl">
-                {v.tagline && (
-                  <p className="text-base font-semibold text-forest-deep">
-                    {v.tagline}
-                  </p>
-                )}
-                {v.description && (
-                  <p className="mt-2 whitespace-pre-line text-sm leading-7 text-charcoal">
-                    {v.description}
-                  </p>
-                )}
-              </div>
-            )}
+                  {vendorUserId && (
+                    <Link href={`/messages?with=${vendorUserId}`}>
+                      <Button size="lg">
+                        <MessageSquare className="mr-2 h-4 w-4" />
+                        Message
+                      </Button>
+                    </Link>
+                  )}
+                </div>
+              )}
+            </div>
 
             <div className="mt-5 grid grid-cols-2 gap-3 border-y border-charcoal/10 py-4 sm:grid-cols-4">
               <div>
@@ -238,102 +222,44 @@ export async function VendorProfileView({
               </div>
             </div>
 
-            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm text-muted">
-              {(v.city || v.district) && (
-                <span className="inline-flex items-center gap-1.5">
-                  <MapPin className="h-4 w-4" />
-                  {v.city || ""}
-                  {v.district ? `, ${v.district}` : ""}
-                </span>
-              )}
 
-              {v.min_order_quantity ? (
-                <span className="inline-flex items-center gap-1.5">
-                  <Users className="h-4 w-4" />
-                  Min order: {v.min_order_quantity}
-                </span>
-              ) : null}
-
-              {v.lead_time_hours ? (
-                <span className="inline-flex items-center gap-1.5">
-                  <Clock className="h-4 w-4" />
-                  Lead time: {v.lead_time_hours}h
-                </span>
-              ) : null}
-            </div>
-
-            {Array.isArray(v.service_categories) &&
-              v.service_categories.length > 0 && (
-                <div className="mt-5">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-                    Services
-                  </p>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {v.service_categories.map((sc: any, i: number) => (
-                      <span
-                        key={`${sc}-${i}`}
-                        className="rounded-full bg-forest-soft px-3 py-1.5 text-xs font-medium text-forest"
-                      >
-                        {String(sc)}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-            {Array.isArray(areas) && areas.length > 0 && (
-              <div className="mt-5">
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-                  Service areas
-                </p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {areas.map((a: any, i: number) => (
-                    <span
-                      key={a?.id || i}
-                      className="rounded-full border border-charcoal/15 px-3 py-1.5 text-xs text-muted"
-                    >
-                      {a?.area ? `${a.area}, ` : ""}
-                      {a?.city || ""}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
         </section>
 
-        {/* Gallery */}
-        {gallery.length > 0 && (
-          <section className="mt-9">
-            <div className="flex items-center justify-between">
-              <h2 className="flex items-center gap-2 text-xl font-bold text-forest-deep sm:text-2xl">
-                <ImageIcon className="h-5 w-5" />
-                Gallery
-              </h2>
-              <span className="text-xs text-muted">
-                {gallery.length} photos
-              </span>
-            </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 md:grid-cols-4">
-              {gallery.slice(0, 8).map((url: string, i: number) => (
-                <div
-                  key={`${url}-${i}`}
-                  className="overflow-hidden rounded-2xl border border-charcoal/10 bg-white"
-                >
-                  <img
-                    src={url}
-                    alt={`Gallery photo ${i + 1}`}
-                    className="aspect-square w-full object-cover transition-transform duration-300 hover:scale-105"
-                  />
-                </div>
-              ))}
+        <nav aria-label="Business profile sections" className="mt-4 flex gap-6 overflow-x-auto border-b border-charcoal/10 bg-white px-2 py-3 text-sm font-semibold text-muted">
+          <a href="#about" className="shrink-0 text-forest hover:text-terracotta">About</a>
+          <a href="#menu" className="shrink-0 hover:text-terracotta">Menu</a>
+          <a href="#portfolio" className="shrink-0 hover:text-terracotta">Portfolio</a>
+          <a href="#reviews" className="shrink-0 hover:text-terracotta">Reviews</a>
+        </nav>
+        <section id="about" className="mt-8 scroll-mt-28 rounded-2xl border border-charcoal/10 bg-white p-5 shadow-card sm:p-6">
+          <h2 className="text-xl font-bold text-forest-deep">About</h2>
+          {v.tagline && <p className="mt-2 text-sm font-semibold text-forest-deep">{v.tagline}</p>}
+          {v.description ? <p className="mt-2 whitespace-pre-line text-sm leading-7 text-charcoal">{v.description}</p> : <p className="mt-2 text-sm leading-6 text-muted">This business has not added an introduction yet.</p>}
+          <div className="mt-4 flex flex-wrap gap-x-5 gap-y-3 text-sm text-muted">
+            {(v.city || v.district) && <span className="inline-flex items-center gap-1.5"><MapPin className="h-4 w-4" />{v.city || ""}{v.district ? ", " + v.district : ""}</span>}
+            {v.min_order_quantity ? <span className="inline-flex items-center gap-1.5"><Users className="h-4 w-4" />Minimum order: {v.min_order_quantity}</span> : null}
+            {v.lead_time_hours ? <span className="inline-flex items-center gap-1.5"><Clock className="h-4 w-4" />Lead time: {v.lead_time_hours}h</span> : null}
+          </div>
+          {Array.isArray(v.service_categories) && v.service_categories.length > 0 && (
+            <div className="mt-5">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted">Services</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {v.service_categories.map((sc: any, i: number) => <span key={String(sc) + i} className="rounded-full bg-forest-soft px-3 py-1.5 text-xs font-medium text-forest">{String(sc)}</span>)}
+              </div>
             </div>
-          </section>
-        )}
-
-        {/* Packages */}
-        <section className="mt-10">
+          )}
+          {Array.isArray(areas) && areas.length > 0 && (
+            <div className="mt-5">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted">Service areas</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {areas.map((a: any, i: number) => <span key={a?.id || i} className="rounded-full border border-charcoal/15 px-3 py-1.5 text-xs text-muted">{a?.area ? a.area + ", " : ""}{a?.city || ""}</span>)}
+              </div>
+            </div>
+          )}
+        </section>        {/* Packages */}
+        <section id="menu" className="mt-10 scroll-mt-28">
           <div>
             <h2 className="text-xl font-bold text-forest-deep sm:text-2xl">
               Catering Packages
@@ -416,7 +342,7 @@ export async function VendorProfileView({
         </section>
 
         {/* Menu */}
-        <section className="mt-10">
+        <section id="menu-items" className="mt-10 scroll-mt-28">
           <div>
             <h2 className="text-xl font-bold text-forest-deep sm:text-2xl">
               Food Menu & Direct Order
@@ -486,6 +412,121 @@ export async function VendorProfileView({
           )}
         </section>
 
+
+        <section id="portfolio" className="mt-10 scroll-mt-28">
+          <div className="flex items-center justify-between">
+            <h2 className="flex items-center gap-2 text-xl font-bold text-forest-deep sm:text-2xl">
+              <ImageIcon className="h-5 w-5" /> Portfolio & Gallery
+            </h2>
+            <span className="text-xs text-muted">{gallery.length} photos</span>
+          </div>
+          {gallery.length > 0 ? (
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 md:grid-cols-4">
+              {gallery.slice(0, 20).map((url: string, i: number) => (
+                <div key={url + i} className="overflow-hidden rounded-2xl border border-charcoal/10 bg-white">
+                  <img src={url} alt={"Portfolio photo " + (i + 1)} className="aspect-square w-full object-cover" />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="mt-4 rounded-2xl border border-dashed border-charcoal/20 bg-white p-5">
+              <p className="text-sm text-muted">No portfolio photos have been added yet.</p>
+              {preview && <Link href="/vendor/profile-builder" className="mt-3 inline-flex min-h-10 items-center text-sm font-semibold text-forest">Add portfolio photos</Link>}
+            </div>
+          )}
+        </section>        {/* Reviews */}
+        <section id="reviews" className="mt-10 scroll-mt-28 pb-8">
+          <div>
+            <h2 className="flex items-center gap-2 text-xl font-bold text-forest-deep sm:text-2xl">
+              <Star className="h-5 w-5 fill-amber-500 text-amber-500" />
+              Customer Reviews
+            </h2>
+            <p className="mt-1 text-sm text-muted">
+              Experiences shared by customers who ordered from this business.
+            </p>
+          </div>
+
+          {reviewCount === 0 ? (
+            <div className="mt-4 rounded-2xl border border-dashed border-charcoal/20 bg-white p-6 text-center">
+              <Star className="mx-auto h-8 w-8 text-amber-400" />
+              <p className="mt-3 font-medium text-forest-deep">
+                No customer reviews yet
+              </p>
+              <p className="mt-1 text-sm text-muted">
+                Customer feedback will appear here after completed orders.
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="mt-4 flex flex-col gap-4 rounded-2xl border border-charcoal/10 bg-white p-5 shadow-card sm:flex-row sm:items-center sm:gap-8 sm:p-6">
+                <div>
+                  <p className="text-4xl font-bold text-forest-deep">
+                    {avgRating.toFixed(1)}
+                    <span className="ml-1 text-base font-normal text-muted">
+                      / 5
+                    </span>
+                  </p>
+                  <div className="mt-2">
+                    <RatingStars rating={avgRating} />
+                  </div>
+                  <p className="mt-2 text-xs text-muted">
+                    Based on {reviewCount} review
+                    {reviewCount !== 1 ? "s" : ""}
+                  </p>
+                </div>
+
+                <div className="hidden h-16 w-px bg-charcoal/10 sm:block" />
+
+                <p className="max-w-sm text-sm leading-6 text-muted">
+                  Ratings and written feedback from customers help others
+                  choose the right catering business for their events.
+                </p>
+              </div>
+
+              <div className="mt-4 grid gap-3">
+                {reviewList.slice(0, 12).map((review: any, index: number) => {
+                  const rating = Math.min(
+                    5,
+                    Math.max(0, Number(review?.rating || 0))
+                  );
+                  const comment = String(review?.comment || "").trim();
+
+                  if (!comment) return null;
+
+                  return (
+                    <article
+                      key={`${review?.created_at || "review"}-${index}`}
+                      className="rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card sm:p-5"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <RatingStars rating={rating} />
+                        <span className="text-xs text-muted">
+                          {formatReviewDate(review?.created_at)}
+                        </span>
+                      </div>
+
+                      <p className="mt-3 whitespace-pre-line text-sm leading-7 text-charcoal">
+                        {comment}
+                      </p>
+                    </article>
+                  );
+                })}
+
+                {!reviewList.some(
+                  (review: any) =>
+                    String(review?.comment || "").trim().length > 0
+                ) && (
+                  <div className="rounded-2xl border border-charcoal/10 bg-white p-5">
+                    <p className="text-sm text-muted">
+                      Customers have submitted ratings, but no written
+                      comments are available yet.
+                    </p>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+        </section>
         {/* Existing event request */}
         {!preview && isLoggedIn && (
           <section className="mt-10 rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card sm:p-6">
@@ -593,99 +634,6 @@ export async function VendorProfileView({
           </section>
         )}
 
-        {/* Reviews */}
-        <section className="mt-10 pb-8">
-          <div>
-            <h2 className="flex items-center gap-2 text-xl font-bold text-forest-deep sm:text-2xl">
-              <Star className="h-5 w-5 fill-amber-500 text-amber-500" />
-              Customer Reviews
-            </h2>
-            <p className="mt-1 text-sm text-muted">
-              Experiences shared by customers who ordered from this business.
-            </p>
-          </div>
-
-          {reviewCount === 0 ? (
-            <div className="mt-4 rounded-2xl border border-dashed border-charcoal/20 bg-white p-6 text-center">
-              <Star className="mx-auto h-8 w-8 text-amber-400" />
-              <p className="mt-3 font-medium text-forest-deep">
-                No customer reviews yet
-              </p>
-              <p className="mt-1 text-sm text-muted">
-                Customer feedback will appear here after completed orders.
-              </p>
-            </div>
-          ) : (
-            <>
-              <div className="mt-4 flex flex-col gap-4 rounded-2xl border border-charcoal/10 bg-white p-5 shadow-card sm:flex-row sm:items-center sm:gap-8 sm:p-6">
-                <div>
-                  <p className="text-4xl font-bold text-forest-deep">
-                    {avgRating.toFixed(1)}
-                    <span className="ml-1 text-base font-normal text-muted">
-                      / 5
-                    </span>
-                  </p>
-                  <div className="mt-2">
-                    <RatingStars rating={avgRating} />
-                  </div>
-                  <p className="mt-2 text-xs text-muted">
-                    Based on {reviewCount} review
-                    {reviewCount !== 1 ? "s" : ""}
-                  </p>
-                </div>
-
-                <div className="hidden h-16 w-px bg-charcoal/10 sm:block" />
-
-                <p className="max-w-sm text-sm leading-6 text-muted">
-                  Ratings and written feedback from customers help others
-                  choose the right catering business for their events.
-                </p>
-              </div>
-
-              <div className="mt-4 grid gap-3">
-                {reviewList.slice(0, 12).map((review: any, index: number) => {
-                  const rating = Math.min(
-                    5,
-                    Math.max(0, Number(review?.rating || 0))
-                  );
-                  const comment = String(review?.comment || "").trim();
-
-                  if (!comment) return null;
-
-                  return (
-                    <article
-                      key={`${review?.created_at || "review"}-${index}`}
-                      className="rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card sm:p-5"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <RatingStars rating={rating} />
-                        <span className="text-xs text-muted">
-                          {formatReviewDate(review?.created_at)}
-                        </span>
-                      </div>
-
-                      <p className="mt-3 whitespace-pre-line text-sm leading-7 text-charcoal">
-                        {comment}
-                      </p>
-                    </article>
-                  );
-                })}
-
-                {!reviewList.some(
-                  (review: any) =>
-                    String(review?.comment || "").trim().length > 0
-                ) && (
-                  <div className="rounded-2xl border border-charcoal/10 bg-white p-5">
-                    <p className="text-sm text-muted">
-                      Customers have submitted ratings, but no written
-                      comments are available yet.
-                    </p>
-                  </div>
-                )}
-              </div>
-            </>
-          )}
-        </section>
       </div>
     </main>
   );
