@@ -227,14 +227,14 @@ export default async function EventDetailPage({ params, searchParams }: { params
                 <label className="text-sm font-medium">Procurement structure *</label>
                 <div className="mt-2 grid gap-3 sm:grid-cols-2">
                   <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-charcoal/15 p-3">
-                    <input type="radio" name="procurement_structure" value="complete" defaultChecked={procStructure === "complete" || !procStructure} />
+                    <input type="radio" name="procurement_structure" value="complete" defaultChecked={procStructure === "complete"} />
                     <span>
                       <span className="block text-sm font-medium">Complete Order</span>
                       <span className="block text-xs text-muted">One vendor supplies everything. Single total price.</span>
                     </span>
                   </label>
                   <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-charcoal/15 p-3">
-                    <input type="radio" name="procurement_structure" value="item_wise" defaultChecked={procStructure === "item_wise"} />
+                    <input type="radio" name="procurement_structure" value="item_wise" defaultChecked={procStructure === "item_wise" || !procStructure} />
                     <span>
                       <span className="block text-sm font-medium">Item-wise Procurement</span>
                       <span className="block text-xs text-muted">Different vendors can bid per item (Biryani from one, Borhani from another).</span>
