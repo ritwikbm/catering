@@ -15,11 +15,11 @@ export default async function NewEventPage({ searchParams }: { searchParams?: an
     <div className="mx-auto w-full max-w-2xl px-3 py-6 sm:px-4 sm:py-8">
       <Link href="/dashboard/events" className="text-xs text-emerald-700 underline">← My Events</Link>
       <h1 className="mt-1 text-xl font-semibold tracking-tight text-forest-deep sm:text-2xl">Create Event</h1>
-      <p className="mt-1 text-sm text-muted">Enter event details once. Then add food items and choose how to get offers — public bidding, or direct vendor requests.</p>
+      <p className="mt-1 text-sm text-muted">Add your event details once. Your event stays private until you decide to request offers from caterers.</p>
 
       {sp.error && (
         <div className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-          {String(sp.error) === "missing" ? "Fill in event name, date and location." : decodeURIComponent(String(sp.error))}
+          {String(sp.error) === "missing" ? "Fill in event name, date, location and guest count." : decodeURIComponent(String(sp.error))}
         </div>
       )}
 
@@ -29,26 +29,7 @@ export default async function NewEventPage({ searchParams }: { searchParams?: an
           <input name="event_name" required placeholder="e.g. Corporate Annual Dinner 2026" className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
         </div>
 
-        <div>
-          <label className="text-sm font-medium">Visibility *</label>
-          <p className="mt-1 text-xs text-muted">You can change this later before publishing a procurement request.</p>
-          <div className="mt-2 grid gap-3 sm:grid-cols-2">
-            <label className="flex min-h-16 cursor-pointer items-start gap-3 rounded-xl border border-charcoal/15 p-3">
-              <input type="radio" name="visibility" value="private" defaultChecked />
-              <span>
-                <span className="block text-sm font-medium">Private Event</span>
-                <span className="block text-xs text-muted">Only you can see it. Send private requests to vendors you choose.</span>
-              </span>
-            </label>
-            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-charcoal/15 p-3">
-              <input type="radio" name="visibility" value="public" />
-              <span>
-                <span className="block text-sm font-medium">Public Event</span>
-                <span className="block text-xs text-muted">For multi-vendor bidding: add food items next, then let different vendors bid on each item.</span>
-              </span>
-            </label>
-          </div>
-        </div>
+        <input type="hidden" name="visibility" value="private" />
 
         <div className="grid gap-4 md:grid-cols-2">
           <div>
@@ -74,7 +55,7 @@ export default async function NewEventPage({ searchParams }: { searchParams?: an
           </div>
           <div>
             <label className="text-sm font-medium">Guest count</label>
-            <input name="guest_count" type="number" min={1} placeholder="e.g. 200" className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
+            <input name="guest_count" type="number" min={1} required defaultValue={100} placeholder="e.g. 200" className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 px-3 text-sm" />
           </div>
         </div>
 

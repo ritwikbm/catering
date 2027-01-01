@@ -4,9 +4,6 @@ import { redirect } from "next/navigation";
 import {
   Search,
   ArrowRight,
-  Plus,
-  ClipboardList,
-  Utensils,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { customerStatusLabel } from "@/lib/status-labels";
@@ -22,49 +19,30 @@ export default async function CustomerDashboardPage() {
 
   if (!user) redirect("/login");
 
-  const [{ data: roles }, { data: vm }, { data: isAdmin }] =
-    await Promise.all([
-      supabase.from("user_roles").select("role").eq("user_id", user.id),
-      supabase
-        .from("vendor_members")
-        .select("vendor_id")
-        .eq("user_id", user.id)
-        .eq("is_active", true)
-        .maybeSingle(),
-      supabase.rpc("is_admin"),
-    ]);
+  const [{ data: roles }, { data: vm }] = await Promise.all([
+    supabase.from("user_roles").select("role").eq("user_id", user.id),
+    supabase
+      .from("vendor_members")
+      .select("vendor_id")
+      .eq("user_id", user.id)
+      .eq("is_active", true)
+      .maybeSingle(),
+  ]);
 
   const roleList: string[] = (roles ?? []).map((r: any) =>
     String(r.role || "")
   );
 
-  if (!isAdmin && vm?.vendor_id && !roleList.includes("customer")) {
+  if (!roleList.includes("admin") && vm?.vendor_id && !roleList.includes("customer")) {
     redirect("/vendor/dashboard");
   }
 
-  const [
-    { data: requestsRaw },
-    { count: unreadMessages },
-    { count: unreadNotifications },
-  ] = await Promise.all([
-    supabase
-      .from("quotation_requests")
-      .select("id, title, event_type, event_date, guest_count, status, created_at")
-      .eq("customer_id", user.id)
-      .order("created_at", { ascending: false })
-      .limit(5),
-
-    supabase
-      .from("messages")
-      .select("id", { count: "exact", head: true })
-      .eq("recipient_id", user.id),
-
-    supabase
-      .from("notifications")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", user.id)
-      .eq("is_read", false),
-  ]);
+  const { data: requestsRaw } = await supabase
+    .from("quotation_requests")
+    .select("id, title, event_type, event_date, guest_count, status, created_at")
+    .eq("customer_id", user.id)
+    .order("created_at", { ascending: false })
+    .limit(5);
 
   const requests: any[] = requestsRaw ?? [];
 
@@ -110,45 +88,9 @@ export default async function CustomerDashboardPage() {
               className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-[#DED5C9] bg-white px-4 py-3 text-xs font-semibold text-[#39483D] transition-colors hover:bg-[#F6F2EC] sm:w-auto"
             >
               <Plus className="h-4 w-4" />
-              Plan an event
+              Arrange Catering
             </Link>
           </div>
-        </div>
-      </section>
-
-      {/* Simple service shortcuts */}
-      <section>
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-[#263A30] sm:text-xl">
-            Arrange your catering
-          </h2>
-          <Link
-            href="/caterers"
-            className="inline-flex items-center gap-1 text-xs font-medium text-[#A45D41] hover:text-[#263A30]"
-          >
-            Explore <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
-
-        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <ActionLink
-            href="/caterers"
-            icon={<Search className="h-5 w-5" />}
-            title="Browse caterers"
-            description="Explore businesses and their menus."
-          />
-          <ActionLink
-            href="/quote?mode=direct"
-            icon={<Utensils className="h-5 w-5" />}
-            title="Request a custom menu"
-            description="Choose a caterer and request a tailored quote."
-          />
-          <ActionLink
-            href="/quote?mode=public"
-            icon={<ClipboardList className="h-5 w-5" />}
-            title="Compare multiple offers"
-            description="Share your requirements with caterers."
-          />
         </div>
       </section>
 
@@ -197,38 +139,6 @@ export default async function CustomerDashboardPage() {
       </section>
 
     </main>
-  );
-}
-
-function ActionLink({
-  href,
-  icon,
-  title,
-  description,
-}: {
-  href: string;
-  icon: React.ReactNode;
-  title: string;
-  description: string;
-}) {
-  return (
-    <Link
-      href={href}
-      className="group flex min-h-[112px] items-start gap-3 rounded-xl border border-[#EAE4DB] bg-white p-4 transition-colors hover:border-[#D8C6B4] hover:bg-[#FDFBF8] active:bg-[#F6F2EC]"
-    >
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#F4F0E9] text-[#A45D41]">
-        {icon}
-      </span>
-      <span className="min-w-0">
-        <span className="block text-base font-semibold text-[#263A30]">
-          {title}
-        </span>
-        <span className="mt-1 block text-sm leading-5 text-[#89847C]">
-          {description}
-        </span>
-      </span>
-      <ArrowRight className="ml-auto mt-1 h-4 w-4 shrink-0 text-[#B7AEA2] transition-transform group-hover:translate-x-1" />
-    </Link>
   );
 }
 

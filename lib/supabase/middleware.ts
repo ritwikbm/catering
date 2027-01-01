@@ -49,7 +49,9 @@ export async function updateSession(request: NextRequest) {
   ].some((prefix) => path === prefix || path.startsWith(prefix + "/"));
 
   let profile: { full_name?: string | null; is_suspended?: boolean | null } | null = null;
-  if (userId && path !== "/account-suspended") {
+  // Profile/suspension data is only needed for protected workspace routes.
+  // Public pages can use the already-verified JWT claims without another DB round trip.
+  if (userId && isProtected && path !== "/account-suspended") {
     const { data } = await supabase
       .from("profiles")
       .select("full_name, is_suspended")
@@ -76,9 +78,14 @@ export async function updateSession(request: NextRequest) {
   requestHeaders.set("x-caterhub-pathname", path);
 
   if (userId) {
+    const userMetadata = claims?.user_metadata as Record<string, unknown> | undefined;
+    const claimName =
+      (typeof userMetadata?.full_name === "string" && userMetadata.full_name) ||
+      (typeof userMetadata?.name === "string" && userMetadata.name) ||
+      "";
     requestHeaders.set("x-caterhub-user-id", userId);
     requestHeaders.set("x-caterhub-user-email", userEmail);
-    requestHeaders.set("x-caterhub-user-name", encodeURIComponent(profile?.full_name || ""));
+    requestHeaders.set("x-caterhub-user-name", encodeURIComponent(profile?.full_name || claimName));
   }
 
   response = NextResponse.next({ request: { headers: requestHeaders } });

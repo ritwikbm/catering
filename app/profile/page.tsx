@@ -15,7 +15,7 @@ export default async function ProfilePage() {
   if (!userId) redirect("/login");
 
   const supabase: any = createClient();
-  const [{ data: profile }, { data: membership }] = await Promise.all([
+  const [{ data: profile }, { data: membership }, { data: savedCaterers }] = await Promise.all([
     supabase
       .from("profiles")
       .select("full_name, avatar_url, cover_url, city, about, customer_type, org_name, org_type, contact_person, preferences")
@@ -28,6 +28,11 @@ export default async function ProfilePage() {
       .eq("is_active", true)
       .limit(1)
       .maybeSingle(),
+    supabase
+      .from("favourites")
+      .select("id, vendor_id, vendor:vendors(id, business_name, slug, logo_url, city)")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false }),
   ]);
 
   if (membership?.vendor_id) {
@@ -95,8 +100,6 @@ export default async function ProfilePage() {
   const isOrganization = profile?.customer_type === "organization";
   const name = isOrganization ? (profile?.org_name || profile?.contact_person || "Your organization") : (profile?.full_name || userEmail.split("@")[0] || "Your account");
   const preferences = profile?.preferences && typeof profile.preferences === "object" ? profile.preferences : {};
-  const { data: savedCaterers } = await supabase.from("favourites").select("id, vendor_id, vendor:vendors(id, business_name, slug, logo_url, city)").eq("user_id", userId).order("created_at", { ascending: false });
-
   return (
     <main className="mx-auto w-full max-w-3xl px-3 pb-10 pt-5 sm:px-5 sm:py-9">
       <div className="mb-5 flex items-center justify-between gap-3">
