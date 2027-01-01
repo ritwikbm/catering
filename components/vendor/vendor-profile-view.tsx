@@ -133,53 +133,53 @@ export async function VendorProfileView({
           </div>
 
           <div className="relative z-10 px-4 pb-6 sm:px-7 sm:pb-8">
-            <div className="relative z-20 -mt-11 flex flex-col gap-4 sm:-mt-14 sm:flex-row sm:items-end sm:justify-between">
-              <div className="flex min-w-0 items-end gap-3 sm:gap-4">
+            <div className="relative z-20 -mt-11 flex flex-col items-start gap-4 sm:-mt-14">
+              <div className="relative z-30 h-24 w-24 shrink-0 overflow-hidden rounded-2xl border-4 border-white bg-white shadow-md sm:h-28 sm:w-28">
                 {v.logo_url ? (
                   <img
                     src={v.logo_url}
                     alt={`${v.business_name || "Vendor"} logo`}
-                    className="relative z-30 h-24 w-24 shrink-0 rounded-2xl border-4 border-white bg-white object-cover shadow-md sm:h-28 sm:w-28"
+                    className="h-full w-full object-cover"
                   />
                 ) : (
-                  <div className="relative z-30 grid h-24 w-24 shrink-0 place-items-center rounded-2xl border-4 border-white bg-forest text-3xl font-bold text-white shadow-md sm:h-28 sm:w-28">
+                  <div className="grid h-full w-full place-items-center bg-forest text-3xl font-bold text-white">
                     {String(v.business_name || "V").charAt(0).toUpperCase()}
                   </div>
                 )}
+              </div>
 
-                <div className="min-w-0 pb-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h1 className="break-words text-xl font-bold text-forest-deep sm:text-2xl md:text-3xl">
-                      {v.business_name || "Catering Business"}
-                    </h1>
+              <div className="min-w-0 w-full">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="max-w-full break-words text-xl font-bold leading-tight text-forest-deep sm:text-2xl md:text-3xl">
+                    {v.business_name || "Catering Business"}
+                  </h1>
 
-                    {isVerified && (
-                      <Badge variant="success">
-                        <ShieldCheck className="mr-1 h-3.5 w-3.5" />
-                        Verified
-                      </Badge>
-                    )}
-                  </div>
+                  {isVerified && (
+                    <Badge variant="success">
+                      <ShieldCheck className="mr-1 h-3.5 w-3.5" />
+                      Verified
+                    </Badge>
+                  )}
+                </div>
 
-                  <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                    {v.business_type && (
-                      <span className="rounded-full bg-forest-soft px-3 py-1 font-medium text-forest">
-                        {getBusinessTypeLabel(v.business_type)}
-                      </span>
-                    )}
-
-                    <span className="inline-flex items-center gap-1 font-medium text-amber-600">
-                      <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
-                      {reviewCount > 0
-                        ? `${avgRating.toFixed(1)} · ${reviewCount} reviews`
-                        : "New on CaterHub"}
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                  {v.business_type && (
+                    <span className="rounded-full bg-forest-soft px-3 py-1 font-medium text-forest">
+                      {getBusinessTypeLabel(v.business_type)}
                     </span>
-                  </div>
+                  )}
+
+                  <span className="inline-flex items-center gap-1 font-medium text-amber-600">
+                    <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
+                    {reviewCount > 0
+                      ? `${avgRating.toFixed(1)} · ${reviewCount} reviews`
+                      : "New on CaterHub"}
+                  </span>
                 </div>
               </div>
 
               {!preview && (
-                <div className={`flex flex-wrap gap-2 sm:pb-1 ${lockClass}`}>
+                <div className={`flex w-full flex-wrap gap-2 sm:w-auto ${lockClass}`}>
                   <Link href={`/quote?vendor=${v.id}`}>
                     <Button size="lg" variant="secondary">
                       <FileText className="mr-2 h-4 w-4" />
