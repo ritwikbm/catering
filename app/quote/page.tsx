@@ -25,7 +25,7 @@ export default async function QuotePage({
   const [{ data: vendorsRaw }, { data: eventsRaw }] = await Promise.all([
     supabase
       .from("vendors")
-      .select("id, business_name, city, district")
+      .select("id, business_name, slug, city, district")
       .eq("status", "verified")
       .order("business_name"),
 

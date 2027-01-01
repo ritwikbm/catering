@@ -6,7 +6,12 @@ export async function registerVendorAction(formData: FormData): Promise<void> {
   const supabase: any = createClient();
 
   const business_name = String(formData.get("business_name") || "").trim();
-  const business_type = String(formData.get("business_type") || "individual_caterer").trim();
+  const requestedBusinessType = String(formData.get("business_type") || "individual_caterer").trim();
+  const business_type = requestedBusinessType === "home_based" ? "home_food" : requestedBusinessType;
+  const allowedBusinessTypes = new Set([
+    "individual_caterer", "catering_company", "restaurant",
+    "home_food", "hotel_banquet", "event_management",
+  ]);
   const full_name = String(formData.get("full_name") || "").trim();
   const phone = String(formData.get("phone") || "").trim();
   const city = String(formData.get("city") || "").trim();
@@ -14,8 +19,11 @@ export async function registerVendorAction(formData: FormData): Promise<void> {
   const email = String(formData.get("email") || "").trim().toLowerCase();
   const password = String(formData.get("password") || "");
 
-  if (!business_name || !email || !password || password.length < 6) {
+  if (!business_name || business_name.length < 2 || business_name.length > 160 || !full_name || !phone || !email || !password || password.length < 6) {
     redirect("/vendor/register?error=missing");
+  }
+  if (!allowedBusinessTypes.has(business_type)) {
+    redirect("/vendor/register?error=invalid_business_type");
   }
 
   const { data: signup, error: suErr } = await supabase.auth.signUp({

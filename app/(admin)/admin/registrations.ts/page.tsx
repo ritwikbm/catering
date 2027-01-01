@@ -16,7 +16,7 @@ export default async function AdminRegistrationsPage({ searchParams }: { searchP
 
   const [{ data: profilesRaw }, { data: vendorsRaw }, { data: vendorMembersRaw }] = await Promise.all([
     supabase.from("profiles").select("id, full_name, email, customer_type, phone, created_at, org_name").order("created_at", { ascending: false }).limit(100),
-    supabase.from("vendors").select("id, business_name, city, status, created_at").order("created_at", { ascending: false }).limit(100),
+    supabase.from("vendors").select("id, business_name, business_type, city, status, created_at, submitted_at").order("created_at", { ascending: false }).limit(100),
     supabase.from("vendor_members").select("user_id").eq("is_active", true),
   ]);
 
@@ -109,11 +109,19 @@ export default async function AdminRegistrationsPage({ searchParams }: { searchP
                 {vendors.slice(0, 40).map((v) => (
                   <tr key={v.id} className="border-b border-charcoal/5 last:border-0">
                     <td className="px-4 py-2.5 font-medium text-forest-deep">{v.business_name}</td>
-                    <td className="px-4 py-2.5">{v.city || "—"}</td>
+                    <td className="px-4 py-2.5">{v.business_type?.replace(/_/g, " ") || "—"} · {v.city || "—"}</td>
                     <td className="px-4 py-2.5 capitalize">{String(v.status || "draft").replace(/_/g, " ")}</td>
                     <td className="px-4 py-2.5">{v.created_at ? new Date(v.created_at).toLocaleDateString("en-BD") : "—"}</td>
                     <td className="px-4 py-2.5 text-right">
-                      <Link href="/admin/verifications" className="text-emerald-700 underline">Review</Link>
+                      <Link href={
+                        String(v.status || "").toLowerCase() === "draft"
+                          ? "/admin/verifications?filter=draft"
+                          : String(v.status || "").toLowerCase() === "verified"
+                            ? "/admin/verifications?filter=verified"
+                            : String(v.status || "").toLowerCase() === "rejected"
+                              ? "/admin/verifications?filter=rejected"
+                              : "/admin/verifications?filter=pending"
+                      } className="text-emerald-700 underline">Review</Link>
                     </td>
                   </tr>
                 ))}

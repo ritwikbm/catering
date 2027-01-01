@@ -39,6 +39,7 @@ export default async function AdminOverviewPage() {
     { count: customersCount },
     { count: vendorsCount },
     { count: pendingVendors },
+    { count: incompleteVendors },
     { count: ordersCount },
     { count: pendingOrders },
     { count: completedOrders },
@@ -57,6 +58,8 @@ export default async function AdminOverviewPage() {
       .from("vendors")
       .select("id", { count: "exact", head: true })
       .in("status", ["submitted", "pending", "pending_verification", "under_review", "action_required"]),
+
+    supabase.from("vendors").select("id", { count: "exact", head: true }).eq("status", "draft"),
 
     supabase.from("orders").select("id", { count: "exact", head: true }),
 
@@ -125,6 +128,13 @@ export default async function AdminOverviewPage() {
       color: "amber",
     },
     {
+      label: "Incomplete vendor applications",
+      value: incompleteVendors ?? 0,
+      href: "/admin/verifications?filter=draft",
+      icon: Store,
+      color: "amber",
+    },
+    {
       label: "Total orders",
       value: ordersCount ?? 0,
       href: "/admin/orders.ts",
@@ -175,6 +185,13 @@ export default async function AdminOverviewPage() {
       href: "/admin/verifications",
       icon: ShieldCheck,
       description: "Businesses waiting for review",
+    },
+    {
+      label: "Incomplete vendor applications",
+      value: incompleteVendors ?? 0,
+      href: "/admin/verifications?filter=draft",
+      icon: Store,
+      description: "New vendor accounts not yet submitted",
     },
     {
       label: "Order confirmations",
@@ -244,7 +261,7 @@ export default async function AdminOverviewPage() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {priorityStats.map((item) => {
             const Icon = item.icon;
 
@@ -440,7 +457,13 @@ export default async function AdminOverviewPage() {
                 </div>
 
                 <Link
-                  href="/admin/verifications"
+                  href={
+                    String(vendor.status || "").toLowerCase() === "draft"
+                      ? "/admin/verifications?filter=draft"
+                      : String(vendor.status || "").toLowerCase() === "verified"
+                        ? "/admin/verifications?filter=verified"
+                        : "/admin/verifications?filter=pending"
+                  }
                   className="inline-flex min-h-10 w-full shrink-0 items-center justify-center gap-1 rounded-xl border border-[#EEE7DE] px-3 text-[11px] font-semibold text-[#A45D41] transition-colors hover:bg-[#F8F3ED] hover:text-[#263A30] sm:min-h-9 sm:w-auto sm:border-0 sm:px-1"
                 >
                   Review <ArrowRight className="h-3 w-3" />

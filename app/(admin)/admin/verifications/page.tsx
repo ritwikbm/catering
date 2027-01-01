@@ -34,11 +34,13 @@ export default async function AdminVerificationsPage({ searchParams }: { searchP
 
   const pending = allVendors.filter((v) => ["submitted", "pending", "pending_verification", "under_review", "action_required"].includes(String(v.status || "").toLowerCase()));
   const verified = allVendors.filter((v) => String(v.status || "").toLowerCase() === "verified");
+  const drafts = allVendors.filter((v) => String(v.status || "").toLowerCase() === "draft");
   const rejected = allVendors.filter((v) => String(v.status || "").toLowerCase() === "rejected");
   const suspended = allVendors.filter((v) => String(v.status || "").toLowerCase() === "suspended");
 
   const tabs = [
     { key: "pending", label: "Pending", count: pending.length },
+    { key: "draft", label: "Incomplete", count: drafts.length },
     { key: "verified", label: "Approved", count: verified.length },
     { key: "rejected", label: "Rejected", count: rejected.length },
     { key: "suspended", label: "Suspended", count: suspended.length },
@@ -46,6 +48,7 @@ export default async function AdminVerificationsPage({ searchParams }: { searchP
   ];
 
   const vendors = filter === "pending" ? pending
+    : filter === "draft" ? drafts
     : filter === "verified" ? verified
     : filter === "rejected" ? rejected
     : filter === "suspended" ? suspended
@@ -55,7 +58,7 @@ export default async function AdminVerificationsPage({ searchParams }: { searchP
     <div className="mx-auto w-full max-w-5xl px-3 py-6 sm:px-4 sm:py-8">
       <Link href="/admin" className="text-xs text-emerald-700 underline">← Admin</Link>
       <h1 className="mt-1 text-2xl font-semibold text-forest-deep">Vendor Verification Center</h1>
-      <p className="mt-1 text-sm text-muted">Review applications, inspect documents, and approve, reject, or suspend vendors.</p>
+      <p className="mt-1 text-sm text-muted">Review submitted applications and manage incomplete vendor registrations from one place.</p>
 
       <div className="mt-5 flex gap-1 overflow-x-auto border-b border-charcoal/10 pb-px">
         {tabs.map((t) => (
@@ -97,6 +100,12 @@ export default async function AdminVerificationsPage({ searchParams }: { searchP
                     )}
                   </div>
                 </div>
+
+                {String(v.status || "").toLowerCase() === "draft" && (
+                  <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                    This vendor account has been created but the owner has not submitted the verification application yet. You can request completion, or take an administrative decision below.
+                  </p>
+                )}
 
                 <div className="mt-4 border-t border-charcoal/10 pt-4">
                   <p className="text-xs font-semibold uppercase tracking-wide text-muted">
@@ -141,7 +150,7 @@ export default async function AdminVerificationsPage({ searchParams }: { searchP
                       Approve
                     </button>
                     <button type="submit" name="action" value="request_action" className="min-h-11 w-full rounded-xl border border-charcoal/20 bg-white px-4 py-3 text-xs font-semibold hover:bg-gray-50 sm:w-auto">
-                      Request Action
+                      {String(v.status || "").toLowerCase() === "draft" ? "Request Completion" : "Request Action"}
                     </button>
                     <button type="submit" name="action" value="reject" className="min-h-11 w-full rounded-xl bg-terracotta px-4 py-3 text-xs font-semibold text-white hover:opacity-90 sm:w-auto">
                       Reject

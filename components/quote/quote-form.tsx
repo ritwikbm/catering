@@ -2,6 +2,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useFormState, useFormStatus } from "react-dom";
 import {
   createQuotationRequestAction,
@@ -13,6 +14,7 @@ import { ReferencePhotoPicker } from "@/components/quote/reference-photo-picker"
 type VendorOption = {
   id: string;
   business_name: string;
+  slug?: string | null;
   city?: string | null;
   district?: string | null;
 };
@@ -335,30 +337,22 @@ export function QuoteForm({
 
           <div className="grid max-h-56 gap-2 overflow-y-auto sm:grid-cols-2">
             {vendors.map((v) => (
-              <label
-                key={v.id}
-                className="flex cursor-pointer items-start gap-2 rounded-xl border border-charcoal/15 p-3 text-sm"
-              >
-                <input
-                  type={isDirect ? "radio" : "checkbox"}
-                  name="vendor_ids"
-                  value={v.id}
-                  defaultChecked={
-                    preselectedVendorId
-                      ? v.id === preselectedVendorId
-                      : false
-                  }
-                  className="mt-1"
-                />
-
-                <span>
-                  <span className="font-medium">{v.business_name}</span>
-                  <span className="block text-xs text-muted">
-                    {v.city || ""}
-                    {v.district ? `, ${v.district}` : ""}
+              <div key={v.id} className="flex items-center justify-between gap-2 rounded-xl border border-charcoal/15 p-3 text-sm">
+                <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-2">
+                  <input
+                    type={isDirect ? "radio" : "checkbox"}
+                    name="vendor_ids"
+                    value={v.id}
+                    defaultChecked={preselectedVendorId ? v.id === preselectedVendorId : false}
+                    className="mt-1"
+                  />
+                  <span className="min-w-0">
+                    <span className="block font-medium">{v.business_name}</span>
+                    <span className="block text-xs text-muted">{v.city || ""}{v.district ? `, ${v.district}` : ""}</span>
                   </span>
-                </span>
-              </label>
+                </label>
+                {v.slug && <Link href={`/caterers/${v.slug}`} target="_blank" className="shrink-0 text-xs font-medium text-emerald-700 underline">View profile</Link>}
+              </div>
             ))}
           </div>
 
@@ -368,6 +362,30 @@ export function QuoteForm({
             </p>
           )}
         </div>
+      )}
+
+      {!isDirect && targeting === "public_open" && (
+        <section className="space-y-3 border-t border-charcoal/10 pt-5">
+          <div>
+            <p className="text-sm font-semibold text-forest-deep">Verified caterers who can respond</p>
+            <p className="mt-1 text-xs text-muted">Your request will be available to all {vendors.length} verified caterer(s). You do not need to invite them one by one.</p>
+          </div>
+          {vendors.length === 0 ? (
+            <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">No verified caterers are currently available. You can browse the directory or try again later.</p>
+          ) : (
+            <div className="grid gap-2 sm:grid-cols-2">
+              {vendors.map((v) => (
+                <div key={v.id} className="flex items-center justify-between gap-2 rounded-xl border border-charcoal/10 px-3 py-2 text-sm">
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium text-forest-deep">{v.business_name}</span>
+                    <span className="block truncate text-xs text-muted">{v.city || ""}{v.district ? `, ${v.district}` : ""}</span>
+                  </span>
+                  {v.slug && <Link href={`/caterers/${v.slug}`} target="_blank" className="shrink-0 text-xs font-medium text-emerald-700 underline">Profile</Link>}
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
       )}
 
       {/* STEP 3: Food details */}

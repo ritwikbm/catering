@@ -47,7 +47,7 @@ export async function adminVendorAction(formData: FormData) {
 
   revalidatePath("/admin");
   revalidatePath("/admin/verifications");
-  revalidatePath("/admin/registrations");
+  revalidatePath("/admin/registrations.ts");
   revalidatePath("/admin/vendors");
   revalidatePath("/caterers");
 }

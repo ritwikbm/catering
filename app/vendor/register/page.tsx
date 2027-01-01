@@ -8,7 +8,7 @@ const BUSINESS_TYPES = [
   { value: "individual_caterer", label: "Individual Caterer" },
   { value: "catering_company", label: "Catering Company" },
   { value: "restaurant", label: "Restaurant" },
-  { value: "home_based", label: "Home-Based Food Business" },
+  { value: "home_food", label: "Home-Based Food Business" },
   { value: "hotel_banquet", label: "Hotel / Banquet" },
   { value: "event_management", label: "Event Management Company" },
 ];

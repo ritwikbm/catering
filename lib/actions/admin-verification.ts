@@ -39,7 +39,7 @@ export async function updateVendorVerificationAction(formData: FormData) {
   if (data === false) throw new Error("Vendor status was not updated");
 
   revalidatePath("/admin/verifications");
-  revalidatePath("/admin/registrations");
+  revalidatePath("/admin/registrations.ts");
   revalidatePath("/admin");
   revalidatePath("/caterers");
 }
