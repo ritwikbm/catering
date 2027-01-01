@@ -58,7 +58,7 @@ export async function updateCustomerProfileAction(
 
   const { data: current, error: readError } = await supabase
     .from("profiles")
-    .select("id, avatar_url, cover_url")
+    .select("id, full_name, avatar_url, cover_url, customer_type")
     .eq("id", user.id)
     .maybeSingle();
 
@@ -66,16 +66,20 @@ export async function updateCustomerProfileAction(
     redirect("/profile/edit?error=profile_unavailable");
   }
 
-  const customerType =
-    String(formData.get("customer_type") || "individual") ===
-    "organization"
-      ? "organization"
-      : "individual";
+  const customerType = String(current.customer_type || "individual") === "organization" ? "organization" : "individual";
 
   const fullName = String(formData.get("full_name") || "").trim();
   const phone = String(formData.get("phone") || "").trim();
   const city = String(formData.get("city") || "").trim();
   const about = String(formData.get("about") || "").trim();
+  const parseList = (key: string) => String(formData.get(key) || "").split(",").map((item) => item.trim().slice(0, 60)).filter(Boolean).slice(0, 20);
+  const preferences = {
+    preferred_cuisines: parseList("preferred_cuisines"),
+    dietary_requirements: parseList("dietary_requirements"),
+    event_types: parseList("event_types"),
+    budget_range: String(formData.get("budget_range") || "").trim().slice(0, 60) || null,
+    preferred_service_area: String(formData.get("preferred_service_area") || "").trim().slice(0, 120) || null,
+  };
 
   const orgName = String(formData.get("org_name") || "").trim();
   const orgType = String(formData.get("org_type") || "other").trim();
@@ -85,10 +89,11 @@ export async function updateCustomerProfileAction(
 
   const payload: Record<string, any> = {
     customer_type: customerType,
-    full_name: fullName || (customerType === "organization" ? contactPerson : null),
+    full_name: fullName || (customerType === "organization" ? contactPerson : null) || current.full_name || "",
     phone: phone || null,
     city: city || null,
-    about: about || null,
+    ...(customerType === "individual" ? { about: about || null } : {}),
+    preferences,
     org_name: customerType === "organization" ? orgName || null : null,
     org_type: customerType === "organization" ? orgType || "other" : null,
     contact_person:

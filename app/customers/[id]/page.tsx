@@ -171,34 +171,19 @@ export default async function CustomerPublicProfilePage({
               )}
             </div>
 
-            {profile.about ? (
-              <section className="pt-5">
-                <h2 className="text-sm font-semibold text-forest-deep">
-                  About
-                </h2>
-                <p className="mt-2 whitespace-pre-line text-sm leading-7 text-charcoal">
-                  {profile.about}
-                </p>
+            {isOrg ? (
+              <section className="pt-5 text-left">
+                <h2 className="text-sm font-semibold text-forest-deep">Organization Details</h2>
+                <div className="mt-3 rounded-2xl bg-[#F7F7F2] p-4">
+                  <p className="text-sm font-semibold text-forest-deep">{profile.org_name || displayName}</p>
+                  <p className="mt-1 text-xs text-muted">{ORG_TYPE_LABEL[String(profile.org_type || "")] || "Organization"}</p>
+                  {profile.contact_person && <p className="mt-2 text-sm text-charcoal">Contact person: {profile.contact_person}</p>}
+                </div>
               </section>
             ) : (
               <section className="pt-5">
-                <h2 className="text-sm font-semibold text-forest-deep">
-                  About
-                </h2>
-                <p className="mt-2 text-sm text-muted">
-                  No introduction added yet.
-                </p>
-              </section>
-            )}
-
-            {isOrg && profile.contact_person && (
-              <section className="mt-5 rounded-2xl bg-[#F7F7F2] p-4">
-                <p className="text-xs font-medium uppercase tracking-wide text-muted">
-                  Organization contact
-                </p>
-                <p className="mt-1 text-sm font-semibold text-forest-deep">
-                  {profile.contact_person}
-                </p>
+                <h2 className="text-sm font-semibold text-forest-deep">About</h2>
+                <p className="mt-2 whitespace-pre-line text-sm leading-7 text-charcoal">{profile.about || "No introduction added yet."}</p>
               </section>
             )}
           </div>

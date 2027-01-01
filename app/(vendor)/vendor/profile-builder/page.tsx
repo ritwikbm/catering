@@ -188,12 +188,12 @@ export default async function VendorProfileBuilderPage({
         </section>
 
         <label className="block text-sm font-medium">
-          Description
+          About your business
           <textarea
             name="description"
             rows={4}
             defaultValue={vendor.description ?? ""}
-            placeholder="Describe your specialties, experience and services..."
+            placeholder="Introduce your business, specialties, experience and catering services..."
             className="mt-2 w-full rounded-xl border border-charcoal/15 p-3 text-sm"
           />
         </label>

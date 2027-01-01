@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { VendorProfileView } from "@/components/vendor/vendor-profile-view";
-import { MapPin, Pencil, Settings } from "lucide-react";
+import { MapPin, Pencil, Settings, Building2, Heart, SlidersHorizontal } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +18,7 @@ export default async function ProfilePage() {
   const [{ data: profile }, { data: membership }] = await Promise.all([
     supabase
       .from("profiles")
-      .select("full_name, avatar_url, cover_url, city, about")
+      .select("full_name, avatar_url, cover_url, city, about, customer_type, org_name, org_type, contact_person, preferences")
       .eq("id", userId)
       .maybeSingle(),
     supabase
@@ -92,7 +92,10 @@ export default async function ProfilePage() {
     );
   }
 
-  const name = profile?.full_name || userEmail.split("@")[0] || "Your account";
+  const isOrganization = profile?.customer_type === "organization";
+  const name = isOrganization ? (profile?.org_name || profile?.contact_person || "Your organization") : (profile?.full_name || userEmail.split("@")[0] || "Your account");
+  const preferences = profile?.preferences && typeof profile.preferences === "object" ? profile.preferences : {};
+  const { data: savedCaterers } = await supabase.from("favourites").select("id, vendor_id, vendor:vendors(id, business_name, slug, logo_url, city)").eq("user_id", userId).order("created_at", { ascending: false });
 
   return (
     <main className="mx-auto w-full max-w-3xl px-3 pb-10 pt-5 sm:px-5 sm:py-9">
@@ -125,11 +128,19 @@ export default async function ProfilePage() {
           <h2 className="mt-3 break-words text-xl font-bold text-[#263A30] sm:text-2xl">{name}</h2>
           <p className="mt-1 text-xs text-[#89847C]">{userEmail}</p>
           {profile?.city && <p className="mt-3 inline-flex items-center gap-1 text-sm text-[#77766F]"><MapPin className="h-4 w-4 text-[#B76543]" />{profile.city}</p>}
-          {profile?.about && <p className="mx-auto mt-4 max-w-xl whitespace-pre-line text-sm leading-6 text-[#686B64]">{profile.about}</p>}
+          {isOrganization ? <div className="mx-auto mt-4 max-w-xl rounded-2xl bg-[#F8F6F1] p-4 text-left"><h3 className="flex items-center gap-2 text-sm font-semibold text-[#263A30]"><Building2 className="h-4 w-4" /> Organization Details</h3><p className="mt-2 text-sm text-[#686B64]">{profile?.org_type ? String(profile.org_type).replace(/_/g, " ") : "Organization"}</p>{profile?.contact_person && <p className="mt-1 text-sm text-[#686B64]">Contact person: {profile.contact_person}</p>}</div> : profile?.about ? <p className="mx-auto mt-4 max-w-xl whitespace-pre-line text-sm leading-6 text-[#686B64]">{profile.about}</p> : null}
           <Link href="/profile/edit" className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#B85F3D] px-4 py-3 text-sm font-semibold text-white sm:w-auto sm:px-8">
             <Pencil className="h-4 w-4" /> Edit profile
           </Link>
         </div>
+      </section>
+      <section className="mt-5 rounded-3xl border border-[#EEE7DE] bg-white p-5 shadow-sm sm:p-6">
+        <div className="flex items-center justify-between gap-3"><h2 className="flex items-center gap-2 text-base font-bold text-[#263A30]"><Heart className="h-4 w-4 text-[#B76543]" /> Saved Caterers</h2><Link href="/caterers" className="text-xs font-semibold text-[#A45D41]">Explore caterers</Link></div>
+        {savedCaterers?.length ? <div className="mt-4 grid gap-3 sm:grid-cols-2">{savedCaterers.map((saved: any) => { const vendor = Array.isArray(saved.vendor) ? saved.vendor[0] : saved.vendor; if (!vendor) return null; return <Link key={saved.id} href={vendor.slug ? `/caterers/${vendor.slug}` : "/caterers"} className="flex min-w-0 items-center gap-3 rounded-2xl border border-[#EEE7DE] p-3 hover:bg-[#FCFAF7]"><div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-[#E8EDE5]">{vendor.logo_url ? <img src={vendor.logo_url} alt="" className="h-full w-full object-cover" /> : <div className="grid h-full w-full place-items-center font-bold text-[#34513E]">{String(vendor.business_name || "C").charAt(0)}</div>}</div><div className="min-w-0"><p className="truncate text-sm font-semibold text-[#263A30]">{vendor.business_name}</p><p className="mt-0.5 text-xs text-[#89847C]">{vendor.city || "CaterHub vendor"}</p></div></Link>; })}</div> : <p className="mt-3 text-sm text-[#89847C]">You haven't saved any caterers yet.</p>}
+      </section>
+      <section className="mt-5 rounded-3xl border border-[#EEE7DE] bg-white p-5 shadow-sm sm:p-6">
+        <div className="flex items-center justify-between gap-3"><h2 className="flex items-center gap-2 text-base font-bold text-[#263A30]"><SlidersHorizontal className="h-4 w-4 text-[#B76543]" /> Preferences</h2><Link href="/profile/edit#preferences" className="text-xs font-semibold text-[#A45D41]">Edit preferences</Link></div>
+        <div className="mt-3 flex flex-wrap gap-2">{[...(preferences.preferred_cuisines || []), ...(preferences.event_types || []), ...(preferences.dietary_requirements || [])].map((item: string, i: number) => <span key={String(item)+i} className="rounded-full bg-[#F4F0E9] px-3 py-1.5 text-xs text-[#59645A]">{item}</span>)}{preferences.budget_range && <span className="rounded-full bg-[#F4F0E9] px-3 py-1.5 text-xs text-[#59645A]">Budget: {preferences.budget_range}</span>}{preferences.preferred_service_area && <span className="rounded-full bg-[#F4F0E9] px-3 py-1.5 text-xs text-[#59645A]">Area: {preferences.preferred_service_area}</span>}{!preferences.budget_range && !preferences.preferred_service_area && !(preferences.preferred_cuisines || []).length && !(preferences.event_types || []).length && !(preferences.dietary_requirements || []).length && <span className="text-sm text-[#89847C]">No preferences added yet.</span>}</div>
       </section>
     </main>
   );

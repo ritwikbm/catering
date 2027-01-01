@@ -24,7 +24,7 @@ export default async function ProfilePage({
   const [{ data: profile }, { data: vendorMembership }] = await Promise.all([
     supabase
       .from("profiles")
-      .select("id, full_name, phone, avatar_url, customer_type, org_name, org_type, contact_person, cover_url, city, about")
+      .select("id, full_name, phone, avatar_url, customer_type, org_name, org_type, contact_person, cover_url, city, about, preferences")
       .eq("id", user.id)
       .maybeSingle(),
     supabase
@@ -35,6 +35,8 @@ export default async function ProfilePage({
       .limit(1)
       .maybeSingle(),
   ]);
+
+  if (vendorMembership?.vendor_id) redirect("/vendor/profile-builder");
 
   if (!profile) {
     return (
@@ -56,29 +58,14 @@ export default async function ProfilePage({
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-forest-deep">
-            Edit Personal Profile
+            Edit Profile
           </h1>
           <p className="mt-1 text-sm text-muted">
             Manage your public identity on CaterHub.
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          {vendorMembership?.vendor_id && (
-            <Link
-              href="/vendor/profile-builder"
-              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-charcoal/15 bg-white px-4 py-2.5 text-sm font-medium text-forest"
-            >
-              Business Profile
-            </Link>
-          )}
-          <Link
-            href={`/customers/${user.id}`}
-            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-charcoal/15 bg-white px-4 py-2.5 text-sm font-medium text-forest"
-          >
-            View Public Profile →
-          </Link>
-        </div>
+        <Link href={`/customers/${user.id}`} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-charcoal/15 bg-white px-4 py-2.5 text-sm font-medium text-forest">View Public Profile →</Link>
       </div>
 
       {params?.saved && (
@@ -142,26 +129,7 @@ export default async function ProfilePage({
             Basic information
           </h2>
 
-          <label className="block text-sm font-medium">
-            Account type
-            <select
-              name="customer_type"
-              defaultValue={profile.customer_type || "individual"}
-              className="mt-2 h-11 w-full rounded-xl border border-charcoal/15 bg-white px-3"
-            >
-              <option value="individual">Individual</option>
-              <option value="organization">Organization</option>
-            </select>
-          </label>
-
-          <label className="block text-sm font-medium">
-            Full name
-            <input
-              name="full_name"
-              defaultValue={profile.full_name || ""}
-              className="mt-2 h-11 w-full rounded-xl border border-charcoal/15 px-3"
-            />
-          </label>
+          {profile.customer_type !== "organization" && <label className="block text-sm font-medium">Full name<input name="full_name" defaultValue={profile.full_name || ""} className="mt-2 h-11 w-full rounded-xl border border-charcoal/15 px-3" /></label>}
 
           <label className="block text-sm font-medium">
             Phone
@@ -185,24 +153,15 @@ export default async function ProfilePage({
             />
           </label>
 
-          <label className="block text-sm font-medium">
-            About
-            <textarea
-              name="about"
-              defaultValue={profile.about || ""}
-              rows={4}
-              placeholder="Tell others a little about yourself..."
-              className="mt-2 w-full rounded-xl border border-charcoal/15 p-3"
-            />
-          </label>
+          {profile.customer_type !== "organization" && <label className="block text-sm font-medium">About<textarea name="about" defaultValue={profile.about || ""} rows={4} placeholder="Tell others a little about yourself..." className="mt-2 w-full rounded-xl border border-charcoal/15 p-3" /></label>}
         </section>
 
         <div className="border-t border-charcoal/10" />
 
-        <section className="space-y-4">
+        {profile.customer_type === "organization" && <section className="space-y-4">
           <div>
             <h2 className="text-base font-semibold text-forest-deep">
-              Organization details
+              Organization Details
             </h2>
             <p className="mt-1 text-xs text-muted">
               Fill these fields if your account represents an organization.
@@ -245,6 +204,17 @@ export default async function ProfilePage({
               className="mt-2 h-11 w-full rounded-xl border border-charcoal/15 px-3"
             />
           </label>
+        </section>}
+
+        <section id="preferences" className="space-y-4 border-t border-charcoal/10 pt-5">
+          <div><h2 className="text-base font-semibold text-forest-deep">Preferences</h2><p className="mt-1 text-xs text-muted">Help CaterHub remember what works best for your events.</p></div>
+          <label className="block text-sm font-medium">Preferred cuisines<input name="preferred_cuisines" defaultValue={Array.isArray(profile.preferences?.preferred_cuisines) ? profile.preferences.preferred_cuisines.join(", ") : ""} placeholder="Bangladeshi, Chinese, Indian" className="mt-2 h-11 w-full rounded-xl border border-charcoal/15 px-3" /><span className="mt-1 block text-xs text-muted">Separate multiple choices with commas.</span></label>
+          <label className="block text-sm font-medium">Dietary requirements<input name="dietary_requirements" defaultValue={Array.isArray(profile.preferences?.dietary_requirements) ? profile.preferences.dietary_requirements.join(", ") : ""} placeholder="Vegetarian, halal, low spice" className="mt-2 h-11 w-full rounded-xl border border-charcoal/15 px-3" /></label>
+          <label className="block text-sm font-medium">Event types<input name="event_types" defaultValue={Array.isArray(profile.preferences?.event_types) ? profile.preferences.event_types.join(", ") : ""} placeholder="Wedding, corporate, birthday" className="mt-2 h-11 w-full rounded-xl border border-charcoal/15 px-3" /></label>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block text-sm font-medium">Typical budget range<select name="budget_range" defaultValue={profile.preferences?.budget_range || ""} className="mt-2 h-11 w-full rounded-xl border border-charcoal/15 bg-white px-3"><option value="">Not specified</option><option value="Under ৳10,000">Under ৳10,000</option><option value="৳10,000–৳30,000">৳10,000–৳30,000</option><option value="৳30,000–৳75,000">৳30,000–৳75,000</option><option value="৳75,000–৳150,000">৳75,000–৳150,000</option><option value="৳150,000+">৳150,000+</option></select></label>
+            <label className="block text-sm font-medium">Preferred service area<input name="preferred_service_area" defaultValue={profile.preferences?.preferred_service_area || ""} placeholder="e.g. Gulshan, Dhaka" className="mt-2 h-11 w-full rounded-xl border border-charcoal/15 px-3" /></label>
+          </div>
         </section>
 
         <div className="flex flex-col-reverse gap-3 border-t border-charcoal/10 pt-5 sm:flex-row sm:justify-between">

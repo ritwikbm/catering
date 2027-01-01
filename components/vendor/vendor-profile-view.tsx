@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import {
   MapPin, Clock, Users, ShieldCheck, CheckCircle2, Star,
   UtensilsCrossed, FileText, Image as ImageIcon, MessageSquare,
-  Sparkles, CalendarDays, Send, Settings as SettingsIcon,
+  Sparkles, CalendarDays, Send, Settings as SettingsIcon, Pencil,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -176,6 +176,7 @@ export async function VendorProfileView({
                       : "New on CaterHub"}
                   </span>
                 </div>
+                {preview && <Link href="/vendor/profile-builder" className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl bg-forest px-4 py-2 text-xs font-semibold text-white hover:bg-forest-deep"><Pencil className="h-3.5 w-3.5" /> Edit Business Profile</Link>}
               </div>
 
               {!preview && (
