@@ -61,7 +61,6 @@ const VENDOR_NAV: NavItem[] = [
     label: "Verification",
     icon: ShieldCheck,
   },
-  { href: "/profile", label: "Profile", icon: Users },
   { href: "/messages", label: "Messages", icon: MessageSquare },
 ];
 
