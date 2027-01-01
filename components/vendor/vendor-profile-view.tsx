@@ -229,7 +229,8 @@ export async function VendorProfileView({
 
         <nav aria-label="Business profile sections" className="mt-4 flex gap-6 overflow-x-auto border-b border-charcoal/10 bg-white px-2 py-3 text-sm font-semibold text-muted">
           <a href="#about" className="shrink-0 text-forest hover:text-terracotta">About</a>
-          <a href="#menu" className="shrink-0 hover:text-terracotta">Menu</a>
+          <a href="#packages" className="shrink-0 hover:text-terracotta">Packages</a>
+          <a href="#food-menu" className="shrink-0 hover:text-terracotta">Food Menu</a>
           <a href="#portfolio" className="shrink-0 hover:text-terracotta">Portfolio</a>
           <a href="#reviews" className="shrink-0 hover:text-terracotta">Reviews</a>
         </nav>
@@ -259,7 +260,7 @@ export async function VendorProfileView({
             </div>
           )}
         </section>        {/* Packages */}
-        <section id="menu" className="mt-10 scroll-mt-28">
+        <section id="packages" className="mt-10 scroll-mt-28">
           <div>
             <h2 className="text-xl font-bold text-forest-deep sm:text-2xl">
               Catering Packages
@@ -275,6 +276,11 @@ export async function VendorProfileView({
                 No fixed packages listed yet. Request a custom quote tailored
                 to your event.
               </p>
+              {preview && (
+                <Link href="/vendor/menu" className="mt-3 inline-flex min-h-10 items-center text-sm font-semibold text-forest">
+                  Add catering packages
+                </Link>
+              )}
             </div>
           ) : (
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -342,7 +348,7 @@ export async function VendorProfileView({
         </section>
 
         {/* Menu */}
-        <section id="menu-items" className="mt-10 scroll-mt-28">
+        <section id="food-menu" className="mt-10 scroll-mt-28">
           <div>
             <h2 className="text-xl font-bold text-forest-deep sm:text-2xl">
               Food Menu & Direct Order
@@ -358,6 +364,11 @@ export async function VendorProfileView({
                 No individual menu items listed yet. You can still request a
                 custom quote.
               </p>
+              {preview && (
+                <Link href="/vendor/menu" className="mt-3 inline-flex min-h-10 items-center text-sm font-semibold text-forest">
+                  Add food menu items
+                </Link>
+              )}
             </div>
           ) : (
             <>
