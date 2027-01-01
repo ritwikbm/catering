@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import {
   Search,
   ArrowRight,
+  Plus,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { customerStatusLabel } from "@/lib/status-labels";
