@@ -5,6 +5,7 @@ import { BackLink } from "@/components/app/back-link";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowLeft, Bell, Search } from "lucide-react";
+import { WorkspaceRefresh } from "@/components/app/workspace-refresh";
 import { SidebarNav } from "@/components/app/sidebar-nav";
 import { MobileBottomNav } from "@/components/app/mobile-bottom-nav";
 import { Button } from "@/components/ui/button";
@@ -149,6 +150,7 @@ export function AppShellChrome({
 
   return (
     <div className="flex h-[100dvh] min-h-0 min-w-0 overflow-hidden bg-[#FCFAF7]">
+      <WorkspaceRefresh role={role} />
       <SidebarNav
         role={role}
         userName={vendorName || userName}

@@ -196,7 +196,7 @@ export function SidebarNav({
 
           return (
             <Link
-              prefetch={item.href === "/messages" ? "auto" : false}
+              prefetch={role !== "admin" && ["/dashboard", "/caterers", "/dashboard/activity", "/vendor/dashboard", "/vendor/menu", "/vendor/my-work", "/messages", "/profile"].includes(item.href) ? true : false}
               key={item.href}
               href={item.href}
               aria-current={active ? "page" : undefined}
