@@ -1,3 +1,4 @@
+import { BackLink } from "@/components/app/back-link";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
@@ -56,12 +57,7 @@ export default async function CustomerPublicProfilePage({
             You can view this customer's profile only if you have a request,
             quotation, order, or chat with them.
           </p>
-          <Link
-            href="/dashboard"
-            className="mt-5 inline-flex rounded-xl bg-forest px-5 py-3 text-sm font-semibold text-white"
-          >
-            Back to Dashboard
-          </Link>
+          <BackLink href="/dashboard" label="Back to Dashboard" className="mt-5 bg-forest text-white" />
         </div>
       </main>
     );
@@ -141,7 +137,7 @@ export default async function CustomerPublicProfilePage({
                   </Link>
                 ) : (
                   <Link
-                    href={`/messages?with=${profile.id}`}
+                    prefetch={false} href={`/messages?with=${profile.id}`}
                     className="inline-flex items-center justify-center gap-2 rounded-xl bg-forest px-4 py-2.5 text-sm font-semibold text-white"
                   >
                     <MessageSquare className="h-4 w-4" />

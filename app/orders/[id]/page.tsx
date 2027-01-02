@@ -1,3 +1,5 @@
+import { orderChat } from "@/lib/chat";
+import { BackLink } from "@/components/app/back-link";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -23,19 +25,25 @@ export default async function OrderDetailPage({ params }: { params: any }) {
 
   const { data: orderRaw } = await supabase
     .from("orders")
-    .select("*, vendors(business_name, slug)")
+    .select("*, vendors(business_name, slug), quotations!orders_quotation_id_fkey(quotation_request_id, vendor_id, status)")
     .eq("id", id)
     .maybeSingle();
   const order = orderRaw as any;
   if (!order) notFound();
 
   const isCustomer = order.customer_id === user.id;
-  const { data: isVendorData } = await supabase.rpc("is_vendor_member", { p_vendor: order.vendor_id });
-  const { data: isAdminData } = await supabase.rpc("is_admin");
+  const [{ data: isVendorData }, { data: isAdminData }, { data: contact }] = await Promise.all([
+    supabase.rpc("is_vendor_member", { p_vendor: order.vendor_id }),
+    supabase.rpc("is_admin"),
+    isCustomer && order.quotation_id
+      ? supabase.rpc("get_verified_vendor_contact", { p_vendor_id: order.vendor_id })
+      : { data: null },
+  ]);
   const isVendor = Boolean(isVendorData);
   const isAdmin = Boolean(isAdminData);
   if (!isCustomer && !isVendor && !isAdmin) redirect("/dashboard");
 
+  const chat = orderChat(order, user.id, isVendor, contact);
   const [{ data: itemsRaw }, { data: historyRaw }, { data: paymentsRaw }] = await Promise.all([
     supabase.from("order_items").select("*").eq("order_id", order.id).order("sort_order"),
     supabase.from("order_status_history").select("*").eq("order_id", order.id).order("created_at", { ascending: true }),
@@ -58,12 +66,7 @@ export default async function OrderDetailPage({ params }: { params: any }) {
 
   return (
     <div className="mx-auto w-full max-w-4xl px-3 py-6 sm:px-4 sm:py-10">
-      <Link
-        href={isCustomer ? "/dashboard" : isVendor ? "/vendor/dashboard" : "/admin"}
-        className="text-sm text-forest hover:underline"
-      >
-        ← Back
-      </Link>
+      <BackLink href={isCustomer ? "/dashboard" : isVendor ? "/vendor/dashboard" : "/admin"} label={isCustomer ? "Back to dashboard" : isVendor ? "Back to vendor dashboard" : "Back to admin"} className="text-forest" />
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -83,21 +86,24 @@ export default async function OrderDetailPage({ params }: { params: any }) {
         </div>
       </div>
 
-      {/* View Customer link (for vendor/admin only) */}
-      {!isCustomer && (
+      {(!isCustomer || chat) && (
         <div className="mt-4 flex flex-wrap gap-2">
-          <Link
-            href={`/customers/${order.customer_id}`}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-charcoal/15 bg-white px-3 py-1.5 text-xs font-medium hover:bg-gray-50"
-          >
-            View Customer Profile
-          </Link>
-          <Link
-            href={`/messages?with=${order.customer_id}`}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-charcoal/15 bg-white px-3 py-1.5 text-xs font-medium hover:bg-gray-50"
-          >
-            Message Customer
-          </Link>
+          {!isCustomer && (
+            <Link
+              href={`/customers/${order.customer_id}`}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-charcoal/15 bg-white px-3 py-1.5 text-xs font-medium hover:bg-gray-50"
+            >
+              View Customer Profile
+            </Link>
+          )}
+          {chat && (
+            <Link
+              href={chat} prefetch={false}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-charcoal/15 bg-white px-3 py-1.5 text-xs font-medium hover:bg-gray-50"
+            >
+              {isCustomer ? "Message Vendor" : "Message Customer"}
+            </Link>
+          )}
         </div>
       )}
 

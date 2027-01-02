@@ -1,3 +1,4 @@
+import { BackLink } from "@/components/app/back-link";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight, ShoppingBag } from "lucide-react";
@@ -22,9 +23,7 @@ export default async function CustomerOrdersPage() {
 
   return (
     <div className="mx-auto w-full max-w-4xl px-3 py-5 sm:px-4 sm:py-8">
-      <Link href="/dashboard" className="text-sm font-medium text-[#A45D41] hover:text-[#263A30]">
-        ← Back to Home
-      </Link>
+      <BackLink href="/dashboard" label="Back to Home" className="text-[#A45D41] hover:text-[#263A30]" />
 
       <div className="mt-3">
         <h1 className="text-2xl font-semibold tracking-tight text-[#263A30] sm:text-3xl">Your orders</h1>

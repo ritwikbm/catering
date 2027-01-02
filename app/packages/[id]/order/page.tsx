@@ -1,6 +1,7 @@
+import { BackLink } from "@/components/app/back-link";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, ShoppingBag } from "lucide-react";
+import { ShoppingBag } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { formatBDT } from "@/lib/utils";
 import { createPackageOrderAction } from "@/lib/actions/package-orders";
@@ -48,9 +49,7 @@ export default async function PackageOrderPage({ params, searchParams }: { param
 
   return (
     <div className="mx-auto w-full max-w-2xl px-3 py-5 sm:px-4 sm:py-8">
-      <Link href={`/packages/${id}`} className="inline-flex items-center gap-1 text-xs text-emerald-700 underline">
-        <ArrowLeft className="h-3 w-3" /> Back to Package
-      </Link>
+      <BackLink href={`/packages/${id}`} label="Back to Package" className="text-emerald-700" />
 
       {sp.error && (
         <div className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">

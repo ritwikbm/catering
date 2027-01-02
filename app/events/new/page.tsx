@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BackLink } from "@/components/app/back-link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createEventAction } from "@/lib/actions/events";
@@ -13,7 +13,7 @@ export default async function NewEventPage({ searchParams }: { searchParams?: an
 
   return (
     <div className="mx-auto w-full max-w-2xl px-3 py-6 sm:px-4 sm:py-8">
-      <Link href="/dashboard/events" className="text-xs text-emerald-700 underline">← My Events</Link>
+      <BackLink href="/dashboard/events" label="Back to My Events" className="text-emerald-700" />
       <h1 className="mt-1 text-xl font-semibold tracking-tight text-forest-deep sm:text-2xl">Create Event</h1>
       <p className="mt-1 text-sm text-muted">Add your event details once. Your event stays private until you decide to request offers from caterers.</p>
 

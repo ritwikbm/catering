@@ -1,3 +1,4 @@
+import { BackLink } from "@/components/app/back-link";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { CalendarDays, MapPin, Users } from "lucide-react";
@@ -34,7 +35,7 @@ export default async function AdminEventDetailPage({ params }: { params: any }) 
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
-      <Link href="/admin/events.ts" className="text-xs text-emerald-700 underline">← All Events</Link>
+      <BackLink href="/admin/events.ts" label="Back to All Events" className="text-emerald-700" />
 
       <h1 className="mt-1 text-2xl font-semibold text-forest-deep">{ev.event_name}</h1>
       <div className="mt-2 flex flex-wrap gap-3 text-xs text-muted">

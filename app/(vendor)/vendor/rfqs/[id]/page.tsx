@@ -1,5 +1,6 @@
 
 import { activeVendor } from "@/lib/active-vendor";
+import { BackLink } from "@/components/app/back-link";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import {
@@ -131,12 +132,7 @@ export default async function VendorRfqDetailPage({
         <p className="mt-2 text-sm text-muted">
           You do not have access to this request.
         </p>
-        <Link
-          href="/vendor/dashboard?tab=new"
-          className="mt-4 inline-block rounded-xl bg-forest px-4 py-2 text-sm font-medium text-white"
-        >
-          Back to Requests
-        </Link>
+        <BackLink href="/vendor/dashboard?tab=new" label="Back to Requests" className="mt-4 bg-forest text-white" />
       </div>
     );
   }
@@ -330,12 +326,7 @@ export default async function VendorRfqDetailPage({
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-6 sm:py-8">
-      <Link
-        href="/vendor/dashboard?tab=new"
-        className="text-xs text-emerald-700 underline"
-      >
-        ← All Requests
-      </Link>
+      <BackLink href="/vendor/dashboard?tab=new" label="Back to All Requests" className="text-emerald-700" />
 
       {sp.saved && (
         <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">

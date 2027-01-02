@@ -1,3 +1,4 @@
+import { BackLink } from "@/components/app/back-link";
 import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
 import { CalendarDays, MapPin, Users, Trash2, XCircle, Clock, ShoppingBag, Send, Eye, Globe, Lock } from "lucide-react";
@@ -68,7 +69,7 @@ export default async function EventDetailPage({ params, searchParams }: { params
 
   return (
     <div className="mx-auto w-full max-w-4xl px-3 py-6 sm:px-4 sm:py-8">
-      <Link href="/dashboard/events" className="text-xs text-emerald-700 underline">← All Events</Link>
+      <BackLink href="/dashboard/events" label="Back to All Events" className="text-emerald-700" />
 
       {sp.created && <Alert type="success">Event created. Add food items below.</Alert>}
       {sp.made_public && <Alert type="success">Event is now public. You can configure procurement.</Alert>}

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BackLink } from "@/components/app/back-link";
 import { notFound, redirect } from "next/navigation";
 import { AlertTriangle } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -22,7 +22,7 @@ export default async function DisputePage({ params }: { params: any }) {
 
   return (
     <div className="mx-auto w-full max-w-xl px-3 py-5 sm:px-4 sm:py-8">
-      <Link href={`/orders/${id}`} className="text-xs text-emerald-700 underline">← Back to Order</Link>
+      <BackLink href={`/orders/${id}`} label="Back to Order" className="text-emerald-700" />
       <h1 className="mt-1 text-2xl font-semibold text-forest-deep">Report a Problem</h1>
       <p className="mt-1 text-sm text-muted">{order.vendors?.business_name || "Vendor"} • Order #{order.order_number}</p>
 

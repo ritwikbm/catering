@@ -1,3 +1,4 @@
+import { BackLink } from "@/components/app/back-link";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -18,7 +19,7 @@ export default async function AdminVendorsPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
-      <Link href="/admin" className="text-xs text-emerald-700 underline">← Admin</Link>
+      <BackLink href="/admin" label="Back to Admin" className="text-emerald-700" />
       <h1 className="mt-1 text-2xl font-semibold text-forest-deep">Vendor Management</h1>
       <p className="mt-1 text-sm text-muted">Approve, suspend or reactivate vendors and inspect their business details.</p>
 

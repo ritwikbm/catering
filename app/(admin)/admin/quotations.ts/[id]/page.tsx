@@ -1,3 +1,4 @@
+import { BackLink } from "@/components/app/back-link";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { MessageSquare, ExternalLink, Users } from "lucide-react";
@@ -33,7 +34,7 @@ export default async function AdminQuotationDetailPage({ params }: { params: any
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
-      <Link href="/admin/quotations.ts" className="text-xs text-emerald-700 underline">← All Quotations</Link>
+      <BackLink href="/admin/quotations.ts" label="Back to All Quotations" className="text-emerald-700" />
 
       <h1 className="mt-1 text-2xl font-semibold text-forest-deep">{req.title || "Catering Request"}</h1>
       <p className="mt-1 text-sm text-muted">

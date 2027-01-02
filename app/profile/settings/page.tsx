@@ -1,4 +1,5 @@
 import { activeVendor } from "@/lib/active-vendor";
+import { BackLink } from "@/components/app/back-link";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
@@ -36,7 +37,7 @@ export default async function ProfileSettingsPage() {
   return (
     <main className="mx-auto w-full max-w-3xl px-3 py-5 pb-10 sm:px-5 sm:py-9">
       <div className="mb-6">
-        <Link href="/profile" className="text-xs font-medium text-[#A45D41] hover:text-[#263A30]">← Profile</Link>
+        <BackLink href="/profile" label="Back to Profile" className="text-[#A45D41] hover:text-[#263A30]" />
         <h1 className="mt-2 text-2xl font-semibold tracking-tight text-[#263A30]">Settings</h1>
         <p className="mt-1 text-sm text-[#77746E]">Business information and account access.</p>
       </div>

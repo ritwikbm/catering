@@ -1,5 +1,6 @@
 import { expiredOffer, marketDate } from "@/lib/quotation-validity";
 
+import { BackLink } from "@/components/app/back-link";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import {
@@ -495,7 +496,7 @@ export default async function RequestDetailPage({
 
           {vUid && (
             <Link
-              href={`/messages?with=${vUid}&request=${request.id}`}
+              prefetch={false} href={`/messages?with=${vUid}&request=${request.id}`}
               className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-charcoal/15 px-4 py-2 text-xs font-medium hover:bg-gray-50"
             >
               <MessageSquare className="h-3 w-3" /> Message
@@ -526,12 +527,7 @@ export default async function RequestDetailPage({
 
   return (
     <div className="mx-auto w-full max-w-4xl px-3 py-5 sm:px-4 sm:py-8">
-      <Link
-        href="/dashboard"
-        className="text-xs text-emerald-700 underline"
-      >
-        ← Dashboard
-      </Link>
+      <BackLink href="/dashboard" label="Back to Dashboard" className="text-emerald-700" />
 
       {sp.responded === "accept" && (
         <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">

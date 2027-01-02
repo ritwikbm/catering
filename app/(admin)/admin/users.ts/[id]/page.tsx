@@ -1,4 +1,5 @@
 import { activeVendor } from "@/lib/active-vendor";
+import { BackLink } from "@/components/app/back-link";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -36,7 +37,7 @@ export default async function AdminUserDetailPage({ params }: { params: any }) {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
-      <Link href="/admin/users.ts" className="text-xs text-emerald-700 underline">← All Users</Link>
+      <BackLink href="/admin/users.ts" label="Back to All Users" className="text-emerald-700" />
 
       <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
         <div>

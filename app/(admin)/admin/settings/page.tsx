@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BackLink } from "@/components/app/back-link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { saveSettingsAction, addCategoryAction, deleteCategoryAction } from "@/lib/actions/admin-settings";
@@ -24,7 +24,7 @@ export default async function AdminSettingsPage() {
 
   return (
     <div className="mx-auto w-full max-w-4xl px-3 py-5 sm:px-4 sm:py-8">
-      <Link href="/admin" className="text-xs text-emerald-700 underline">← Admin</Link>
+      <BackLink href="/admin" label="Back to Admin" className="text-emerald-700" />
       <h1 className="mt-1 text-2xl font-semibold text-forest-deep">Platform Settings</h1>
 
       <form action={saveSettingsAction} className="mt-5 space-y-4 rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card sm:p-5">

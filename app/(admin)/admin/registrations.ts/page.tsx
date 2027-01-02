@@ -1,3 +1,4 @@
+import { BackLink } from "@/components/app/back-link";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -38,7 +39,7 @@ export default async function AdminRegistrationsPage({ searchParams }: { searchP
 
   return (
     <div className="mx-auto w-full max-w-5xl px-3 py-6 sm:px-4 sm:py-8">
-      <Link href="/admin" className="text-xs text-emerald-700 underline">← Admin</Link>
+      <BackLink href="/admin" label="Back to Admin" className="text-emerald-700" />
       <h1 className="mt-1 text-2xl font-semibold text-forest-deep">Registration Monitoring</h1>
       <p className="mt-1 text-sm text-muted">Track new customers, vendor applications, and pending verifications.</p>
 

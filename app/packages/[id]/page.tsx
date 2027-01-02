@@ -1,6 +1,7 @@
+import { BackLink } from "@/components/app/back-link";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { MapPin, Clock, Users, ShieldCheck, CheckCircle2, ShoppingBag, MessageSquare, ArrowLeft } from "lucide-react";
+import { MapPin, Clock, Users, ShieldCheck, CheckCircle2, ShoppingBag, MessageSquare } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { formatBDT } from "@/lib/utils";
 import { PackageCodeCopy } from "@/components/packages/package-code-copy";
@@ -36,9 +37,7 @@ export default async function PackageDetailPage({ params }: { params: any }) {
 
   return (
     <div className="mx-auto w-full max-w-3xl px-3 py-5 sm:px-4 sm:py-8">
-      <Link href="/packages" className="inline-flex items-center gap-1 text-xs text-emerald-700 underline">
-        <ArrowLeft className="h-3 w-3" /> All Packages
-      </Link>
+      <BackLink href="/packages" label="Back to All Packages" className="text-emerald-700" />
       <div className="mt-3 overflow-hidden rounded-3xl border border-charcoal/10 bg-white shadow-card">
         {pkg.image_url && <img src={pkg.image_url} alt={pkg.name} className="h-44 w-full object-cover sm:h-56" />}
         <div className="p-4 sm:p-6">
@@ -90,7 +89,7 @@ export default async function PackageDetailPage({ params }: { params: any }) {
               <ShoppingBag className="h-4 w-4" /> Order this Package
             </Link>
             {vendorUserId && (
-              <Link href={messageHref} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-charcoal/15 bg-white px-5 py-3 text-sm font-medium hover:bg-gray-50 sm:w-auto">
+              <Link prefetch={false} href={messageHref} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-charcoal/15 bg-white px-5 py-3 text-sm font-medium hover:bg-gray-50 sm:w-auto">
                 <MessageSquare className="h-4 w-4" /> Message Vendor
               </Link>
             )}

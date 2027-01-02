@@ -1,6 +1,7 @@
 
 "use client";
 
+import { BackLink } from "@/components/app/back-link";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowLeft, Bell, Search } from "lucide-react";
@@ -163,12 +164,7 @@ export function AppShellChrome({
               </span>
             </span>
 
-            <Link
-              href="/admin"
-              className="shrink-0 rounded-lg bg-amber-900 px-3 py-1.5 font-semibold text-white hover:bg-amber-800"
-            >
-              Back to Admin
-            </Link>
+            <BackLink href="/admin" label="Back to Admin" className="bg-amber-900 text-white hover:bg-amber-800" />
           </div>
         )}
 
@@ -248,7 +244,7 @@ export function AppShellChrome({
         </header>
 
         <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-y-contain px-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-5 sm:px-6 sm:pt-6 md:pb-10 md:pt-7 lg:px-8">
-          <div className="mx-auto w-full max-w-[1440px] min-w-0">
+          <div className={`mx-auto w-full max-w-[1440px] min-w-0 ${pathname === "/messages" ? "h-full" : ""}`}>
             {children}
           </div>
         </main>
