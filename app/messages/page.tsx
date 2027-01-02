@@ -1,3 +1,4 @@
+import { readOriginProfile, readOriginIdentity } from "@/lib/supabase/origin-profile";
 import { chatId, chatPath } from "@/lib/chat";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -44,17 +45,20 @@ export default async function MessagesPage({ searchParams }: { searchParams?: an
   const packageCode = String(sp?.package || "").trim();
 
   const supabase: any = await createClient();
-  const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
-  const userId = !claimsError && typeof claimsData?.claims?.sub === "string" ? claimsData.claims.sub : "";
-  if (!userId || !chatId(userId)) redirect("/login");
-  const user = { id: userId };
+  const user = await readOriginIdentity();
+  if (!user) redirect("/login");
+  const userId = user.id;
 
   const activePartner = chatId(partner) && partner !== user.id && (!request || chatId(request)) ? partner : "";
   const activeKey = chatPath(activePartner, request);
 
   // The scoped read RPC combines the two serial database round trips. Older
   // schema versions fall back only for a genuinely missing RPC, not permission errors.
-  const inbox = await supabase.rpc("get_my_message_inbox");
+  const [guard, inbox] = await Promise.all([
+    readOriginProfile(userId),
+    supabase.rpc("get_my_message_inbox"),
+  ]);
+  if (!guard) return <p role="alert">Could not verify your account. Please retry.</p>;
   const useLegacy = ["PGRST202", "42883"].includes(String(inbox.error?.code || ""));
   const { data: msgsRaw, error: messagesError } = useLegacy
     ? await supabase.from("messages")

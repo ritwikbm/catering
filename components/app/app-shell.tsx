@@ -1,3 +1,4 @@
+import { readOriginProfile, readOriginIdentity } from "@/lib/supabase/origin-profile";
 import { readActiveWorkspaceVendor, readWorkspaceRoles } from "@/lib/workspace-reads";
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
@@ -5,8 +6,11 @@ import { AppShellChrome } from "@/components/app/app-shell-chrome";
 
 export async function AppShell({ children }: { children: React.ReactNode }) {
   const requestHeaders = await headers();
-  const userId = requestHeaders.get("x-caterhub-user-id");
-  const userEmail = requestHeaders.get("x-caterhub-user-email") || "";
+  const pathname = requestHeaders.get("x-caterhub-pathname") || "";
+  const originRead = pathname === "/profile" || pathname === "/messages";
+  const identity = originRead ? await readOriginIdentity() : null;
+  const userId = originRead ? identity?.id : requestHeaders.get("x-caterhub-user-id");
+  const userEmail = originRead ? (identity?.email || "") : (requestHeaders.get("x-caterhub-user-email") || "");
   const encodedUserName = requestHeaders.get("x-caterhub-user-name") || "";
   let userName = userEmail || "User";
   try {
@@ -14,7 +18,6 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
   } catch {
     // Fall back to email if a malformed header is ever received.
   }
-  const pathname = requestHeaders.get("x-caterhub-pathname") || "";
 
   if (!userId) {
     return (
@@ -22,6 +25,14 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
         {children}
       </AppShellChrome>
     );
+  }
+
+  // The edge no longer fetches profile data for reads of these pages.
+  // Both pages also enforce this check independently on client navigation.
+  if (originRead) {
+    const profile = await readOriginProfile(userId);
+    if (!profile) return <main role="alert" className="p-6">Could not verify your account. Please retry.</main>;
+    userName = profile.full_name || userName;
   }
 
   // The public landing page does not need workspace role or notification queries.
