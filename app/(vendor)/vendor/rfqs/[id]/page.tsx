@@ -1,3 +1,4 @@
+import { requestQuoteMode } from "@/lib/request-quote-mode";
 
 import { activeVendor } from "@/lib/active-vendor";
 import { BackLink } from "@/components/app/back-link";
@@ -105,7 +106,7 @@ export default async function VendorRfqDetailPage({
   const verified = String(vendor?.status || "") === "verified";
   const businessType = String(vendor?.business_type || "");
 
-  const { data: reqRaw } = await supabase
+  const { data: reqRaw, error: requestError } = await supabase
     .from("quotation_requests")
     .select("*")
     .eq("id", id)
@@ -113,6 +114,7 @@ export default async function VendorRfqDetailPage({
 
   const req = reqRaw as any;
 
+  if (requestError) return <p role="alert" className="p-6">Could not load this request. Please retry.</p>;
   if (!req) notFound();
 
   const { data: invite } = await supabase
@@ -136,22 +138,6 @@ export default async function VendorRfqDetailPage({
       </div>
     );
   }
-
-  // Record the first time this vendor opens an accessible request.
-  // A tracking failure must not prevent the vendor from viewing the request.
-  const { error: viewError } = await supabase.rpc("mark_vendor_request_view", {
-    p_request_id: id,
-  });
-  if (viewError) {
-    console.error("Could not record vendor request view:", viewError.message);
-  }
-
-  const referencePhotos = await getRequestPhotos(
-    supabase,
-    req.attachment_path,
-    String(req.customer_id),
-    String(req.id)
-  );
 
   const [
     { data: quotesRaw, error: quotesRawError },
@@ -193,18 +179,28 @@ export default async function VendorRfqDetailPage({
     }),
   ]);
 
-  if (quotesRawError || eventRawError || itemsRawError ||
-      (req.event_id && (!eventRaw?.procurement_structure ||
-        (eventRaw.procurement_structure === "item_wise" && !itemsRaw?.length)))) {
+  const quoteMode = requestQuoteMode(req, eventRaw);
+  if (quotesRawError || eventRawError || itemsRawError || quoteMode === null ||
+      (quoteMode === "item_wise" && !itemsRaw?.length)) {
     return <p role="alert" className="p-6">Could not load all event and quotation details. Reload before quoting.</p>;
   }
+  // Only record a successful detail view, never hide the request when viewed.
+  // Fetch reference photos alongside the non-authorizing tracking operation.
+  const [referencePhotos, { error: viewError }] = await Promise.all([
+    getRequestPhotos(supabase, req.attachment_path, String(req.customer_id), String(req.id)),
+    req.status === "open"
+      ? supabase.rpc("mark_vendor_request_view", { p_request_id: id })
+      : Promise.resolve({ error: null }),
+  ]);
+  if (viewError) console.error("Could not record vendor request view:", viewError.message);
+
   const quotes: any[] = (quotesRaw ?? []) as any[];
   const event = eventRaw as any;
   const items: any[] = (itemsRaw ?? []) as any[];
   const pkg = pkgRaw as any;
   const customer: any = Array.isArray(cRows) ? cRows[0] : null;
 
-  const isItemWise = event?.procurement_structure === "item_wise";
+  const isItemWise = quoteMode === "item_wise";
 
   const requestLevelQuote =
     quotes.find((q) => !q.event_item_id) || null;

@@ -60,7 +60,7 @@ export function MobileBottomNav({ role }: { role: RoleKey }) {
           const active = isActive(item.href);
           return (
             <Link
-              prefetch={false}
+              prefetch={item.href === "/messages" ? "auto" : false}
               key={item.href}
               href={item.href}
               aria-current={active ? "page" : undefined}

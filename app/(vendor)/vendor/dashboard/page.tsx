@@ -1,4 +1,5 @@
 import { requestCovers } from "@/lib/request-covers";
+import { requestQuoteMode, hasNewRequestOpportunity } from "@/lib/request-quote-mode";
 
 import { activeVendor } from "@/lib/active-vendor";
 import Link from "next/link";
@@ -80,12 +81,11 @@ export default async function VendorDashboardPage({
     { data: quotesRaw, error: quotesError },
     { data: invitedRaw, error: invitedError },
     { data: publicRaw, error: publicError },
-    { data: viewedRaw, error: viewedError },
   ] = await Promise.all([
     supabase
       .from("quotations")
       .select(
-        "id, quotation_request_id, event_item_id, status, total_amount, created_at, notes"
+        "id, quotation_request_id, event_item_id, status, total_amount, created_at, notes, quotation_requests(*)"
       )
       .eq("vendor_id", vendorId)
       .order("created_at", { ascending: false }),
@@ -103,18 +103,13 @@ export default async function VendorDashboardPage({
       .order("event_date", { ascending: true })
       .limit(100),
 
-    supabase
-      .from("vendor_request_views")
-      .select("quotation_request_id")
-      .eq("vendor_id", vendorId),
   ]);
 
-  if (quotesError || invitedError || publicError || viewedError) {
+  if (quotesError || invitedError || publicError) {
     console.error("Vendor opportunity feed query failed:", {
       quotesError: quotesError?.message,
       invitedError: invitedError?.message,
       publicError: publicError?.message,
-      viewedError: viewedError?.message,
     });
   }
 
@@ -154,13 +149,16 @@ export default async function VendorDashboardPage({
     }
   });
 
-  const requestRows: any[] = Array.from(allRequests.values());
-  const viewedRequestIds = new Set(
-    ((viewedRaw ?? []) as any[])
-      .map((row) => String(row.quotation_request_id))
-      .filter(Boolean)
-  );
+  // The quoted request belongs in Applied even when it is closed and no
+  // recipient row was created. RLS limits the joined history to actual participants.
+  ((quotesRaw ?? []) as any[]).forEach((quote) => {
+    const request = quote?.quotation_requests;
+    if (request?.id && !allRequests.has(String(request.id))) {
+      allRequests.set(String(request.id), { ...request, isInvited: false });
+    }
+  });
 
+  const requestRows: any[] = Array.from(allRequests.values());
   const requestIds = requestRows.map((request) =>
     String(request.id)
   );
@@ -179,7 +177,7 @@ export default async function VendorDashboardPage({
     eventIds.length
       ? supabase
           .from("events")
-          .select("id, procurement_structure")
+          .select("id, procurement_structure, procurement_state")
           .in("id", eventIds)
       : Promise.resolve({ data: [], error: null }),
 
@@ -200,13 +198,13 @@ export default async function VendorDashboardPage({
     });
   }
 
-  const procurementByEvent = new Map<string, string>();
+  const procurementByEvent = new Map<string, { procurement_structure: unknown; procurement_state: unknown }>();
 
   ((eventResult.data ?? []) as any[]).forEach((event) => {
     if (event?.id) {
       procurementByEvent.set(
         String(event.id),
-        String(event.procurement_structure || "")
+        { procurement_structure: event.procurement_structure, procurement_state: event.procurement_state }
       );
     }
   });
@@ -290,21 +288,9 @@ export default async function VendorDashboardPage({
     const quotes = quoteMap.get(requestId) || [];
     const requestItems = itemsByRequest.get(requestId) || [];
 
-    const hasEvent = Boolean(request.event_id);
-
-    const eventKey = hasEvent
-      ? String(request.event_id)
-      : "";
-
-    const eventStructureKnown =
-      !hasEvent || procurementByEvent.has(eventKey);
-
-    const procurementStructure = hasEvent
-      ? procurementByEvent.get(eventKey) || ""
-      : "";
-
-    const isItemWise =
-      procurementStructure === "item_wise";
+    const quoteMode = requestQuoteMode(request, procurementByEvent.get(String(request.event_id || "")));
+    const eventStructureKnown = quoteMode !== null;
+    const isItemWise = quoteMode === "item_wise";
 
     // Only open items eligible for this vendor are opportunities.
     const eligibleOpenItems = isItemWise
@@ -359,7 +345,6 @@ export default async function VendorDashboardPage({
       latestQuote: quotes[0] || null,
       isItemWise,
       hasApplied,
-      hasViewed: viewedRequestIds.has(requestId),
       hasNewOpportunity,
       availableItemCount: remainingEligibleItems.length,
     };
@@ -367,15 +352,7 @@ export default async function VendorDashboardPage({
 
   // A partially quoted item-wise request belongs in BOTH tabs.
   const newList = enrichedRequests
-    .filter(
-      (request) =>
-        String(request.status || "").toLowerCase() === "open" &&
-        request.hasNewOpportunity &&
-        (!request.hasViewed ||
-          (request.isItemWise &&
-            request.hasApplied &&
-            request.availableItemCount > 0))
-    )
+    .filter(hasNewRequestOpportunity)
     .sort((a, b) => score(b) - score(a));
 
   const appliedList = enrichedRequests

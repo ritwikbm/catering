@@ -196,7 +196,7 @@ export function SidebarNav({
 
           return (
             <Link
-              prefetch={false}
+              prefetch={item.href === "/messages" ? "auto" : false}
               key={item.href}
               href={item.href}
               aria-current={active ? "page" : undefined}

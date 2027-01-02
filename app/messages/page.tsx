@@ -44,25 +44,38 @@ export default async function MessagesPage({ searchParams }: { searchParams?: an
   const packageCode = String(sp?.package || "").trim();
 
   const supabase: any = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
+  const userId = !claimsError && typeof claimsData?.claims?.sub === "string" ? claimsData.claims.sub : "";
+  if (!userId || !chatId(userId)) redirect("/login");
+  const user = { id: userId };
 
   const activePartner = chatId(partner) && partner !== user.id && (!request || chatId(request)) ? partner : "";
   const activeKey = chatPath(activePartner, request);
 
-  const { data: msgsRaw, error: messagesError } = await supabase.from("messages")
-    .select("id, sender_id, recipient_id, quotation_request_id, body, created_at, is_read")
-    .or(`sender_id.eq.${user.id},recipient_id.eq.${user.id}`)
-    .order("created_at", { ascending: false });
+  // The scoped read RPC combines the two serial database round trips. Older
+  // schema versions fall back only for a genuinely missing RPC, not permission errors.
+  const inbox = await supabase.rpc("get_my_message_inbox");
+  const useLegacy = ["PGRST202", "42883"].includes(String(inbox.error?.code || ""));
+  const { data: msgsRaw, error: messagesError } = useLegacy
+    ? await supabase.from("messages")
+        .select("id, sender_id, recipient_id, quotation_request_id, body, created_at, is_read")
+        .or(`sender_id.eq.${user.id},recipient_id.eq.${user.id}`)
+        .order("created_at", { ascending: false })
+    : inbox;
   if (messagesError) return <p role="alert">Could not load messages. Please retry.</p>;
   const list: any[] = [...(msgsRaw ?? [])].reverse();
 
+  const partnerNames = new Map<string, string>();
   const partnerIds = new Set<string>();
   list.forEach((m) => {
     const pid = m.sender_id === user.id ? m.recipient_id : m.sender_id;
-    if (pid) partnerIds.add(String(pid));
+    if (!pid) return;
+    if (typeof m.partner_name === "string" && m.partner_name) {
+      partnerNames.set(String(pid), m.partner_name);
+    }
+    if (useLegacy) partnerIds.add(String(pid));
   });
-  if (activePartner) partnerIds.add(activePartner);
+  if (activePartner && !partnerNames.has(activePartner)) partnerIds.add(activePartner);
 
   const activeMessages = list.filter(m =>
     activePartner && (m.sender_id === user.id ? m.recipient_id : m.sender_id) === activePartner &&
@@ -82,7 +95,6 @@ export default async function MessagesPage({ searchParams }: { searchParams?: an
     }) : null,
   ]);
   if (read && !read.error) incoming.forEach(m => { m.is_read = true; });
-  const partnerNames = new Map<string, string>();
   for (const row of partners.flatMap(result => result.data ?? [])) {
     if (row.user_id) partnerNames.set(row.user_id, row.display_name || "User");
   }

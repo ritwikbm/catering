@@ -1,3 +1,4 @@
+import { requestQuoteMode } from "@/lib/request-quote-mode";
 import { expiredOffer, marketDate } from "@/lib/quotation-validity";
 
 import { BackLink } from "@/components/app/back-link";
@@ -136,7 +137,7 @@ export default async function RequestDetailPage({
     request.event_id
       ? supabase
           .from("events")
-          .select("procurement_structure")
+          .select("procurement_structure, procurement_state")
           .eq("id", request.event_id)
           .maybeSingle()
       : Promise.resolve({ data: null, error: null }),
@@ -151,9 +152,9 @@ export default async function RequestDetailPage({
       : Promise.resolve({ data: [], error: null }),
   ]);
 
-  if (qRawError || rRawError || eventRawError || itemRawError ||
-      (request.event_id && (!eventRaw?.procurement_structure ||
-        (eventRaw.procurement_structure === "item_wise" && !itemRaw?.length)))) {
+  const quoteMode = requestQuoteMode(request, eventRaw);
+  if (qRawError || rRawError || eventRawError || itemRawError || quoteMode === null ||
+      (quoteMode === "item_wise" && !itemRaw?.length)) {
     return <p role="alert" className="p-6">Could not load all event and quotation details. Reload before choosing an offer.</p>;
   }
   const today = marketDate();
@@ -162,7 +163,7 @@ export default async function RequestDetailPage({
   const event = eventRaw as any;
   const eventItems: any[] = (itemRaw ?? []) as any[];
 
-  const isItemWise = event?.procurement_structure === "item_wise";
+  const isItemWise = quoteMode === "item_wise";
 
   const vendorIds = Array.from(
     new Set(quotations.map((q) => q.vendor_id).filter(Boolean))
