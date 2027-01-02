@@ -1,11 +1,16 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Home, Search, Activity, MessageSquare, User, LayoutDashboard,
   Briefcase, Store, ShieldCheck, Package, Bell, type LucideIcon,
 } from "lucide-react";
+
+function NavigationPending() {
+  const { pending } = useLinkStatus();
+  return pending ? <span role="status" aria-label="Loading" className="absolute right-1 top-1 h-2 w-2 animate-pulse rounded-full bg-[#B96748]" /> : null;
+}
 
 type NavItem = { href: string; label: string; icon: LucideIcon };
 type RoleKey = "customer" | "vendor" | "admin";
@@ -59,8 +64,9 @@ export function MobileBottomNav({ role }: { role: RoleKey }) {
               key={item.href}
               href={item.href}
               aria-current={active ? "page" : undefined}
-              className={`flex min-h-[76px] min-w-0 flex-col items-center justify-center gap-1 px-0.5 pt-1 text-center transition-colors ${active ? "text-[#263A30]" : "text-[#827F78]"}`}
+              className={`relative flex min-h-[76px] min-w-0 flex-col items-center justify-center gap-1 px-0.5 pt-1 text-center transition-colors ${active ? "text-[#263A30]" : "text-[#827F78]"}`}
             >
+              <NavigationPending />
               <span className={`grid h-9 w-12 place-items-center rounded-2xl transition-colors ${active ? "bg-[#EAF0E9]" : "bg-transparent"}`}>
                 <Icon className="h-[23px] w-[23px]" strokeWidth={active ? 2.25 : 1.9} />
               </span>

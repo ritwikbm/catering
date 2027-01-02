@@ -618,6 +618,7 @@ export default async function VendorDashboardPage({
             return (
               <Link
                 key={String(request.id)}
+                prefetch={false}
                 href={`/vendor/rfqs/${request.id}`}
                 className="group flex min-w-0 flex-col rounded-[19px] border border-[#EEE7DE] bg-white p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#D8C6B4] hover:shadow-[0_12px_30px_rgba(38,58,48,0.07)] active:bg-[#FCFAF7] sm:rounded-[21px] sm:p-6"
               >

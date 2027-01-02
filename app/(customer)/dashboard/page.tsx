@@ -1,5 +1,5 @@
 
-import { activeVendor } from "@/lib/active-vendor";
+import { readActiveWorkspaceVendor, readWorkspaceRoles } from "@/lib/workspace-reads";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
@@ -21,9 +21,15 @@ export default async function CustomerDashboardPage() {
 
   if (!user) redirect("/login");
 
-  const [{ data: roles }, { data: vm }] = await Promise.all([
-    supabase.from("user_roles").select("role").eq("user_id", user.id),
-    activeVendor(supabase.from("vendor_members").select("vendor_id"), user.id),
+  const [{ data: roles }, { data: vm }, { data: requestsRaw }] = await Promise.all([
+    readWorkspaceRoles(user.id),
+    readActiveWorkspaceVendor(user.id),
+    supabase
+      .from("quotation_requests")
+      .select("id, title, event_type, event_date, guest_count, status, created_at")
+      .eq("customer_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(5),
   ]);
 
   const roleList: string[] = (roles ?? []).map((r: any) =>
@@ -33,13 +39,6 @@ export default async function CustomerDashboardPage() {
   if (!roleList.includes("admin") && vm?.vendor_id && !roleList.includes("customer")) {
     redirect("/vendor/dashboard");
   }
-
-  const { data: requestsRaw } = await supabase
-    .from("quotation_requests")
-    .select("id, title, event_type, event_date, guest_count, status, created_at")
-    .eq("customer_id", user.id)
-    .order("created_at", { ascending: false })
-    .limit(5);
 
   const requests: any[] = requestsRaw ?? [];
 
@@ -112,6 +111,7 @@ export default async function CustomerDashboardPage() {
             {requests.map((request) => (
               <Link
                 key={request.id}
+                prefetch={false}
                 href={`/dashboard/requests/${request.id}`}
                 className="group flex min-h-[76px] min-w-0 items-center justify-between gap-3 px-3.5 py-3.5 transition-colors hover:bg-[#FCFAF7] sm:px-5"
               >

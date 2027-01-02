@@ -51,7 +51,7 @@ export default async function ActivityPage({ searchParams }: { searchParams?: an
           <h2 className="text-sm font-semibold uppercase text-muted">Catering Requests</h2>
           <div className="mt-2 space-y-2">
             {requests.map((r) => (
-              <Link key={r.id} href={`/dashboard/requests/${r.id}`} className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-charcoal/10 bg-white p-3.5 text-sm shadow-card hover:border-forest/40 sm:p-4">
+              <Link key={r.id} prefetch={false} href={`/dashboard/requests/${r.id}`} className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-charcoal/10 bg-white p-3.5 text-sm shadow-card hover:border-forest/40 sm:p-4">
                 <div className="min-w-0 flex-1">
                   <p className="break-words font-medium text-forest-deep">{r.title || `${r.event_type || "Catering"} request`}</p>
                   <p className="text-xs text-muted">{r.event_date || ""} • {r.guest_count || "—"} guests • {customerStatusLabel(r.status)}</p>
@@ -68,7 +68,7 @@ export default async function ActivityPage({ searchParams }: { searchParams?: an
           <h2 className="text-sm font-semibold uppercase text-muted">Orders</h2>
           <div className="mt-2 space-y-2">
             {orders.map((o) => (
-              <Link key={o.id} href={`/orders/${o.id}`} className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-charcoal/10 bg-white p-3.5 text-sm shadow-card hover:border-forest/40 sm:p-4">
+              <Link key={o.id} prefetch={false} href={`/orders/${o.id}`} className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-charcoal/10 bg-white p-3.5 text-sm shadow-card hover:border-forest/40 sm:p-4">
                 <div className="min-w-0 flex-1">
                   <p className="break-words font-medium text-forest-deep">#{o.order_number} — {o.vendors?.business_name || "Caterer"}</p>
                   <p className="text-xs text-muted">{o.event_date || ""} • {formatBDT(Number(o.grand_total || 0))} • {customerStatusLabel(o.status)}</p>
@@ -85,7 +85,7 @@ export default async function ActivityPage({ searchParams }: { searchParams?: an
           <h2 className="text-sm font-semibold uppercase text-muted">My Events</h2>
           <div className="mt-2 space-y-2">
             {events.map((ev) => (
-              <Link key={ev.id} href={`/events/${ev.id}`} className="flex items-center justify-between rounded-xl border border-charcoal/10 bg-white p-4 text-sm shadow-card hover:border-forest/40">
+              <Link key={ev.id} prefetch={false} href={`/events/${ev.id}`} className="flex items-center justify-between rounded-xl border border-charcoal/10 bg-white p-4 text-sm shadow-card hover:border-forest/40">
                 <div className="min-w-0 flex-1">
                   <p className="break-words font-medium text-forest-deep">{ev.event_name}</p>
                   <p className="text-xs text-muted">{ev.event_date} • {ev.guest_count} guests • {ev.event_location}</p>

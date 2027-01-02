@@ -219,7 +219,7 @@ export default async function VendorMyWorkPage() {
             {active.map((order) => (
               <Link
                 key={order.id}
-                href={`/orders/${order.id}`}
+                prefetch={false} href={`/orders/${order.id}`}
                 className="flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card transition-colors hover:border-forest/30 hover:bg-cream/30 active:bg-cream sm:p-5"
               >
                 <div className="min-w-0 flex-1">
@@ -281,7 +281,7 @@ export default async function VendorMyWorkPage() {
             {pendingQuotes.map((quote) => (
               <Link
                 key={quote.id}
-                href={`/vendor/rfqs/${quote.quotation_request_id}`}
+                prefetch={false} href={`/vendor/rfqs/${quote.quotation_request_id}`}
                 className="flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card transition-colors hover:border-forest/30 hover:bg-cream/30 active:bg-cream sm:p-5"
               >
                 <div className="min-w-0 flex-1">
@@ -346,7 +346,7 @@ export default async function VendorMyWorkPage() {
             {acceptedQuotes.map((quote) => (
               <Link
                 key={quote.id}
-                href={`/vendor/rfqs/${quote.quotation_request_id}`}
+                prefetch={false} href={`/vendor/rfqs/${quote.quotation_request_id}`}
                 className="flex min-w-0 items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-white p-4 shadow-card transition-colors hover:bg-emerald-50/40 sm:p-5"
               >
                 <div className="min-w-0 flex-1">

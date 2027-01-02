@@ -1,4 +1,4 @@
-import { activeVendor } from "@/lib/active-vendor";
+import { readActiveWorkspaceVendor, readWorkspaceRoles } from "@/lib/workspace-reads";
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { AppShellChrome } from "@/components/app/app-shell-chrome";
@@ -36,8 +36,8 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
   const supabase: any = await createClient();
   const [{ data: roles }, { data: vendorMember }, { count: unreadCount }] =
     await Promise.all([
-      supabase.from("user_roles").select("role").eq("user_id", userId),
-      activeVendor(supabase.from("vendor_members").select("vendor_id, vendors(business_name)"), userId),
+      readWorkspaceRoles(userId),
+      readActiveWorkspaceVendor(userId),
       supabase
         .from("notifications")
         .select("id", { count: "exact", head: true })

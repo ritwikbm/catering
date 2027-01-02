@@ -52,7 +52,7 @@ export default async function CaterersPage({
   const minGuests = Number(searchParams?.min_guests ?? "");
   const sort = searchParams?.sort ?? "recommended";
 
-  const { data: categories } = await supabase
+  const categoriesQuery = supabase
     .from("categories")
     .select("id, name, slug")
     .eq("is_active", true)
@@ -78,7 +78,7 @@ export default async function CaterersPage({
   if (city) query = query.ilike("city", `%${city}%`);
   if (businessType) query = query.eq("business_type", businessType);
 
-  const { data } = await query;
+  const [{ data: categories }, { data }] = await Promise.all([categoriesQuery, query]);
   let vendors = (data ?? []) as VendorRow[];
 
   if (category) {
@@ -239,7 +239,7 @@ export default async function CaterersPage({
                     </p>
                   </div>
                   <div className="grid w-full grid-cols-2 gap-2 sm:w-auto">
-                    <Link href={`/caterers/${v.slug}`}>
+                    <Link prefetch={false} href={`/caterers/${v.slug}`}>
                       <Button variant="secondary" size="sm" className="min-h-11 w-full">View Profile</Button>
                     </Link>
                     <Link href={`/quote?vendor=${v.id}`}>
