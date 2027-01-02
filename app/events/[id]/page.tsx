@@ -323,24 +323,31 @@ export default async function EventDetailPage({ params, searchParams }: { params
           </div>
         )}
 
-        <details className="mt-3 rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card">
-          <summary className="cursor-pointer text-sm font-medium text-forest">+ New Direct Vendor Request</summary>
-          <form action={createEventVendorRequestAction} className="mt-3 space-y-3">
-            <input type="hidden" name="event_id" value={id} />
-            <div>
-              <label className="text-xs font-medium">Vendor *</label>
-              <select name="vendor_id" required className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 bg-white px-3 text-sm">
-                <option value="">Select a verified vendor</option>
-                {vendors.map((v) => <option key={v.id} value={v.id}>{v.business_name}{v.city ? ` — ${v.city}` : ""}</option>)}
-              </select>
-            </div>
-            <div>
-              <label className="text-xs font-medium">Items — one per line: name | qty | unit | notes</label>
-              <textarea name="items_raw" rows={4} required placeholder={"Chicken Biryani | 200 | persons | less spicy\nBorhani | 200 | persons |"} className="mt-1 w-full rounded-xl border border-charcoal/15 p-3 font-mono text-sm" />
-            </div>
-            <button type="submit" className="rounded-xl bg-forest px-4 py-2 text-sm font-medium text-white">Send Direct Request</button>
-          </form>
-        </details>
+        {ev.visibility === "private" && procState !== "published" ? (
+          <details className="mt-3 rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card">
+            <summary className="cursor-pointer text-sm font-medium text-forest">+ New Direct Vendor Request</summary>
+            <form action={createEventVendorRequestAction} className="mt-3 space-y-3">
+              <input type="hidden" name="event_id" value={id} />
+              <div>
+                <label className="text-xs font-medium">Vendor *</label>
+                <select name="vendor_id" required className="mt-1 h-11 w-full rounded-xl border border-charcoal/15 bg-white px-3 text-sm">
+                  <option value="">Select a verified vendor</option>
+                  {vendors.map((v) => <option key={v.id} value={v.id}>{v.business_name}{v.city ? ` — ${v.city}` : ""}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="text-xs font-medium">Items — one per line: name | qty | unit | notes</label>
+                <textarea name="items_raw" rows={4} required placeholder={"Chicken Biryani | 200 | persons | less spicy\nBorhani | 200 | persons |"} className="mt-1 w-full rounded-xl border border-charcoal/15 p-3 font-mono text-sm" />
+              </div>
+              <button type="submit" className="rounded-xl bg-forest px-4 py-2 text-sm font-medium text-white">Send Direct Request</button>
+            </form>
+          </details>
+        ) : (
+          <p className="mt-3 text-sm text-muted">
+            Direct requests are available only for private events before procurement is published.{" "}
+            <Link href="/events/new" className="font-medium text-forest underline">Create a private event</Link>
+          </p>
+        )}
       </section>
 
       {/* Suborders */}

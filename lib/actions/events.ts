@@ -219,7 +219,21 @@ export async function createEventVendorRequestAction(formData: FormData): Promis
   const { data: requestId, error } = await supabase.rpc("create_direct_event_vendor_request", {
     p_event_id: event_id, p_vendor_id: vendor_id, p_items: items,
   });
-  if (error || !requestId) redirect(`/events/${event_id}?error=request_creation_failed`);
+  if (error || !requestId) {
+    const guidance = new Map([
+      ["Direct requests require a private event", "Create a private event to send a direct request."],
+      ["Procurement already published", "Procurement is already published. Create a new private event to send a direct request."],
+      ["Vendor is not verified", "Select a verified vendor and try again."],
+      ["Event not found", "This event is unavailable. Choose an event you own."],
+      ["Authentication required", "Sign in again to send your request."],
+      ["Provide between 1 and 50 request items", "Enter 1 to 50 items."],
+      ["Invalid request item", "Enter one item per line."],
+      ["Item name is required", "Enter a name for each item."],
+      ["Item quantity must be positive", "Leave quantities blank or enter positive numbers."],
+    ]);
+    const message = error?.code === "P0001" ? guidance.get(error.message) : undefined;
+    redirect(`/events/${event_id}?error=${encodeURIComponent(message ?? "Could not send the request. Refresh the page and try again.")}`);
+  }
 
   const { data: event } = await supabase.from("events")
     .select("event_name")

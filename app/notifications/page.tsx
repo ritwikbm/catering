@@ -2,7 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Bell, Check, Trash2, MessageSquare, FileText, ShieldCheck, Package } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { markNotificationReadAction, markAllReadAction, deleteNotificationAction } from "@/lib/actions/notifications";
+import { notificationLink } from "@/lib/notification-link";
+import { openNotificationAction, markNotificationReadAction, markAllReadAction, deleteNotificationAction } from "@/lib/actions/notifications";
 
 export const dynamic = "force-dynamic";
 
@@ -56,28 +57,40 @@ export default async function NotificationsPage({ searchParams }: { searchParams
         <div className="mt-4 space-y-2">
           {notifications.map((n) => {
             const Icon = iconFor(String(n.type || ""));
+            const body = (
+              <>
+                <span className={`grid shrink-0 h-9 w-9 place-items-center rounded-xl ${n.is_read ? "bg-cream" : "bg-white"}`}>
+                  <Icon className={`h-4 w-4 ${n.is_read ? "text-muted" : "text-forest"}`} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold text-forest-deep">{n.title}</span>
+                  {n.body && <span className="block mt-0.5 text-sm text-charcoal">{n.body}</span>}
+                  <span className="block mt-1 text-[11px] text-muted">{n.created_at ? new Date(n.created_at).toLocaleString("en-BD") : ""}</span>
+                </span>
+              </>
+            );
             return (
               <div key={n.id} className={`rounded-2xl border p-3.5 shadow-card sm:p-4 ${n.is_read ? "border-charcoal/10 bg-white" : "border-emerald-200 bg-emerald-50"}`}>
                 <div className="flex items-start gap-3">
-                  <div className={`grid h-9 w-9 place-items-center rounded-xl ${n.is_read ? "bg-cream" : "bg-white"}`}>
-                    <Icon className={`h-4 w-4 ${n.is_read ? "text-muted" : "text-forest"}`} />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="font-semibold text-forest-deep">{n.title}</p>
-                    {n.body && <p className="mt-0.5 text-sm text-charcoal">{n.body}</p>}
-                    <p className="mt-1 text-[11px] text-muted">{n.created_at ? new Date(n.created_at).toLocaleString("en-BD") : ""}</p>
-                    {n.link && <Link href={n.link} className="mt-2 inline-block text-xs font-medium text-emerald-700 underline">Open</Link>}
-                  </div>
+                  {notificationLink(n.link) ? (
+                    <form action={openNotificationAction} className="min-w-0 flex-1 self-stretch">
+                      <button type="submit" name="id" value={n.id} className="flex h-full min-h-11 w-full items-start gap-3 rounded-xl text-left focus-visible:outline-2 focus-visible:outline-forest">
+                        {body}
+                      </button>
+                    </form>
+                  ) : (
+                    <div className="flex min-w-0 flex-1 items-start gap-3">{body}</div>
+                  )}
                   <div className="flex shrink-0 flex-col gap-1">
                     {!n.is_read && (
                       <form action={markNotificationReadAction}>
                         <input type="hidden" name="id" value={n.id} />
-                        <button type="submit" className="grid h-11 w-11 place-items-center rounded-lg text-emerald-700 hover:bg-emerald-100"><Check className="h-4 w-4" /></button>
+                        <button type="submit" aria-label="Mark as read" className="grid h-11 w-11 place-items-center rounded-lg text-emerald-700 hover:bg-emerald-100"><Check className="h-4 w-4" /></button>
                       </form>
                     )}
                     <form action={deleteNotificationAction}>
                       <input type="hidden" name="id" value={n.id} />
-                      <button type="submit" className="grid h-11 w-11 place-items-center rounded-lg text-muted hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
+                      <button type="submit" aria-label="Delete notification" className="grid h-11 w-11 place-items-center rounded-lg text-muted hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
                     </form>
                   </div>
                 </div>
