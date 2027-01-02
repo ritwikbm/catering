@@ -48,7 +48,7 @@ async function uploadOne(
 export async function updateCustomerProfileAction(
   formData: FormData
 ): Promise<void> {
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
 
   const {
     data: { user },
@@ -145,10 +145,13 @@ export async function updateCustomerProfileAction(
   payload.avatar_url = avatarUrl;
   payload.cover_url = coverUrl;
 
-  const { error } = await supabase
+  const { data: updated, error } = await supabase
     .from("profiles")
     .update(payload)
-    .eq("id", user.id);
+    .eq("id", user.id)
+    .select("id")
+    .maybeSingle();
+  if (!error && !updated) redirect("/profile/edit?error=No+profile+was+updated");
 
   if (error) {
     redirect(`/profile/edit?error=${encodeURIComponent(error.message)}`);
@@ -164,7 +167,7 @@ export async function updateCustomerProfileAction(
 export async function updateBasicProfileAction(
   formData: FormData
 ): Promise<void> {
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
 
   const {
     data: { user },

@@ -11,7 +11,7 @@ export default async function AdminEventDetailPage({ params }: { params: any }) 
   const resolved = await Promise.resolve(params);
   const id = String(resolved?.id || "");
 
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
   const { data: isAdmin } = await supabase.rpc("is_admin");
@@ -34,7 +34,7 @@ export default async function AdminEventDetailPage({ params }: { params: any }) 
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
-      <Link href="/admin/events" className="text-xs text-emerald-700 underline">← All Events</Link>
+      <Link href="/admin/events.ts" className="text-xs text-emerald-700 underline">← All Events</Link>
 
       <h1 className="mt-1 text-2xl font-semibold text-forest-deep">{ev.event_name}</h1>
       <div className="mt-2 flex flex-wrap gap-3 text-xs text-muted">
@@ -93,7 +93,7 @@ export default async function AdminEventDetailPage({ params }: { params: any }) 
                   <p className="font-medium text-forest-deep">{r.title || "Catering Request"}</p>
                   <p className="text-xs text-muted">{r.event_date || ""} • {customerStatusLabel(r.status)} • {r.is_public ? "Public" : "Targeted"}</p>
                 </div>
-                <Link href={`/admin/quotations/${r.id}`} className="text-xs font-medium text-emerald-700 underline">Open Request</Link>
+                <Link href={`/admin/quotations.ts/${r.id}`} className="text-xs font-medium text-emerald-700 underline">Open Request</Link>
               </div>
             ))}
           </div>

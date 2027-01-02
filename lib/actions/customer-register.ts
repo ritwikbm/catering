@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 export type RegisterResult = { error: Record<string, string[] | undefined> } | null;
 
 export async function registerCustomerAction(_prev: RegisterResult, formData: FormData): Promise<RegisterResult> {
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
   const customer_type = String(formData.get("customer_type") || "individual");
   const email = String(formData.get("email") || "").trim().toLowerCase();
   const password = String(formData.get("password") || "");

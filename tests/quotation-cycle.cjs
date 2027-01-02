@@ -1,0 +1,175 @@
+const {Client}=require('pg'),fs=require('fs'),assert=require('node:assert/strict')
+const host=process.argv[2]
+assert.match(host,/^\/tmp\/catering-[a-zA-Z0-9]{8}$/)
+const sessions=[]
+const ids=Array.from({length:13},()=>crypto.randomUUID())
+const [owner,u1,u2,outsider,v1,v2,event,request,a,b]=ids
+async function connect(uid){
+  const c=new Client({host:'127.0.0.1',port:Number(process.env.PGPORT),password:process.env.PGPASSWORD,user:'fixture',database:'postgres',ssl:false})
+  await c.connect()
+  sessions.push(c)
+  if(uid) await c.query("set role authenticated; set fixture.uid='"+uid+"'")
+  return c
+}
+async function one(c,s,p=[]){return (await c.query(s,p)).rows[0]}
+async function run(){
+  const root=await connect()
+  const migration=key=>'supabase/migrations/'+fs.readdirSync('supabase/migrations').find(f=>f.includes(key))
+  for(const f of ['tests/fixtures/quotation-schema.sql',...['preserve_accepted','secure_mark_messages','tighten_quotation_attachment','message_partner_name'].map(migration)]){
+    await root.query(fs.readFileSync(f,'utf8'))
+  }
+  await assert.rejects(root.query('select is_read from messages'),e=>e.code==='42703')
+  await root.query("insert into messages(body) values ('legacy')")
+  await root.query(fs.readFileSync(migration('restore_message_read_state'),'utf8'))
+  assert.equal((await one(root,'select is_read from messages')).is_read,true)
+  await root.query(`
+    insert into vendors(id,status,business_type) values ('${v1}','verified','restaurant'),('${v2}','verified','restaurant');
+    insert into vendor_members(vendor_id,user_id,is_active) values ('${v1}','${u1}',true),('${v2}','${u2}',true);
+    insert into events(id,procurement_structure) values ('${event}','item_wise');
+    insert into quotation_requests(id,customer_id,event_id,status,is_public) values ('${request}','${owner}','${event}','open',false);
+    insert into quotation_recipients(quotation_request_id,vendor_id) values ('${request}','${v1}');
+    insert into event_items(id,event_id,quotation_request_id,status) values ('${a}','${event}','${request}','open'),('${b}','${event}','${request}','open');
+    insert into storage.objects values ('quotation-attachments','${owner}/${request}/test.jpg'),('other','${owner}/${request}/test.jpg');
+    insert into messages(sender_id,recipient_id) values ('${u1}','${owner}'),('${owner}','${u1}'),('${u2}','${owner}');`)
+  const [customer,otherSession,s1,s2,x]=await Promise.all([owner,owner,u1,u2,outsider].map(connect))
+  const visible=async c=>(await c.query('select name from storage.objects')).rowCount
+  assert.deepEqual(await Promise.all([customer,s1,s2,x].map(visible)),[1,1,0,0])
+  assert.equal((await one(customer,'select mark_messages_read($1) n',[u1])).n,1)
+  assert.equal((await one(customer,'select mark_messages_read($1) n',[u1])).n,0)
+  assert.equal((await root.query('select * from messages where is_read=false')).rowCount,2)
+  assert.equal((await x.query('select * from get_message_partner_names($1)',[[owner,u1]])).rowCount,0)
+  assert.equal((await customer.query('select * from get_message_partner_names($1)',[[u1,u2,outsider]])).rowCount,2)
+  await assert.rejects(s2.query("select send_request_message($1,$2,'test')",[owner,request]),/participating vendor/)
+  await assert.rejects(customer.query("select send_direct_message($1,'test')",[outsider]),/verified vendor/)
+  await customer.query("select send_direct_message($1,'test')",[u1])
+  await s1.query("select send_direct_message($1,'reply')",[owner])
+  await customer.query("select send_request_message($1,$2,'request')",[u1,request])
+  await s1.query("select send_request_message($1,$2,'reply')",[owner,request])
+  assert.equal((await one(customer,'select mark_messages_read($1) n',[u1])).n,2)
+  console.log('PASS direct and request message RPCs, recipient-scoped storage, message read isolation and partner visibility')
+  const payload={subtotal:100,delivery_charge:10,service_charge:5,tax:3,discount:8,total_amount:110,items:[{description:'sample',quantity:2,unit_price:50}]}
+  const quote=async(c,v,item,p=payload)=>(await one(c,'select submit_vendor_quotation($1,$2,$3,$4) id',[request,v,item,p])).id
+  const accept=async(c,id)=>(await one(c,'select accept_customer_quotation($1) id',[id])).id
+  await assert.rejects(quote(x,v1,a),/Not authorized/)
+  await assert.rejects(quote(s2,v2,a),/not available/)
+  await assert.rejects(quote(s1,v1,null),/item-wise/)
+  await assert.rejects(quote(s1,v1,a,{...payload,total_amount:90}),/Invalid quotation total/)
+  await root.query('insert into quotation_recipients(quotation_request_id,vendor_id) values ($1,$2)',[request,v2])
+  const qa=await quote(s1,v1,a), rival=await quote(s2,v2,a), qb=await quote(s2,v2,b)
+  assert.equal(await quote(s1,v1,a),qa)
+  await assert.rejects(accept(x,qa),/access denied/)
+  console.log('PASS ownership, pricing, invitation, scope and revision checks')
+  await root.query(fs.readFileSync('tests/fixtures/downstream.sql','utf8'))
+  const admin=await connect(ids[10])
+  await root.query('insert into fixture_admin values($1)',[ids[10]])
+  await root.query("update vendor_members set role='owner'")
+  await root.query('insert into profiles(id,is_suspended) values($1,true),($2,false),($3,false)',[owner,u1,u2])
+  const document=(path)=>s1.query("insert into vendor_documents values($1,$2,$2)",[v1,path])
+  const pay=async(c,order,ref)=>(await one(c,"select submit_manual_payment($1,'bkash',$2) id",[order,ref])).id
+  const confirm=(c,id)=>c.query('select confirm_manual_payment($1)',[id])
+  const status=(c,id,next)=>c.query('select update_order_status($1,$2)',[id,next])
+  const expire=()=>root.query("update quotations set valid_until=(now() at time zone 'Asia/Dhaka')::date-1 where id=$1",[qa])
+  await expire()
+  await customer.query('begin')
+  const pre=await accept(customer,qa)
+  assert(pre)
+  await customer.query('rollback')
+  await s1.query('begin')
+  await document(v2+'/wrong.pdf')
+  await quote(s1,v1,a,{...payload,total_amount:110.01})
+  await s1.query('rollback')
+  console.log('REPRODUCED pre-patch expired acceptance with suspended customer, mismatched document, one-cent mismatch')
+  await root.query('update profiles set is_suspended=false')
+  await root.query('begin')
+  await root.query("select set_config('fixture.uid',$1,true)",[owner])
+  const old=await accept(root,qa)
+  const p1=await pay(root,old,'one'),p2=await pay(root,old,'two')
+  await root.query("select set_config('fixture.uid',$1,true)",[ids[10]])
+  await confirm(root,p1)
+  await confirm(root,p2)
+  assert.equal((await root.query("select * from payments where status='paid'")).rowCount,2)
+  await root.query('rollback')
+  console.log('REPRODUCED two distinct payments confirmed for one order')
+  for(const name of ['vendor_document_scope','guard_suspended','accept_current','validate_quotation','confirm_one_order'])
+    await root.query(fs.readFileSync(migration(name),'utf8'))
+  await assert.rejects(document(v2+'/wrong.pdf'),e=>e.code==='23514')
+  await document(v1+'/license.pdf')
+  await assert.rejects(accept(customer,qa),/expired/)
+  await assert.rejects(quote(s1,v1,a,{...payload,total_amount:110.01}),/Invalid quotation total/)
+  await assert.rejects(quote(s1,v1,a,{...payload,subtotal:null}),/Invalid quotation amounts/)
+  await assert.rejects(quote(s1,v1,a,{...payload,subtotal:'NaN'}),/Invalid quotation amounts/)
+  await assert.rejects(quote(s1,v1,a,{...payload,items:[{description:'bad',quantity:1,unit_price:100.001}]}),/precision/)
+  await assert.rejects(quote(s1,v1,a,{...payload,valid_until:'2000-01-01'}),/expired/)
+  const today=(await one(root,"select (now() at time zone 'Asia/Dhaka')::date::text d")).d
+  assert.equal(await quote(s1,v1,a,{...payload,valid_until:today}),qa)
+  await root.query("update quotation_versions set subtotal=99.99 where id=(select current_version_id from quotations where id=$1)",[qa])
+  await assert.rejects(accept(customer,qa),/line items do not match/)
+  await root.query("update quotation_versions set subtotal=100 where id=(select current_version_id from quotations where id=$1)",[qa])
+  await root.query('update profiles set is_suspended=true')
+  await assert.rejects(accept(customer,qa),/Account suspended/)
+  await assert.rejects(quote(s1,v1,a),/Account suspended/)
+  await assert.rejects(customer.query("select send_direct_message($1,'test')",[u1]),/Account suspended/)
+  await root.query('update profiles set is_suspended=false')
+  console.log('PASS expiry, valid today, suspension, tenant document paths, cents and invalid numeric inputs')
+  async function race(first,second){
+    await customer.query('begin')
+    const id=await accept(customer,first)
+    const pending=accept(otherSession,second)
+    const outcome=Promise.allSettled([pending])
+    try{
+      for(let i=0;i<100;i++){
+        if((await one(root,'select $1=any(pg_blocking_pids($2)) blocked',[customer.processID,otherSession.processID])).blocked) return {id,outcome}
+        await new Promise(r=>setTimeout(r,5))
+      }
+      throw Error('second session did not wait for first')
+    }finally{await customer.query('commit')}
+  }
+  const first=await race(qa,rival)
+  assert.match((await first.outcome)[0].reason.message,/Only sent/)
+  assert.equal((await one(root,'select status from quotation_requests')).status,'open')
+  assert.equal((await one(root,'select status from quotations where id=$1',[qb])).status,'sent')
+  const second=await race(qb,qb)
+  assert.equal((await second.outcome)[0].value,second.id)
+  await expire()
+  assert.equal(await accept(customer,qa),first.id)
+  assert.equal((await one(root,'select status from quotation_requests')).status,'converted')
+  assert.equal((await root.query("select * from event_items where status='awarded'")).rowCount,2)
+  assert.equal((await root.query('select * from orders')).rowCount,2)
+  assert.equal((await root.query('select * from orders where subtotal=100 and discount_total=8 and tax_total=3 and delivery_charge=10 and service_charge=5 and platform_commission=0 and grand_total=110 and vendor_payable=110')).rowCount,2)
+  assert.equal((await root.query('select * from order_items where line_total=100')).rowCount,2)
+  assert.equal((await root.query('select * from order_status_history')).rowCount,2)
+  console.log('PASS observed two lock waits, competing and duplicate acceptance, independent awards, conversion, two 110 orders, zero commission')
+  const order=first.id
+  const review=(c)=>c.query('insert into reviews values ($1,$2,$3,5)',[order,owner,v1])
+  const dispute=(c)=>c.query('insert into disputes values ($1,$2,$3,$2)',[order,owner,v1])
+  await assert.rejects(review(customer),e=>e.code==='42501')
+  await assert.rejects(dispute(x),e=>e.code==='42501')
+  await dispute(customer)
+  await assert.rejects(pay(x,order,'foreign'),/not authorized/i)
+  await assert.rejects(status(s2,order,'confirmed'),/Not authorized/)
+  await assert.rejects(status(s1,order,'delivered'),/not allowed/)
+  await root.query('update profiles set is_suspended=true')
+  await assert.rejects(pay(customer,order,'held'),/Account suspended/)
+  await assert.rejects(status(s1,order,'confirmed'),/Account suspended/)
+  await assert.rejects(dispute(customer),/Account suspended/)
+  await root.query('update profiles set is_suspended=false')
+  const payment=await pay(customer,order,'proof-1')
+  assert.equal(await pay(customer,order,'PROOF-1'),payment)
+  const extra=await pay(customer,order,'proof-2')
+  await assert.rejects(confirm(customer,payment),/admin only/)
+  await root.query('update payments set amount=1 where id=$1',[extra])
+  await assert.rejects(confirm(admin,extra),/does not match/)
+  await root.query('update payments set amount=110 where id=$1',[extra])
+  await confirm(admin,payment)
+  await confirm(admin,payment)
+  await assert.rejects(confirm(admin,extra),/already settled/)
+  assert.equal((await root.query("select * from payments where status='paid'")).rowCount,1)
+  for(const next of ['preparing','ready_for_dispatch','out_for_delivery','delivered','completed']) await status(s1,order,next)
+  await assert.rejects(review(x),e=>e.code==='42501')
+  await review(customer)
+  await status(customer,second.id,'cancelled')
+  await assert.rejects(pay(customer,second.id,'cancelled'),/cannot be submitted/)
+  console.log('PASS admin confirmation, amount validation, duplicate settlement, delivery, cancellation, dispute and review ownership')
+
+}
+run().catch(e=>{console.error(e.message,e.where,e.stack.split('\n').slice(-3));process.exitCode=1}).finally(()=>Promise.all(sessions.map(c=>c.end())))

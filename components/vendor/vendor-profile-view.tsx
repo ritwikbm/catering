@@ -20,6 +20,8 @@ type Props = {
   menuItems: any[];
   areas: any[];
   reviews: any[];
+  menuUnavailable?: boolean;
+  reviewsUnavailable?: boolean;
   preview?: boolean;
 };
 
@@ -57,6 +59,8 @@ export async function VendorProfileView({
   menuItems,
   areas,
   reviews,
+  menuUnavailable,
+  reviewsUnavailable,
   preview = false,
 }: Props) {
   const v = vendor || {};
@@ -86,11 +90,11 @@ export async function VendorProfileView({
   let isLoggedIn = false;
 
   if (v.id && !preview) {
-    const currentUserId = headers().get("x-caterhub-user-id");
+    const currentUserId = (await headers()).get("x-caterhub-user-id");
     isLoggedIn = Boolean(currentUserId);
 
     if (currentUserId) {
-      const supabase: any = createClient();
+      const supabase: any = await createClient();
       const [{ data: vendorContact }, { data: events }] = await Promise.all([
         supabase.rpc("get_verified_vendor_contact", { p_vendor_id: v.id }),
         supabase
@@ -359,7 +363,9 @@ export async function VendorProfileView({
             </p>
           </div>
 
-          {itemCount === 0 ? (
+          {menuUnavailable ? (
+            <p role="alert">Could not load the menu. Please retry.</p>
+          ) : itemCount === 0 ? (
             <div className="mt-4 rounded-2xl border border-dashed border-charcoal/20 bg-white p-5">
               <p className="text-sm text-muted">
                 No individual menu items listed yet. You can still request a
@@ -458,7 +464,9 @@ export async function VendorProfileView({
             </p>
           </div>
 
-          {reviewCount === 0 ? (
+          {reviewsUnavailable ? (
+            <p role="alert">Could not load reviews. Please retry.</p>
+          ) : reviewCount === 0 ? (
             <div className="mt-4 rounded-2xl border border-dashed border-charcoal/20 bg-white p-6 text-center">
               <Star className="mx-auto h-8 w-8 text-amber-400" />
               <p className="mt-3 font-medium text-forest-deep">

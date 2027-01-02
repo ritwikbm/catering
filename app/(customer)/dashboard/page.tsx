@@ -1,4 +1,5 @@
 
+import { activeVendor } from "@/lib/active-vendor";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
@@ -12,7 +13,7 @@ import { customerStatusLabel } from "@/lib/status-labels";
 export const dynamic = "force-dynamic";
 
 export default async function CustomerDashboardPage() {
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
 
   const {
     data: { user },
@@ -22,12 +23,7 @@ export default async function CustomerDashboardPage() {
 
   const [{ data: roles }, { data: vm }] = await Promise.all([
     supabase.from("user_roles").select("role").eq("user_id", user.id),
-    supabase
-      .from("vendor_members")
-      .select("vendor_id")
-      .eq("user_id", user.id)
-      .eq("is_active", true)
-      .maybeSingle(),
+    activeVendor(supabase.from("vendor_members").select("vendor_id"), user.id),
   ]);
 
   const roleList: string[] = (roles ?? []).map((r: any) =>

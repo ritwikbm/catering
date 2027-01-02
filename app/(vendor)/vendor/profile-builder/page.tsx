@@ -11,11 +11,12 @@ import { ShieldCheck } from "lucide-react";
 export const dynamic = "force-dynamic";
 
 export default async function VendorProfileBuilderPage({
-  searchParams,
+  searchParams: input,
 }: {
-  searchParams?: { saved?: string; error?: string };
+  searchParams?: Promise<{ saved?: string; error?: string }>;
 }) {
-  const supabase = createClient();
+  const searchParams = await input;
+  const supabase = await createClient();
 
   const {
     data: { user },
@@ -46,7 +47,7 @@ export default async function VendorProfileBuilderPage({
     );
   }
 
-  const [{ data: areas }, { data: typeRows }] = await Promise.all([
+  const [{ data: areas, error: areaError }, { data: typeRows }] = await Promise.all([
     supabase
       .from("vendor_service_areas")
       .select("area, city")
@@ -58,6 +59,8 @@ export default async function VendorProfileBuilderPage({
       .not("business_type", "is", null)
       .limit(200),
   ]);
+
+  if (areaError) return <p role="alert" className="p-6">Could not load your service areas. Please retry before editing.</p>;
 
   const gallery: string[] = Array.isArray(vendor.gallery_urls)
     ? vendor.gallery_urls
@@ -95,7 +98,7 @@ export default async function VendorProfileBuilderPage({
             ? "Business type is locked after verification. Contact admin to change it."
             : searchParams.error === "invalid_image"
               ? "Invalid image file. Use JPG/PNG/WebP under 5 MB."
-              : decodeURIComponent(searchParams.error)}
+              : searchParams.error}
         </div>
       )}
 

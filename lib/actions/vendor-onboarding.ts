@@ -1,34 +1,27 @@
 "use server";
+import { activeVendor } from "@/lib/active-vendor";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 
 async function getCtx() {
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  let { data: vm } = await supabase
-    .from("vendor_members").select("vendor_id,role")
-    .eq("user_id", user.id).eq("is_active", true).eq("role", "owner").maybeSingle();
-
-  if (!vm?.vendor_id) {
-    try {
-      const { data: newId } = await supabase.rpc("ensure_my_vendor");
-      if (newId) {
-        const { data: ownerMembership } = await supabase
-          .from("vendor_members")
-          .select("vendor_id")
-          .eq("vendor_id", newId)
-          .eq("user_id", user.id)
-          .eq("is_active", true)
-          .eq("role", "owner")
-          .maybeSingle();
-        vm = ownerMembership;
-      }
-    } catch {}
+  const readMembership = () => activeVendor(
+    supabase.from("vendor_members").select("vendor_id,role"), user.id
+  );
+  let membership = await readMembership();
+  if (!membership.error && !membership.data) {
+    const { error } = await supabase.rpc("ensure_my_vendor");
+    if (error) redirect("/vendor/onboarding?error=Could+not+prepare+business");
+    membership = await readMembership();
   }
+  if (membership.error) redirect("/vendor/onboarding?error=Could+not+load+membership");
+  const vm = membership.data;
   if (!vm?.vendor_id) redirect("/vendor/register?error=no_vendor");
+  if (vm.role !== "owner") redirect("/vendor/onboarding?error=Only+the+owner+can+submit+changes");
   return { supabase, vendorId: String(vm.vendor_id), user };
 }
 
@@ -37,13 +30,22 @@ export async function saveVendorOnboardingAction(formData: FormData): Promise<vo
   const business_name = String(formData.get("business_name") || "").trim();
   const requestedBusinessType = String(formData.get("business_type") || "").trim();
   const description = String(formData.get("description") || "").trim() || null;
-  const city = String(formData.get("city") || "").trim() || null;
-  const district = String(formData.get("district") || "").trim() || null;
+  const city = String(formData.get("city") || "").trim();
+  const district = String(formData.get("district") || "").trim();
   const phone = String(formData.get("phone") || "").trim() || null;
-  const min_order_quantity = Number(formData.get("min_order_quantity") || 0) || null;
-  const lead_time_hours = Number(formData.get("lead_time_hours") || 0) || null;
-  const yearsRaw = String(formData.get("years_experience") || "").trim();
-  const years_experience = yearsRaw ? Number(yearsRaw) : null;
+  const numbers: Record<string, number | null> = {};
+  for (const key of ["min_order_quantity", "lead_time_hours", "years_experience"]) {
+    if (!formData.has(key)) continue;
+    const raw = String(formData.get(key)).trim();
+    if (!raw) {
+      if (key === "years_experience") numbers[key] = null;
+      continue;
+    }
+    if (!/^[0-9]+$/.test(raw) || Number(raw) > 2147483647) {
+      redirect("/vendor/onboarding?error=Enter+whole+numbers+from+0+to+2147483647");
+    }
+    numbers[key] = Number(raw);
+  }
 
   if (!business_name || business_name.length > 160) {
     redirect("/vendor/onboarding?error=invalid_business_name");
@@ -71,27 +73,20 @@ export async function saveVendorOnboardingAction(formData: FormData): Promise<vo
     redirect("/vendor/onboarding?error=invalid_business_type");
   }
 
-  const numericFieldsValid =
-    (min_order_quantity === null || (Number.isInteger(min_order_quantity) && min_order_quantity >= 0)) &&
-    (lead_time_hours === null || (Number.isInteger(lead_time_hours) && lead_time_hours >= 0)) &&
-    (years_experience === null || (Number.isInteger(years_experience) && years_experience >= 0));
-  if (!numericFieldsValid) {
-    redirect("/vendor/onboarding?error=invalid_numeric_value");
-  }
-
   const payload = {
     business_name,
     business_type: isVerified ? currentVendor.business_type : requestedBusinessType,
     description,
-    city,
-    district,
+    ...(isVerified && !city ? {} : { city }),
+    ...(isVerified && !district ? {} : { district }),
     phone,
-    min_order_quantity,
-    lead_time_hours,
-    years_experience,
+    ...numbers,
   };
 
-  const { error } = await supabase.from("vendors").update(payload).eq("id", vendorId);
+  const { data: updated, error } = await supabase.from("vendors").update(payload).eq("id", vendorId)
+    .select("id")
+    .maybeSingle();
+  if (!error && !updated) redirect("/vendor/onboarding?error=No+profile+was+updated");
   if (error) redirect(`/vendor/onboarding?error=${encodeURIComponent(error.message)}`);
 
   revalidatePath("/vendor/onboarding");
@@ -103,7 +98,7 @@ export async function saveVendorOnboardingAction(formData: FormData): Promise<vo
 export async function submitVendorVerificationAction(): Promise<void> {
   const { supabase, vendorId } = await getCtx();
 
-  const { error } = await supabase.rpc("submit_vendor_verification", {
+  const { data: submitted, error } = await supabase.rpc("submit_vendor_verification", {
     p_vendor_id: vendorId,
   });
 
@@ -111,7 +106,9 @@ export async function submitVendorVerificationAction(): Promise<void> {
     redirect(`/vendor/onboarding?error=${encodeURIComponent(error.message)}`);
   }
 
+  if (submitted === false) redirect("/vendor/onboarding?error=Submission+failed");
   revalidatePath("/vendor/onboarding");
+  revalidatePath("/admin/registrations.ts");
   revalidatePath("/admin/verifications");
   revalidatePath("/admin");
   redirect("/vendor/onboarding?submitted=1");

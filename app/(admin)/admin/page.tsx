@@ -23,7 +23,7 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function AdminOverviewPage() {
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
 
   const {
     data: { user },
@@ -47,7 +47,7 @@ export default async function AdminOverviewPage() {
     { count: eventsCount },
     { count: disputesCount },
     { data: recentOrders },
-    { data: recentVendors },
+    { data: recentVendors, error: recentVendorError },
     { data: recentActivity },
   ] = await Promise.all([
     supabase.from("profiles").select("id", { count: "exact", head: true }),
@@ -115,21 +115,21 @@ export default async function AdminOverviewPage() {
     },
     {
       label: "Registered vendors",
-      value: vendorsCount ?? 0,
+      value: vendorsCount ?? "—",
       href: "/admin/registrations.ts",
       icon: Store,
       color: "green",
     },
     {
       label: "Pending verification",
-      value: pendingVendors ?? 0,
+      value: pendingVendors ?? "—",
       href: "/admin/verifications",
       icon: ShieldCheck,
       color: "amber",
     },
     {
       label: "Incomplete vendor applications",
-      value: incompleteVendors ?? 0,
+      value: incompleteVendors ?? "—",
       href: "/admin/verifications?filter=draft",
       icon: Store,
       color: "amber",
@@ -181,14 +181,14 @@ export default async function AdminOverviewPage() {
   const priorityStats = [
     {
       label: "Vendor verification",
-      value: pendingVendors ?? 0,
+      value: pendingVendors ?? "—",
       href: "/admin/verifications",
       icon: ShieldCheck,
       description: "Businesses waiting for review",
     },
     {
       label: "Incomplete vendor applications",
-      value: incompleteVendors ?? 0,
+      value: incompleteVendors ?? "—",
       href: "/admin/verifications?filter=draft",
       icon: Store,
       description: "New vendor accounts not yet submitted",
@@ -430,7 +430,7 @@ export default async function AdminOverviewPage() {
               <div className="px-5 py-9 text-center">
                 <Store className="mx-auto h-6 w-6 text-[#C7BCAF]" />
                 <p className="mt-2 text-xs text-[#89847C]">
-                  No vendor registrations yet.
+                  {recentVendorError ? "Could not load vendor registrations." : "No vendor registrations yet."}
                 </p>
               </div>
             )}
@@ -462,7 +462,9 @@ export default async function AdminOverviewPage() {
                       ? "/admin/verifications?filter=draft"
                       : String(vendor.status || "").toLowerCase() === "verified"
                         ? "/admin/verifications?filter=verified"
-                        : "/admin/verifications?filter=pending"
+                        : ["rejected", "suspended"].includes(String(vendor.status).toLowerCase())
+                          ? `/admin/verifications?filter=${String(vendor.status).toLowerCase()}`
+                          : "/admin/verifications?filter=pending"
                   }
                   className="inline-flex min-h-10 w-full shrink-0 items-center justify-center gap-1 rounded-xl border border-[#EEE7DE] px-3 text-[11px] font-semibold text-[#A45D41] transition-colors hover:bg-[#F8F3ED] hover:text-[#263A30] sm:min-h-9 sm:w-auto sm:border-0 sm:px-1"
                 >

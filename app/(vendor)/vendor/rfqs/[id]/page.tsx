@@ -1,4 +1,5 @@
 
+import { activeVendor } from "@/lib/active-vendor";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import {
@@ -85,7 +86,7 @@ export default async function VendorRfqDetailPage({
   const id = String(resolved?.id || "");
   const sp = (await Promise.resolve(searchParams)) || {};
 
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
 
   const {
     data: { user },
@@ -93,12 +94,7 @@ export default async function VendorRfqDetailPage({
 
   if (!user) redirect("/login");
 
-  const { data: vm } = await supabase
-    .from("vendor_members")
-    .select("vendor_id, vendors(status, business_type)")
-    .eq("user_id", user.id)
-    .eq("is_active", true)
-    .maybeSingle();
+  const { data: vm } = await activeVendor(supabase.from("vendor_members").select("vendor_id, vendors(status, business_type)"), user.id);
 
   if (!vm?.vendor_id) redirect("/vendor/onboarding");
 
@@ -162,9 +158,9 @@ export default async function VendorRfqDetailPage({
   );
 
   const [
-    { data: quotesRaw },
-    { data: eventRaw },
-    { data: itemsRaw },
+    { data: quotesRaw, error: quotesRawError },
+    { data: eventRaw, error: eventRawError },
+    { data: itemsRaw, error: itemsRawError },
     { data: pkgRaw },
     { data: cRows },
   ] = await Promise.all([
@@ -180,7 +176,7 @@ export default async function VendorRfqDetailPage({
           .select("*")
           .eq("id", req.event_id)
           .maybeSingle()
-      : Promise.resolve({ data: null }),
+      : Promise.resolve({ data: null, error: null }),
 
     supabase
       .from("event_items")
@@ -194,13 +190,18 @@ export default async function VendorRfqDetailPage({
           .select("id, name, package_code")
           .eq("id", req.package_id)
           .maybeSingle()
-      : Promise.resolve({ data: null }),
+      : Promise.resolve({ data: null, error: null }),
 
     supabase.rpc("get_customer_public_profile", {
       p_customer_id: req.customer_id,
     }),
   ]);
 
+  if (quotesRawError || eventRawError || itemsRawError ||
+      (req.event_id && (!eventRaw?.procurement_structure ||
+        (eventRaw.procurement_structure === "item_wise" && !itemsRaw?.length)))) {
+    return <p role="alert" className="p-6">Could not load all event and quotation details. Reload before quoting.</p>;
+  }
   const quotes: any[] = (quotesRaw ?? []) as any[];
   const event = eventRaw as any;
   const items: any[] = (itemsRaw ?? []) as any[];
@@ -281,6 +282,7 @@ export default async function VendorRfqDetailPage({
             name="total_amount"
             type="number"
             step="0.01"
+            max="99999999.99"
             min="1"
             defaultValue={quote?.total_amount || ""}
             required

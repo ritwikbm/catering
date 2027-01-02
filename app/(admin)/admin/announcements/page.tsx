@@ -5,7 +5,7 @@ import { sendAnnouncementAction } from "@/lib/actions/admin-announcement";
 export const dynamic = "force-dynamic";
 
 export default async function AdminAnnouncementsPage() {
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
   const { data: isAdmin } = await supabase.rpc("is_admin");

@@ -1,10 +1,11 @@
 "use server";
 
+import { requireReadableDocuments } from "@/lib/verification-documents";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 
 export async function setVendorStatusAction(formData: FormData): Promise<void> {
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Unauthorized");
 
@@ -16,6 +17,8 @@ export async function setVendorStatusAction(formData: FormData): Promise<void> {
 
   const { data: isAdmin, error: adminError } = await supabase.rpc("is_admin");
   if (adminError || !isAdmin) throw new Error("Unauthorized");
+
+  if (status === "verified" || status === "approved") await requireReadableDocuments(supabase, vendorId);
 
   const { error } = await supabase.rpc("admin_set_vendor_status", {
     p_vendor_id: vendorId,

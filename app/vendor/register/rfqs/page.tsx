@@ -1,3 +1,4 @@
+import { activeVendor } from "@/lib/active-vendor";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight, MapPin, Users } from "lucide-react";
@@ -6,12 +7,11 @@ import { createClient } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 
 export default async function VendorRfqsPage() {
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const { data: vm } = await supabase.from("vendor_members").select("vendor_id")
-    .eq("user_id", user.id).eq("is_active", true).maybeSingle();
+  const { data: vm } = await activeVendor(supabase.from("vendor_members").select("vendor_id"), user.id);
   if (!vm?.vendor_id) redirect("/vendor/onboarding");
   const vendorId = String(vm.vendor_id);
 

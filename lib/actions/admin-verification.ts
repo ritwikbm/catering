@@ -1,10 +1,11 @@
 "use server";
 
+import { requireReadableDocuments } from "@/lib/verification-documents";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 
 export async function updateVendorVerificationAction(formData: FormData) {
-  const supabase = createClient();
+  const supabase = await createClient();
   const {
     data: { user },
     error: authError,
@@ -28,6 +29,8 @@ export async function updateVendorVerificationAction(formData: FormData) {
   };
   const newStatus = statusByAction[action];
   if (!newStatus) throw new Error("Invalid verification action");
+
+  if (newStatus === "verified") await requireReadableDocuments(supabase, vendorId);
 
   const { data, error } = await supabase.rpc("admin_set_vendor_status", {
     p_vendor_id: vendorId,

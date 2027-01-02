@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 
 async function ctx() {
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();

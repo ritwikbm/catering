@@ -8,7 +8,7 @@ import { customerStatusLabel } from "@/lib/status-labels";
 export const dynamic = "force-dynamic";
 
 export default async function CustomerOrdersPage() {
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login?next=/dashboard/orders");
 

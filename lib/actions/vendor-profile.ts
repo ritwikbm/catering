@@ -1,5 +1,6 @@
 "use server";
 
+import { activeVendor } from "@/lib/active-vendor";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
@@ -25,7 +26,7 @@ function isValidImageFile(file: File) {
 export async function updateVendorProfileAction(
   formData: FormData
 ): Promise<void> {
-  const supabase = createClient();
+  const supabase = await createClient();
 
   const {
     data: { user },
@@ -33,12 +34,7 @@ export async function updateVendorProfileAction(
 
   if (!user) redirect("/login");
 
-  const { data: membership } = await supabase
-    .from("vendor_members")
-    .select("vendor_id")
-    .eq("user_id", user.id)
-    .eq("is_active", true)
-    .maybeSingle();
+  const { data: membership } = await activeVendor(supabase.from("vendor_members").select("vendor_id"), user.id);
 
   if (!membership?.vendor_id) {
     redirect("/vendor/onboarding");
@@ -80,9 +76,9 @@ export async function updateVendorProfileAction(
 
   if (
     years_experience !== null &&
-    (!Number.isFinite(years_experience) || years_experience < 0)
+    (!/^[0-9]+$/.test(yearsRaw) || years_experience > 2147483647)
   ) {
-    redirect("/vendor/profile-builder?error=invalid_experience");
+    redirect("/vendor/profile-builder?error=Enter+whole+years+from+0+to+2147483647");
   }
 
   const allowedBusinessTypes = new Set([
@@ -243,10 +239,10 @@ export async function updateVendorProfileAction(
     business_name,
     tagline: tagline || null,
     description: description || null,
-    city: city || null,
-    district: district || null,
+    ...(isVerified && !city ? {} : { city }),
+    ...(isVerified && !district ? {} : { district }),
     phone: phone || null,
-    years_experience,
+    ...(formData.has("years_experience") ? { years_experience } : {}),
     service_categories,
     logo_url,
     cover_url,
@@ -257,10 +253,13 @@ export async function updateVendorProfileAction(
     updatePayload.business_type = business_type;
   }
 
-  const { error } = await supabase
+  const { data: updated, error } = await supabase
     .from("vendors")
     .update(updatePayload)
-    .eq("id", vendorId);
+    .eq("id", vendorId)
+    .select("id")
+    .maybeSingle();
+  if (!error && !updated) redirect("/vendor/profile-builder?error=No+profile+was+updated");
 
   if (error) {
     redirect(

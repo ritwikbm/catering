@@ -11,7 +11,7 @@ export default async function ActivityPage({ searchParams }: { searchParams?: an
   const sp = (await Promise.resolve(searchParams)) || {};
   const tab = String(sp?.tab || "all");
 
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 

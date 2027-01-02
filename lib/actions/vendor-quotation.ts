@@ -1,6 +1,7 @@
 
 "use server";
 
+import { activeVendor } from "@/lib/active-vendor";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
@@ -8,7 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 export async function submitQuotationAction(
   formData: FormData
 ): Promise<void> {
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
 
   const {
     data: { user },
@@ -40,7 +41,8 @@ export async function submitQuotationAction(
   if (
     !Number.isFinite(total) ||
     total <= 0 ||
-    total > 999999999999
+    total > 99999999.99 ||
+    Number(total.toFixed(2)) !== total
   ) {
     redirect(
       `/vendor/rfqs/${requestId}?error=invalid_amount`
@@ -49,15 +51,7 @@ export async function submitQuotationAction(
 
   // Resolve the authenticated user's active vendor membership.
   const { data: membership, error: membershipError } =
-    await supabase
-      .from("vendor_members")
-      .select(
-        "vendor_id, vendors(status, business_name)"
-      )
-      .eq("user_id", user.id)
-      .eq("is_active", true)
-      .limit(1)
-      .maybeSingle();
+    await activeVendor(supabase.from("vendor_members").select("vendor_id, vendors(status, business_name)"), user.id);
 
   if (membershipError || !membership?.vendor_id) {
     redirect("/vendor/onboarding");

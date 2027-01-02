@@ -25,7 +25,7 @@ export async function updateVendorProfileAction(
   _prev: ActionResult,
   formData: FormData
 ): Promise<ActionResult> {
-  const supabase = createClient();
+  const supabase = await createClient();
   const parsed = profileSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.flatten().fieldErrors };
 
@@ -66,7 +66,7 @@ export async function createMenuItemAction(
   _prev: ActionResult,
   formData: FormData
 ): Promise<ActionResult> {
-  const supabase = createClient();
+  const supabase = await createClient();
   const parsed = menuItemSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.flatten().fieldErrors };
 
@@ -111,7 +111,7 @@ export async function createPackageAction(
   _prev: ActionResult,
   formData: FormData
 ): Promise<ActionResult> {
-  const supabase = createClient();
+  const supabase = await createClient();
   const parsed = packageSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.flatten().fieldErrors };
 

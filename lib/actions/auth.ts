@@ -18,7 +18,7 @@ export async function registerAction(
   if (!parsed.success) return { error: parsed.error.flatten().fieldErrors };
 
   const { accountType, fullName, email, phone, password, companyName, businessName } = parsed.data;
-  const supabase = createClient();
+  const supabase = await createClient();
 
   const { data, error } = await supabase.auth.signUp({
     email,
@@ -65,7 +65,7 @@ export async function loginAction(
   if (!parsed.success) return { error: parsed.error.flatten().fieldErrors };
 
   const { email, password } = parsed.data;
-  const supabase = createClient();
+  const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
 
   if (error) return { error: { _form: [error.message] } };
@@ -73,7 +73,7 @@ export async function loginAction(
 }
 
 export async function signOutAction() {
-  const supabase = createClient();
+  const supabase = await createClient();
   await supabase.auth.signOut();
   redirect("/");
 }
@@ -82,7 +82,7 @@ export async function signOutAndRedirectAction(formData: FormData) {
   const requestedDestination = String(formData.get("destination") || "/login");
   const destination = requestedDestination === "/register" ? "/register" : "/login";
 
-  const supabase = createClient();
+  const supabase = await createClient();
   await supabase.auth.signOut();
   redirect(destination);
 }

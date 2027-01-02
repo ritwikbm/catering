@@ -144,7 +144,7 @@ export function QuotationBuilder({
         </div>
         <div>
           <label className="text-sm font-medium">Total (BDT) *</label>
-          <Input name="total_amount" type="number" min={0} value={String(total)} readOnly className="bg-forest-soft font-semibold" />
+          <Input name="total_amount" type="number" min={0} value={total.toFixed(2)} readOnly className="bg-forest-soft font-semibold" />
         </div>
       </div>
 

@@ -7,11 +7,11 @@ import { VendorProfileView } from "@/components/vendor/vendor-profile-view";
 export const dynamic = "force-dynamic";
 
 export default async function VendorPreviewPage() {
-  const requestHeaders = headers();
+  const requestHeaders = await headers();
   const userId = requestHeaders.get("x-caterhub-user-id");
   if (!userId) redirect("/login");
 
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: vendorRows } = await supabase.rpc("get_my_vendor_profile");
   const vendor = Array.isArray(vendorRows) ? vendorRows[0] : null;
 
@@ -32,7 +32,7 @@ export default async function VendorPreviewPage() {
     );
   }
 
-  const [{ data: packages }, { data: menuItems }, { data: areas }, { data: reviewsData }] =
+  const [{ data: packages }, { data: menuItems, error: menuError }, { data: areas }, { data: reviewsData, error: reviewError }] =
     await Promise.all([
       supabase
         .from("catering_packages")
@@ -79,6 +79,8 @@ export default async function VendorPreviewPage() {
         vendor={vendor}
         packages={packages ?? []}
         menuItems={menuItems ?? []}
+        menuUnavailable={Boolean(menuError)}
+        reviewsUnavailable={Boolean(reviewError)}
         areas={areas ?? []}
         reviews={reviewsData ?? []}
         preview={true}

@@ -14,7 +14,7 @@ export default async function QuotePage({
 }) {
   const sp = (await Promise.resolve(searchParams)) || {};
 
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
 
   const {
     data: { user },

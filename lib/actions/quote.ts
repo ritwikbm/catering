@@ -46,7 +46,7 @@ export async function createQuotationRequestAction(
   _prev: ActionResult,
   formData: FormData
 ): Promise<ActionResult> {
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
 
   const {
     data: { user },

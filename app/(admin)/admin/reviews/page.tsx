@@ -7,7 +7,7 @@ import { deleteReviewAction } from "@/lib/actions/admin-reviews";
 export const dynamic = "force-dynamic";
 
 export default async function AdminReviewsPage() {
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
   const { data: isAdmin } = await supabase.rpc("is_admin");
@@ -40,7 +40,7 @@ export default async function AdminReviewsPage() {
             <Star className="h-5 w-5 fill-amber-500 text-amber-500" /> {avg}
           </p>
         </div>
-        <Link href="/admin/disputes" className="rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card hover:border-forest/40">
+        <Link href="/admin/disputes.ts" className="rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card hover:border-forest/40">
           <p className="text-xs text-muted">Open Disputes / Reports</p>
           <p className="mt-1 inline-flex items-center gap-1 text-2xl font-bold text-forest-deep">
             <AlertTriangle className="h-5 w-5 text-terracotta" /> {disputeCount ?? 0}

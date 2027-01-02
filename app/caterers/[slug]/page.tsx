@@ -7,14 +7,14 @@ export const dynamic = "force-dynamic";
 export default async function VendorProfilePage({
   params,
 }: {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }) {
-  const supabase = createClient();
+  const supabase = await createClient();
 
   const { data: vendor } = await supabase
     .from("vendors")
-    .select("id, business_name, slug, tagline, description, city, district, business_type, service_categories, min_order_quantity, lead_time_hours, years_experience, cover_url, logo_url, gallery_urls, portfolio_urls")
-    .eq("slug", params.slug)
+    .select("id, status, business_name, slug, tagline, description, city, district, business_type, service_categories, min_order_quantity, lead_time_hours, years_experience, cover_url, logo_url, gallery_urls, portfolio_urls")
+    .eq("slug", (await params).slug)
     .eq("status", "verified")
     .maybeSingle();
 
@@ -22,9 +22,9 @@ export default async function VendorProfilePage({
 
   const [
     { data: packages },
-    { data: menuItems },
+    { data: menuItems, error: menuError },
     { data: areas },
-    { data: reviewsData },
+    { data: reviewsData, error: reviewError },
   ] = await Promise.all([
     supabase
       .from("catering_packages")
@@ -60,6 +60,8 @@ export default async function VendorProfilePage({
       vendor={vendor}
       packages={packages ?? []}
       menuItems={menuItems ?? []}
+      menuUnavailable={Boolean(menuError)}
+      reviewsUnavailable={Boolean(reviewError)}
       areas={areas ?? []}
       reviews={reviewsData ?? []}
       preview={false}

@@ -1,3 +1,4 @@
+import { verificationDocuments } from "@/lib/verification-documents";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ShieldCheck, Upload, FileText, Store, Eye, UtensilsCrossed } from "lucide-react";
@@ -34,18 +35,22 @@ const STATUS_LABEL: Record<string, string> = {
 
 export default async function VendorOnboardingPage({ searchParams }: { searchParams?: any }) {
   const sp = (await Promise.resolve(searchParams)) || {};
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  let { data: vendorRows } = await supabase.rpc("get_my_vendor_profile");
+  let { data: vendorRows, error: loadError } = await supabase.rpc("get_my_vendor_profile");
 
-  if (!Array.isArray(vendorRows) || vendorRows.length === 0) {
-    try {
-      await supabase.rpc("ensure_my_vendor");
-      const refetch = await supabase.rpc("get_my_vendor_profile");
-      vendorRows = refetch.data;
-    } catch {}
+  if (!loadError && Array.isArray(vendorRows) && vendorRows.length === 0) {
+    const ensured = await supabase.rpc("ensure_my_vendor");
+    loadError = ensured.error;
+    if (!loadError) {
+      ({ data: vendorRows, error: loadError } = await supabase.rpc("get_my_vendor_profile"));
+    }
+  }
+
+  if (loadError || !Array.isArray(vendorRows)) {
+    return <p role="alert" className="p-6">Could not load your business. Please retry.</p>;
   }
 
   const vendor = Array.isArray(vendorRows) ? vendorRows[0] : null;
@@ -60,22 +65,8 @@ export default async function VendorOnboardingPage({ searchParams }: { searchPar
     );
   }
 
-  const { data: docsRaw } = await supabase
-    .from("vendor_documents").select("*").eq("vendor_id", vendor.id).order("created_at", { ascending: false });
-
-  const docs: any[] = await Promise.all(
-    ((docsRaw ?? []) as any[]).map(async (d) => {
-      const raw = d.file_url || d.document_url || d.url || d.path || "";
-      let url = raw;
-      if (raw && !raw.startsWith("http")) {
-        try {
-          const { data } = await supabase.storage.from("vendor-documents").createSignedUrl(raw, 3600);
-          if (data?.signedUrl) url = data.signedUrl;
-        } catch {}
-      }
-      return { ...d, display_url: url };
-    })
-  );
+  const documents = await verificationDocuments(supabase, vendor.id);
+  const docs = documents ?? [];
 
   const statusKey = String(vendor.status || "draft").toLowerCase();
   const statusText = STATUS_LABEL[statusKey] || statusKey.replace(/_/g, " ");
@@ -99,9 +90,10 @@ export default async function VendorOnboardingPage({ searchParams }: { searchPar
       </div>
 
       {sp.saved && <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">Business details saved.</div>}
+      {!documents && <p role="alert">Could not load verification documents. Please retry.</p>}
       {sp.submitted && <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">Submitted for verification. Admin will review soon.</div>}
       {sp.doc_uploaded && <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">Document uploaded.</div>}
-      {sp.error && <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{decodeURIComponent(String(sp.error))}</div>}
+      {sp.error && <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{String(sp.error)}</div>}
       {sp.already_verified && <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">Your business is already verified.</div>}
 
       {vendor.approval_notes && (
@@ -205,7 +197,7 @@ export default async function VendorOnboardingPage({ searchParams }: { searchPar
             {docs.map((d) => (
               <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-charcoal/10 px-3 py-2">
                 <span className="font-medium">{String(d.document_type || "Document").replace(/_/g, " ")} <span className="text-xs text-muted">({String(d.status || "submitted")})</span></span>
-                {d.display_url ? <a href={d.display_url} target="_blank" rel="noreferrer" className="text-xs text-emerald-700 underline">Open</a> : <span className="text-xs text-muted">No link</span>}
+                {d.signed_url ? <a href={d.signed_url} target="_blank" rel="noreferrer" className="text-xs text-emerald-700 underline">Open</a> : <span className="text-xs text-muted">No link</span>}
               </li>
             ))}
           </ul>

@@ -1,5 +1,6 @@
 "use server";
 
+import { requireReadableDocuments } from "@/lib/verification-documents";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 
@@ -24,7 +25,7 @@ async function runAdminRpc(supabase: any, name: string, args: Record<string, unk
 }
 
 export async function adminVendorAction(formData: FormData) {
-  const supabase = createClient();
+  const supabase = await createClient();
   await requireAdmin(supabase);
   const vendorId = requiredValue(formData, "vendor_id", 64);
   const action = requiredValue(formData, "action", 32);
@@ -38,6 +39,8 @@ export async function adminVendorAction(formData: FormData) {
   };
   const status = statusByAction[action];
   if (!status) throw new Error("Invalid vendor action");
+
+  if (status === "verified") await requireReadableDocuments(supabase, vendorId);
 
   await runAdminRpc(supabase, "admin_set_vendor_status", {
     p_vendor_id: vendorId,
@@ -53,7 +56,7 @@ export async function adminVendorAction(formData: FormData) {
 }
 
 export async function adminUserAction(formData: FormData) {
-  const supabase = createClient();
+  const supabase = await createClient();
   await requireAdmin(supabase);
   const userId = requiredValue(formData, "user_id", 64);
   const action = requiredValue(formData, "action", 32);
@@ -72,7 +75,7 @@ export async function adminUserAction(formData: FormData) {
 }
 
 export async function adminOrderAction(formData: FormData) {
-  const supabase = createClient();
+  const supabase = await createClient();
   await requireAdmin(supabase);
   const orderId = requiredValue(formData, "order_id", 64);
   const status = requiredValue(formData, "status", 64);
@@ -98,7 +101,7 @@ export async function adminOrderAction(formData: FormData) {
 }
 
 export async function adminDisputeAction(formData: FormData) {
-  const supabase = createClient();
+  const supabase = await createClient();
   await requireAdmin(supabase);
   const disputeId = requiredValue(formData, "dispute_id", 64);
   const status = requiredValue(formData, "status", 64);

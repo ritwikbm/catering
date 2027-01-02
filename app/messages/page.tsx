@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 async function sendMessage(formData: FormData) {
   "use server";
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
@@ -41,7 +41,7 @@ export default async function MessagesPage({ searchParams }: { searchParams?: an
   const activePartner = String(sp?.with || "");
   const packageCode = String(sp?.package || "").trim();
 
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
@@ -55,10 +55,11 @@ export default async function MessagesPage({ searchParams }: { searchParams?: an
     }
   }
 
-  const { data: msgsRaw } = await supabase.from("messages")
+  const { data: msgsRaw, error: messagesError } = await supabase.from("messages")
     .select("id, sender_id, recipient_id, quotation_request_id, body, created_at, is_read")
     .or(`sender_id.eq.${user.id},recipient_id.eq.${user.id}`)
     .order("created_at", { ascending: true });
+  if (messagesError) return <p role="alert">Could not load messages. Please retry.</p>;
   const list: any[] = (msgsRaw ?? []) as any[];
 
   const partnerIds = new Set<string>();
@@ -106,6 +107,7 @@ export default async function MessagesPage({ searchParams }: { searchParams?: an
       <h1 className="text-2xl font-semibold text-forest-deep">Messages</h1>
       <p className="mt-1 text-sm text-muted">Direct chat with your caterers.</p>
 
+      {sp?.error === "message_not_allowed" && <p role="alert">Message could not be sent. Please check the conversation and try again.</p>}
       {packageCode && activePartner && (
         <div className="mt-4 flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4">
           <ShoppingBag className="mt-0.5 h-5 w-5 text-amber-700" />
@@ -145,7 +147,7 @@ export default async function MessagesPage({ searchParams }: { searchParams?: an
               const mine = m.sender_id === user.id;
               return (
                 <div key={m.id} className={`max-w-[80%] rounded-xl px-3 py-2 text-sm ${mine ? "ml-auto bg-emerald-700 text-white" : "bg-gray-100 text-gray-900"}`}>
-                  <p>{m.body}</p>
+                  <p className="break-words">{m.body}</p>
                   <p className="mt-1 text-[10px] opacity-70">{new Date(m.created_at).toLocaleString()}</p>
                 </div>
               );

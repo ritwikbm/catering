@@ -10,7 +10,7 @@ export default async function AdminQuotationsPage({ searchParams }: { searchPara
   const sp = (await Promise.resolve(searchParams)) || {};
   const tab = String(sp?.tab || "requests");
 
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
   const { data: isAdmin } = await supabase.rpc("is_admin");
@@ -30,11 +30,11 @@ export default async function AdminQuotationsPage({ searchParams }: { searchPara
       <h1 className="mt-1 text-2xl font-semibold text-forest-deep">Quotation Management</h1>
 
       <div className="mt-4 flex gap-1 overflow-x-auto border-b border-charcoal/10 pb-px">
-        <Link href="/admin/quotations?tab=requests"
+        <Link href="/admin/quotations.ts?tab=requests"
           className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${tab === "requests" ? "border-forest text-forest" : "border-transparent text-muted"}`}>
           Requests <span className="ml-1 rounded-full bg-cream px-1.5 text-[10px]">{requests.length}</span>
         </Link>
-        <Link href="/admin/quotations?tab=quotes"
+        <Link href="/admin/quotations.ts?tab=quotes"
           className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${tab === "quotes" ? "border-forest text-forest" : "border-transparent text-muted"}`}>
           Quotations <span className="ml-1 rounded-full bg-cream px-1.5 text-[10px]">{quotations.length}</span>
         </Link>
@@ -62,7 +62,7 @@ export default async function AdminQuotationsPage({ searchParams }: { searchPara
                   <td className="px-4 py-2.5">{customerStatusLabel(r.status)}</td>
                   <td className="px-4 py-2.5">{r.event_date || "—"}</td>
                   <td className="px-4 py-2.5 text-right">
-                    <Link href="/admin/quotations.ts?tab=requests" className="text-emerald-700 underline">Details</Link>
+                    <Link href={`/admin/quotations.ts/${r.id}`} className="text-emerald-700 underline">Details</Link>
                   </td>
                 </tr>
               ))}
@@ -77,7 +77,7 @@ export default async function AdminQuotationsPage({ searchParams }: { searchPara
       {tab === "quotes" && (
         <div className="mt-5 space-y-3">
           {quotations.map((q) => (
-            <Link key={q.id} href="/admin/quotations.ts?tab=quotes"
+            <Link key={q.id} href={`/admin/quotations.ts/${q.quotation_request_id}`}
               className="block rounded-2xl border border-charcoal/10 bg-white p-4 shadow-card hover:border-forest/40">
               <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                 <div>

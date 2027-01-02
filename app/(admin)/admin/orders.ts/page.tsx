@@ -10,7 +10,7 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams?:
   const sp = (await Promise.resolve(searchParams)) || {};
   const statusFilter = String(sp?.status || "").trim();
 
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
   const { data: isAdmin } = await supabase.rpc("is_admin");

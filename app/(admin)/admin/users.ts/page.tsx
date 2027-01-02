@@ -9,7 +9,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams?: 
   const sp = (await Promise.resolve(searchParams)) || {};
   const q = String(sp?.q || "").trim();
 
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
   const { data: isAdmin } = await supabase.rpc("is_admin");
@@ -90,7 +90,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams?: 
 
                 <div className="grid w-full grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center sm:w-auto">
                   <Link
-                    href={`/admin/users.ts?q=${encodeURIComponent(p.email || p.full_name || "")}`}
+                    href={`/admin/users.ts/${p.id}`}
                     className="rounded-xl border border-charcoal/15 px-3 py-1.5 text-xs font-medium hover:bg-gray-50"
                   >
                     View Details

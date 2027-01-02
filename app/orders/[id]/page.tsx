@@ -17,7 +17,7 @@ export default async function OrderDetailPage({ params }: { params: any }) {
   const resolved = await Promise.resolve(params);
   const id = String(resolved?.id || "");
 
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
@@ -149,7 +149,7 @@ export default async function OrderDetailPage({ params }: { params: any }) {
         </div>
       )}
 
-      {isCustomer && !["paid", "refunded"].includes(String(order.payment_status)) && (
+      {isCustomer && !["cancelled", "refunded"].includes(String(order.status)) && !["paid", "refunded"].includes(String(order.payment_status)) && (
         <div className="mt-6">
           <PaymentProofForm orderId={order.id} amount={Number(order.grand_total || 0)} />
         </div>

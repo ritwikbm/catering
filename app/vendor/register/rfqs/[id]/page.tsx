@@ -1,3 +1,4 @@
+import { activeVendor } from "@/lib/active-vendor";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ShieldAlert, User as UserIcon, Building2 } from "lucide-react";
@@ -18,14 +19,11 @@ export default async function VendorRfqDetailPage({
   const id = String(resolved?.id || "");
   const sp = (await Promise.resolve(searchParams)) || {};
 
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const { data: vm } = await supabase
-    .from("vendor_members")
-    .select("vendor_id, vendors(status)")
-    .eq("user_id", user.id).eq("is_active", true).maybeSingle();
+  const { data: vm } = await activeVendor(supabase.from("vendor_members").select("vendor_id, vendors(status)"), user.id);
   if (!vm?.vendor_id) redirect("/vendor/onboarding");
 
   const vendorId = String(vm.vendor_id);
@@ -43,7 +41,7 @@ export default async function VendorRfqDetailPage({
       <div className="mx-auto max-w-2xl px-4 py-12">
         <h1 className="text-2xl font-semibold text-forest-deep">Not available</h1>
         <p className="mt-2 text-sm text-muted">You do not have access to this request.</p>
-        <Link href="/vendor/rfqs" className="mt-4 inline-block rounded-xl bg-forest px-4 py-2 text-sm font-medium text-white">
+        <Link href="/vendor/register/rfqs" className="mt-4 inline-block rounded-xl bg-forest px-4 py-2 text-sm font-medium text-white">
           Back to Requests
         </Link>
       </div>
@@ -64,7 +62,7 @@ export default async function VendorRfqDetailPage({
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
-      <Link href="/vendor/rfqs" className="text-xs text-emerald-700 underline">← All Requests</Link>
+      <Link href="/vendor/register/rfqs" className="text-xs text-emerald-700 underline">← All Requests</Link>
 
       {sp.saved && (
         <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">

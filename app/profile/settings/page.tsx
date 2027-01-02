@@ -1,3 +1,4 @@
+import { activeVendor } from "@/lib/active-vendor";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
@@ -8,7 +9,7 @@ import { ShieldCheck, Store, LogOut, ArrowRight, UserRound, PlusCircle, LogIn } 
 export const dynamic = "force-dynamic";
 
 export default async function ProfileSettingsPage() {
-  const requestHeaders = headers();
+  const requestHeaders = await headers();
   const userId = requestHeaders.get("x-caterhub-user-id");
   const userEmail = requestHeaders.get("x-caterhub-user-email") || "";
   const encodedUserName = requestHeaders.get("x-caterhub-user-name") || "";
@@ -21,16 +22,10 @@ export default async function ProfileSettingsPage() {
 
   if (!userId) redirect("/login");
 
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
   const [{ data: roles }, { data: membership }] = await Promise.all([
     supabase.from("user_roles").select("role").eq("user_id", userId),
-    supabase
-      .from("vendor_members")
-      .select("vendor_id, vendors(business_name, business_type, city, district, status, phone)")
-      .eq("user_id", userId)
-      .eq("is_active", true)
-      .limit(1)
-      .maybeSingle(),
+    activeVendor(supabase.from("vendor_members").select("vendor_id, vendors(business_name, business_type, city, district, status)"), userId),
   ]);
 
   const roleList = (roles ?? []).map((row: any) => String(row.role || ""));

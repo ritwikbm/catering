@@ -11,7 +11,7 @@ export default async function AdminQuotationDetailPage({ params }: { params: any
   const resolved = await Promise.resolve(params);
   const id = String(resolved?.id || "");
 
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
   const { data: isAdmin } = await supabase.rpc("is_admin");
@@ -33,7 +33,7 @@ export default async function AdminQuotationDetailPage({ params }: { params: any
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
-      <Link href="/admin/quotations" className="text-xs text-emerald-700 underline">← All Quotations</Link>
+      <Link href="/admin/quotations.ts" className="text-xs text-emerald-700 underline">← All Quotations</Link>
 
       <h1 className="mt-1 text-2xl font-semibold text-forest-deep">{req.title || "Catering Request"}</h1>
       <p className="mt-1 text-sm text-muted">
@@ -82,7 +82,7 @@ export default async function AdminQuotationDetailPage({ params }: { params: any
           <h2 className="text-lg font-semibold text-forest-deep">
             Submitted Quotations ({quotations.length})
           </h2>
-          <Link href="/admin/quotations" className="text-xs text-emerald-700 underline">All</Link>
+          <Link href="/admin/quotations.ts" className="text-xs text-emerald-700 underline">All</Link>
         </div>
         {quotations.length === 0 ? (
           <div className="mt-3 rounded-2xl border border-charcoal/10 bg-white p-4 text-sm text-muted shadow-card sm:p-6">

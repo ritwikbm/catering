@@ -1,10 +1,22 @@
 "use client";
 
 import { useFormState, useFormStatus } from "react-dom";
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { loginAction, type ActionResult } from "@/lib/actions/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+
+function ConfirmationNotice() {
+  const params = useSearchParams();
+  if (params.get("check_email") !== "1") return null;
+  return (
+    <p role="status" className="mt-4 text-sm text-forest">
+      Check your email and follow the confirmation link before signing in.
+    </p>
+  );
+}
 
 function SubmitButton() {
   const { pending } = useFormStatus();
@@ -24,6 +36,7 @@ export default function LoginPage() {
       <h1 className="text-2xl font-semibold text-forest-deep">Welcome back</h1>
       <p className="mt-1 text-sm text-muted">Sign in to manage your bookings and enquiries.</p>
 
+      <Suspense fallback={null}><ConfirmationNotice /></Suspense>
       <form action={formAction} className="mt-6 space-y-4 sm:mt-8">
         {errors._form && (
           <p className="rounded-xl bg-terracotta-soft px-4 py-2 text-sm text-terracotta">

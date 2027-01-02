@@ -1,3 +1,4 @@
+import { activeVendor } from "@/lib/active-vendor";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
@@ -8,26 +9,20 @@ import { MapPin, Pencil, Settings, Building2, Heart, SlidersHorizontal } from "l
 export const dynamic = "force-dynamic";
 
 export default async function ProfilePage() {
-  const requestHeaders = headers();
+  const requestHeaders = await headers();
   const userId = requestHeaders.get("x-caterhub-user-id");
   const userEmail = requestHeaders.get("x-caterhub-user-email") || "";
 
   if (!userId) redirect("/login");
 
-  const supabase: any = createClient();
-  const [{ data: profile }, { data: membership }, { data: savedCaterers }] = await Promise.all([
+  const supabase: any = await createClient();
+  const [{ data: profile }, { data: membership, error: membershipError }, { data: savedCaterers }] = await Promise.all([
     supabase
       .from("profiles")
       .select("full_name, avatar_url, cover_url, city, about, customer_type, org_name, org_type, contact_person, preferences")
       .eq("id", userId)
       .maybeSingle(),
-    supabase
-      .from("vendor_members")
-      .select("vendor_id")
-      .eq("user_id", userId)
-      .eq("is_active", true)
-      .limit(1)
-      .maybeSingle(),
+    activeVendor(supabase.from("vendor_members").select("vendor_id"), userId),
     supabase
       .from("favourites")
       .select("id, vendor_id, vendor:vendors(id, business_name, slug, logo_url, city)")
@@ -35,9 +30,13 @@ export default async function ProfilePage() {
       .order("created_at", { ascending: false }),
   ]);
 
+  if (membershipError || (!membership?.vendor_id && !profile)) {
+    return <p role="alert" className="p-6">Could not load your profile. Please retry.</p>;
+  }
+
   if (membership?.vendor_id) {
     const vendorId = String(membership.vendor_id);
-    const [{ data: vendorRows }, { data: areas }, { data: packages }, { data: menuItems }, { data: reviews }] =
+    const [{ data: vendorRows }, { data: areas }, { data: packages }, { data: menuItems, error: menuError }, { data: reviews, error: reviewError }] =
       await Promise.all([
         supabase.rpc("get_my_vendor_profile"),
         supabase
@@ -67,7 +66,8 @@ export default async function ProfilePage() {
           .limit(30),
       ]);
 
-    const vendor = Array.isArray(vendorRows) ? vendorRows[0] : vendorRows;
+    const vendor = (Array.isArray(vendorRows) ? vendorRows : [vendorRows])
+      .find((row: any) => String(row?.id) === vendorId);
 
     if (vendor) {
       return (
@@ -75,6 +75,8 @@ export default async function ProfilePage() {
           vendor={vendor}
           packages={packages ?? []}
           menuItems={menuItems ?? []}
+          menuUnavailable={Boolean(menuError)}
+          reviewsUnavailable={Boolean(reviewError)}
           areas={areas ?? []}
           reviews={reviews ?? []}
           preview={true}
@@ -101,7 +103,7 @@ export default async function ProfilePage() {
   const name = isOrganization ? (profile?.org_name || profile?.contact_person || "Your organization") : (profile?.full_name || userEmail.split("@")[0] || "Your account");
   const preferences = profile?.preferences && typeof profile.preferences === "object" ? profile.preferences : {};
   return (
-    <main className="mx-auto w-full max-w-3xl px-3 pb-10 pt-5 sm:px-5 sm:py-9">
+    <main className="mx-auto w-full max-w-3xl [overflow-wrap:anywhere] px-3 pb-10 pt-5 sm:px-5 sm:py-9">
       <div className="mb-5 flex items-center justify-between gap-3">
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#A45D41]">CaterHub account</p>

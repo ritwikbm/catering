@@ -6,7 +6,7 @@ import { adminDisputeAction } from "@/lib/actions/admin-control";
 export const dynamic = "force-dynamic";
 
 export default async function AdminDisputesPage() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
   const { data: isAdmin } = await supabase.rpc("is_admin");

@@ -1,3 +1,4 @@
+import { activeVendor } from "@/lib/active-vendor";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -11,7 +12,7 @@ export default async function AdminUserDetailPage({ params }: { params: any }) {
   const resolved = await Promise.resolve(params);
   const id = String(resolved?.id || "");
 
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
   const { data: { user: admin } } = await supabase.auth.getUser();
   if (!admin) redirect("/login");
   const { data: isAdmin } = await supabase.rpc("is_admin");
@@ -20,7 +21,7 @@ export default async function AdminUserDetailPage({ params }: { params: any }) {
   const [{ data: profileRaw }, { data: rolesRaw }, { data: vmRaw }, { data: ordersRaw }] = await Promise.all([
     supabase.rpc("admin_get_profile", { p_user_id: id }),
     supabase.from("user_roles").select("role").eq("user_id", id),
-    supabase.from("vendor_members").select("vendor_id, vendors(business_name, status)").eq("user_id", id).eq("is_active", true).maybeSingle(),
+    activeVendor(supabase.from("vendor_members").select("vendor_id, vendors(business_name, status)"), id),
     supabase.from("orders").select("id, order_number, status, grand_total, event_date").eq("customer_id", id).order("created_at", { ascending: false }).limit(20),
   ]);
 
@@ -35,7 +36,7 @@ export default async function AdminUserDetailPage({ params }: { params: any }) {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
-      <Link href="/admin/users" className="text-xs text-emerald-700 underline">← All Users</Link>
+      <Link href="/admin/users.ts" className="text-xs text-emerald-700 underline">← All Users</Link>
 
       <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
         <div>

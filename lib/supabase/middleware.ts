@@ -40,7 +40,7 @@ export async function updateSession(request: NextRequest) {
 
   const path = request.nextUrl.pathname;
   const isAuthPage = path.startsWith("/login") || path.startsWith("/register");
-  const isProtected = [
+  const isProtected = path !== "/vendor/register" && [
     "/dashboard",
     "/vendor",
     "/corporate",

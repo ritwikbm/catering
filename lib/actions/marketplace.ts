@@ -13,14 +13,14 @@ function num(val: FormDataEntryValue | null | undefined, fallback = 0): number {
 }
 
 async function requireCustomerAuth() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
   return { supabase, user };
 }
 
 async function createEventRow(
-  supabase: ReturnType<typeof createClient>,
+  supabase: Awaited<ReturnType<typeof createClient>>,
   fd: FormData,
   visibility: "private" | "public" = "private"
 ): Promise<string> {
@@ -69,7 +69,7 @@ function eventPayload(fd: FormData, eventId: string, targeting: "direct_vendor" 
 }
 
 async function insertCustomMenuItems(
-  supabase: ReturnType<typeof createClient>,
+  supabase: Awaited<ReturnType<typeof createClient>>,
   requestId: string,
   items: { item_name: string; quantity: number; unit?: string; notes?: string }[]
 ) {
@@ -87,7 +87,7 @@ async function insertCustomMenuItems(
 }
 
 export async function verifyContactAction(formData: FormData): Promise<ActionState> {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { error: "Not authenticated" };
 
@@ -238,7 +238,7 @@ export async function createPublicRequestAction(_prev: ActionState, fd: FormData
 }
 
 export async function submitPublicBidAction(_prev: ActionState, fd: FormData): Promise<ActionState> {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { error: "Not authenticated" };
 
@@ -249,7 +249,7 @@ export async function submitPublicBidAction(_prev: ActionState, fd: FormData): P
   const paymentTerms = String(fd.get("payment_terms") ?? "") || null;
   const specialConditions = String(fd.get("special_conditions") ?? "") || null;
   if (!requestId || !vendorId) return { error: "Missing request or vendor" };
-  if (!Number.isFinite(totalAmount) || totalAmount <= 0 || totalAmount > 999999999999) return { error: "Enter a valid total price" };
+  if (!Number.isFinite(totalAmount) || totalAmount <= 0 || totalAmount > 99999999.99 || Number(totalAmount.toFixed(2)) !== totalAmount) return { error: "Enter a valid total price" };
 
   const { data: membership } = await supabase.from("vendor_members")
     .select("vendor_id, vendors(status, business_name)")
@@ -304,7 +304,7 @@ export async function submitPublicBidAction(_prev: ActionState, fd: FormData): P
 }
 
 export async function addToEventCartAction(fd: FormData): Promise<void> {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login?next=/event-cart");
 
@@ -352,7 +352,7 @@ export async function addToEventCartAction(fd: FormData): Promise<void> {
 }
 
 export async function removeEventCartItemAction(fd: FormData): Promise<void> {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
   const id = String(fd.get("id") ?? "");
@@ -362,7 +362,7 @@ export async function removeEventCartItemAction(fd: FormData): Promise<void> {
 }
 
 export async function updateEventCartQtyAction(fd: FormData): Promise<void> {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
   const id = String(fd.get("id") ?? "");
@@ -373,7 +373,7 @@ export async function updateEventCartQtyAction(fd: FormData): Promise<void> {
 }
 
 export async function checkoutEventCartAction(fd: FormData): Promise<void> {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
   const eventId = String(fd.get("event_id") ?? "");
@@ -384,7 +384,7 @@ export async function checkoutEventCartAction(fd: FormData): Promise<void> {
 }
 
 export async function sendMessageAction(fd: FormData): Promise<ActionState> {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { error: "Not authenticated" };
   const recipientId = String(fd.get("recipient_id") ?? "").trim();

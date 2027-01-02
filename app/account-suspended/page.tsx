@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 
 async function signOutSuspendedAccount() {
   "use server";
-  const supabase = createClient();
+  const supabase = await createClient();
   await supabase.auth.signOut();
   redirect("/login?reason=account_suspended");
 }

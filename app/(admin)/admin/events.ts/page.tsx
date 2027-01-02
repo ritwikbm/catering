@@ -6,7 +6,7 @@ import { formatBDT } from "@/lib/utils";
 export const dynamic = "force-dynamic";
 
 export default async function AdminEventsPage() {
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
   const { data: isAdmin } = await supabase.rpc("is_admin");
@@ -50,7 +50,7 @@ export default async function AdminEventsPage() {
                     <strong>{formatBDT(total)}</strong>
                   </p>
                 </div>
-                <Link href={`/admin/events/${ev.id}`} className="text-xs font-medium text-emerald-700 underline">
+                <Link href={`/admin/events.ts/${ev.id}`} className="text-xs font-medium text-emerald-700 underline">
                   Open Event
                 </Link>
               </div>

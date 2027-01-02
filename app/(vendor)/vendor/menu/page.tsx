@@ -1,3 +1,4 @@
+import { activeVendor } from "@/lib/active-vendor";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -14,20 +15,16 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function VendorMenuPage({
-  searchParams,
+  searchParams: input,
 }: {
-  searchParams?: { saved?: string; deleted?: string; error?: string };
+  searchParams?: Promise<{ saved?: string; deleted?: string; error?: string }>;
 }) {
-  const supabase = createClient();
+  const searchParams = await input;
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const { data: membership } = await supabase
-    .from("vendor_members")
-    .select("vendor_id")
-    .eq("user_id", user.id)
-    .eq("is_active", true)
-    .maybeSingle();
+  const { data: membership } = await activeVendor(supabase.from("vendor_members").select("vendor_id"), user.id);
 
   const vendorId = membership?.vendor_id as string | undefined;
   if (!vendorId) redirect("/vendor/onboarding");

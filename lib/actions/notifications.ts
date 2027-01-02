@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 
 export async function markNotificationReadAction(formData: FormData): Promise<void> {
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return;
   const id = String(formData.get("id") || "").trim();
@@ -13,7 +13,7 @@ export async function markNotificationReadAction(formData: FormData): Promise<vo
 }
 
 export async function markAllReadAction(): Promise<void> {
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return;
   await supabase.from("notifications").update({ is_read: true }).eq("user_id", user.id).eq("is_read", false);
@@ -21,7 +21,7 @@ export async function markAllReadAction(): Promise<void> {
 }
 
 export async function deleteNotificationAction(formData: FormData): Promise<void> {
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return;
   const id = String(formData.get("id") || "").trim();

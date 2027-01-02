@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 export type OnboardingResult = { error?: string; success?: boolean; vendorId?: string } | null;
 
 export async function ensureVendorDraftAction(formData: FormData): Promise<void> {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login?next=/vendor/onboarding");
 
@@ -27,7 +27,7 @@ export async function saveVendorOnboardingStepAction(
   _prev: OnboardingResult,
   formData: FormData
 ): Promise<OnboardingResult> {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { error: "Please sign in first" };
 

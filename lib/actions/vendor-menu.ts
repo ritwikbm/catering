@@ -1,5 +1,6 @@
 "use server";
 
+import { activeVendor } from "@/lib/active-vendor";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
@@ -15,16 +16,11 @@ function isValidImageFile(file: File) {
 }
 
 async function getVendorContext() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const { data: membership } = await supabase
-    .from("vendor_members")
-    .select("vendor_id, vendors(slug)")
-    .eq("user_id", user.id)
-    .eq("is_active", true)
-    .maybeSingle();
+  const { data: membership } = await activeVendor(supabase.from("vendor_members").select("vendor_id, vendors(slug)"), user.id);
 
   if (!membership?.vendor_id) redirect("/vendor/onboarding");
 
@@ -34,7 +30,7 @@ async function getVendorContext() {
 }
 
 async function uploadMenuImage(
-  supabase: ReturnType<typeof createClient>,
+  supabase: Awaited<ReturnType<typeof createClient>>,
   vendorId: string,
   file: File,
   prefix: string

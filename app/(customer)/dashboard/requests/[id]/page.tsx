@@ -1,3 +1,4 @@
+import { expiredOffer, marketDate } from "@/lib/quotation-validity";
 
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -86,7 +87,7 @@ export default async function RequestDetailPage({
   const id = String(resolved?.id || "");
   const sp = (await Promise.resolve(searchParams)) || {};
 
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
 
   const {
     data: { user },
@@ -113,10 +114,10 @@ export default async function RequestDetailPage({
   );
 
   const [
-    { data: qRaw },
-    { data: rRaw },
-    { data: eventRaw },
-    { data: itemRaw },
+    { data: qRaw, error: qRawError },
+    { data: rRaw, error: rRawError },
+    { data: eventRaw, error: eventRawError },
+    { data: itemRaw, error: itemRawError },
   ] = await Promise.all([
     supabase
       .from("quotations")
@@ -137,7 +138,7 @@ export default async function RequestDetailPage({
           .select("procurement_structure")
           .eq("id", request.event_id)
           .maybeSingle()
-      : Promise.resolve({ data: null }),
+      : Promise.resolve({ data: null, error: null }),
 
     request.event_id
       ? supabase
@@ -146,9 +147,15 @@ export default async function RequestDetailPage({
           .eq("event_id", request.event_id)
           .eq("quotation_request_id", id)
           .order("created_at", { ascending: true })
-      : Promise.resolve({ data: [] }),
+      : Promise.resolve({ data: [], error: null }),
   ]);
 
+  if (qRawError || rRawError || eventRawError || itemRawError ||
+      (request.event_id && (!eventRaw?.procurement_structure ||
+        (eventRaw.procurement_structure === "item_wise" && !itemRaw?.length)))) {
+    return <p role="alert" className="p-6">Could not load all event and quotation details. Reload before choosing an offer.</p>;
+  }
+  const today = marketDate();
   const quotations: any[] = (qRaw ?? []) as any[];
   const recipients: any[] = (rRaw ?? []) as any[];
   const event = eventRaw as any;
@@ -282,18 +289,19 @@ export default async function RequestDetailPage({
       )
     );
 
-  const cheapest = quotations.length
-    ? Math.min(...quotations.map(total))
+  const currentOffers = quotations.filter(q => q.status === "sent" && !expiredOffer(q.valid_until, today));
+  const cheapest = currentOffers.length
+    ? Math.min(...currentOffers.map(total))
     : 0;
 
-  const highestRated = quotations.length
-    ? quotations.reduce((best, q) => {
+  const highestRated = currentOffers.length
+    ? currentOffers.reduce((best, q) => {
         const br =
           ratingsByVendor.get(String(best.vendor_id))?.avg || 0;
         const qr =
           ratingsByVendor.get(String(q.vendor_id))?.avg || 0;
         return qr > br ? q : best;
-      }, quotations[0])
+      }, currentOffers[0])
     : null;
 
   function QuoteCard({
@@ -305,7 +313,9 @@ export default async function RequestDetailPage({
   }) {
     const st = String(q.status || "sent").toLowerCase();
 
+    const expired = st === "sent" && expiredOffer(q.valid_until, today);
     const canAct =
+      !expired &&
       st === "sent" &&
       request.status === "open" &&
       itemOpen;
@@ -316,7 +326,7 @@ export default async function RequestDetailPage({
     const vUid = vendorUserMap.get(String(q.vendor_id));
     const amount = total(q);
 
-    const comparableQuotes = quotations.filter(
+    const comparableQuotes = currentOffers.filter(
       (candidate) =>
         String(candidate.event_item_id || "") ===
         String(q.event_item_id || "")
@@ -337,7 +347,7 @@ export default async function RequestDetailPage({
       : null;
 
     const isCheapest =
-      comparableQuotes.length > 1 && amount === comparableLowest;
+      st === "sent" && !expired && comparableQuotes.length > 1 && amount === comparableLowest;
 
     const isVerified = v.status === "verified";
 
@@ -448,6 +458,7 @@ export default async function RequestDetailPage({
         )}
 
         <div className="mt-4 flex flex-wrap gap-2">
+          {expired && <p className="text-sm text-muted">Offer expired on {q.valid_until}</p>}
           {canAct && (
             <>
               <form action={respondToQuotationAction}>
@@ -540,6 +551,7 @@ export default async function RequestDetailPage({
         </div>
       )}
 
+      {sp.error === "quotation_expired" && <p role="alert">This offer has expired. Please choose a current quotation.</p>}
       {sp.error === "request_closed" && (
         <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
           This request is closed. No further quotation responses are allowed.
@@ -707,7 +719,7 @@ export default async function RequestDetailPage({
         </div>
       </div>
 
-      {!isItemWise && quotations.length > 1 && (
+      {!isItemWise && currentOffers.length > 1 && (
         <div className="mt-3 flex flex-wrap gap-3 text-xs text-muted">
           <span>
             Lowest:{" "}

@@ -1,3 +1,4 @@
+import { verificationDocuments } from "@/lib/verification-documents";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -9,28 +10,22 @@ export default async function AdminVerificationsPage({ searchParams }: { searchP
   const sp = (await Promise.resolve(searchParams)) || {};
   const filter = String(sp?.filter || "pending");
 
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
   const { data: isAdmin } = await supabase.rpc("is_admin");
   if (!isAdmin) redirect("/dashboard");
 
-  const [{ data: vendorsRaw }, { data: documentsRaw }] = await Promise.all([
+  const [result, documents] = await Promise.all([
     supabase.rpc("admin_list_vendors", { p_limit: 500 }),
-    supabase.from("vendor_documents").select("*"),
+    verificationDocuments(supabase),
   ]);
-
-  const allVendors: any[] = (vendorsRaw ?? []) as any[];
-  const docsList: any[] = await Promise.all(
-    ((documentsRaw ?? []) as any[]).map(async (doc) => {
-      const filePath = String(doc.file_url || doc.file_path || "").trim();
-      if (!filePath) return { ...doc, signed_url: null };
-      const { data, error } = await supabase.storage
-        .from("vendor-documents")
-        .createSignedUrl(filePath, 10 * 60);
-      return { ...doc, signed_url: error ? null : data?.signedUrl ?? null };
-    })
-  );
+  if (result.error || !Array.isArray(result.data)) {
+    return <p role="alert" className="p-6">Could not load vendor applications. Please retry.</p>;
+  }
+  const allVendors: any[] = result.data;
+  const documentError = documents === null;
+  const docsList = documents ?? [];
 
   const pending = allVendors.filter((v) => ["submitted", "pending", "pending_verification", "under_review", "action_required"].includes(String(v.status || "").toLowerCase()));
   const verified = allVendors.filter((v) => String(v.status || "").toLowerCase() === "verified");
@@ -71,6 +66,7 @@ export default async function AdminVerificationsPage({ searchParams }: { searchP
         ))}
       </div>
 
+      {documentError && <p role="alert" className="mt-4">Could not load verification documents. Retry before reviewing applications.</p>}
       {vendors.length === 0 ? (
         <p className="mt-8 text-sm text-muted">No vendors in this category.</p>
       ) : (
@@ -109,9 +105,9 @@ export default async function AdminVerificationsPage({ searchParams }: { searchP
 
                 <div className="mt-4 border-t border-charcoal/10 pt-4">
                   <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-                    Submitted Documents ({vDocs.length})
+                    Submitted Documents ({documentError ? "unavailable" : vDocs.length})
                   </p>
-                  {vDocs.length === 0 ? (
+                  {documentError ? null : vDocs.length === 0 ? (
                     <p className="mt-1 text-xs text-muted">No documents uploaded.</p>
                   ) : (
                     <ul className="mt-2 space-y-1 text-xs">
@@ -140,13 +136,13 @@ export default async function AdminVerificationsPage({ searchParams }: { searchP
                 <form action={updateVendorVerificationAction} className="mt-5 space-y-3 border-t border-charcoal/10 pt-4">
                   <input type="hidden" name="vendor_id" value={v.id} />
                   <div>
-                    <label className="text-xs font-medium text-muted">Admin note / reason</label>
-                    <textarea name="note" rows={2} defaultValue={v.admin_notes ?? v.approval_notes ?? ""}
+                    <label className="text-xs font-medium text-muted">Note shared with vendor</label>
+                    <textarea name="note" rows={2} defaultValue={v.approval_notes ?? ""}
                       placeholder="e.g. Trade license unclear, please re-upload..."
                       className="mt-1 w-full rounded-xl border border-charcoal/15 p-2 text-sm" />
                   </div>
                   <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
-                    <button type="submit" name="action" value="approve" className="min-h-11 w-full rounded-xl bg-emerald-700 px-4 py-3 text-xs font-semibold text-white hover:bg-emerald-800 sm:w-auto">
+                    <button type="submit" name="action" value="approve" disabled={documentError || vDocs.some(d => !d.signed_url)} className="disabled:opacity-50 min-h-11 w-full rounded-xl bg-emerald-700 px-4 py-3 text-xs font-semibold text-white hover:bg-emerald-800 sm:w-auto">
                       Approve
                     </button>
                     <button type="submit" name="action" value="request_action" className="min-h-11 w-full rounded-xl border border-charcoal/20 bg-white px-4 py-3 text-xs font-semibold hover:bg-gray-50 sm:w-auto">

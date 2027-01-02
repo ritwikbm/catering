@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 export async function fileDisputeAction(formData: FormData): Promise<void> {
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -27,7 +27,7 @@ export async function fileDisputeAction(formData: FormData): Promise<void> {
   ]);
 
   if (!order_id || !description || !allowedCategories.has(category)) {
-    redirect("/orders?dispute_error=invalid_input");
+    redirect("/dashboard/orders?dispute_error=invalid_input");
   }
 
   const { data: order, error: orderError } = await supabase
@@ -37,7 +37,7 @@ export async function fileDisputeAction(formData: FormData): Promise<void> {
     .maybeSingle();
 
   if (orderError || !order || order.customer_id !== user.id) {
-    redirect("/orders?dispute_error=order_not_found");
+    redirect("/dashboard/orders?dispute_error=order_not_found");
   }
 
   const { error } = await supabase.from("disputes").insert({

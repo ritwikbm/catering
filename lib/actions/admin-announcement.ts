@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 
 export async function sendAnnouncementAction(formData: FormData): Promise<void> {
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) return;
 

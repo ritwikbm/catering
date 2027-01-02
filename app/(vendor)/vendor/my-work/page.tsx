@@ -1,4 +1,5 @@
 
+import { activeVendor } from "@/lib/active-vendor";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
@@ -21,7 +22,7 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function VendorMyWorkPage() {
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
 
   const {
     data: { user },
@@ -29,12 +30,7 @@ export default async function VendorMyWorkPage() {
 
   if (!user) redirect("/login");
 
-  const { data: vm, error: vmError } = await supabase
-    .from("vendor_members")
-    .select("vendor_id")
-    .eq("user_id", user.id)
-    .eq("is_active", true)
-    .maybeSingle();
+  const { data: vm, error: vmError } = await activeVendor(supabase.from("vendor_members").select("vendor_id"), user.id);
 
   if (vmError) {
     console.error("Vendor membership lookup failed:", vmError.message);

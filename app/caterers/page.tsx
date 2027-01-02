@@ -28,9 +28,9 @@ type VendorRow = {
 };
 
 export default async function CaterersPage({
-  searchParams,
+  searchParams: input,
 }: {
-  searchParams?: {
+  searchParams?: Promise<{
     q?: string;
     category?: string;
     event?: string;
@@ -39,9 +39,10 @@ export default async function CaterersPage({
     max_price?: string;
     min_guests?: string;
     sort?: string;
-  };
+  }>;
 }) {
-  const supabase = createClient();
+  const searchParams = await input;
+  const supabase = await createClient();
   const q = (searchParams?.q ?? "").replace(/[,()]/g, " ").trim();
   const category = searchParams?.category ?? "";
   const event = searchParams?.event ?? "";

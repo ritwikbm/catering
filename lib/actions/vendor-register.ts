@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 export async function registerVendorAction(formData: FormData): Promise<void> {
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
 
   const business_name = String(formData.get("business_name") || "").trim();
   const requestedBusinessType = String(formData.get("business_type") || "individual_caterer").trim();

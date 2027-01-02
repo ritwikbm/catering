@@ -29,7 +29,7 @@ export default async function CustomerPublicProfilePage({
   const resolved = await Promise.resolve(params);
   const id = String(resolved?.id || "");
 
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
 
   const {
     data: { user },

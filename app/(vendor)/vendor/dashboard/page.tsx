@@ -1,4 +1,6 @@
+import { requestCovers } from "@/lib/request-covers";
 
+import { activeVendor } from "@/lib/active-vendor";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
@@ -29,7 +31,7 @@ export default async function VendorDashboardPage({
   const sp = (await Promise.resolve(searchParams)) || {};
   const tab = String(sp?.tab || "new") === "applied" ? "applied" : "new";
 
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
 
   const {
     data: { user },
@@ -37,14 +39,7 @@ export default async function VendorDashboardPage({
 
   if (!user) redirect("/login");
 
-  const { data: vmRaw } = await supabase
-    .from("vendor_members")
-    .select(
-      "vendor_id, vendors(id, business_name, status, city, district, business_type, service_categories)"
-    )
-    .eq("user_id", user.id)
-    .eq("is_active", true)
-    .maybeSingle();
+  const { data: vmRaw } = await activeVendor(supabase.from("vendor_members").select("vendor_id, vendors(id, business_name, status, city, district, business_type, service_categories)"), user.id);
 
   const vm = vmRaw as any;
 
@@ -394,43 +389,7 @@ export default async function VendorDashboardPage({
   const activeList =
     tab === "applied" ? appliedList : newList;
 
-  // Resolve one customer-supplied reference image per visible opportunity.
-  // Only sign paths scoped to this request's customer/request folder.
-  const requestsWithCoverPhotos = await Promise.all(
-    activeList.map(async (request: any) => {
-      let attachmentPaths: string[] = [];
-      const raw = request.attachment_path;
-
-      if (typeof raw === "string" && raw.trim()) {
-        try {
-          const parsed = JSON.parse(raw);
-          attachmentPaths = Array.isArray(parsed)
-            ? parsed.filter((value): value is string => typeof value === "string")
-            : typeof parsed === "string"
-              ? [parsed]
-              : [];
-        } catch {
-          attachmentPaths = [raw.trim()];
-        }
-      }
-
-      const prefix = `${request.customer_id}/${request.id}/`;
-      const coverPath = attachmentPaths.find(
-        (value) => value.startsWith(prefix)
-      );
-
-      if (!coverPath) return { ...request, coverPhotoUrl: null };
-
-      const { data, error } = await supabase.storage
-        .from("quotation-attachments")
-        .createSignedUrl(coverPath, 60 * 10);
-
-      return {
-        ...request,
-        coverPhotoUrl: !error && data?.signedUrl ? data.signedUrl : null,
-      };
-    })
-  );
+  const requestsWithCoverPhotos = await requestCovers(supabase, activeList);
 
   const businessName =
     vendor.business_name || "Your business";

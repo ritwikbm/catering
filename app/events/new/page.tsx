@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export default async function NewEventPage({ searchParams }: { searchParams?: any }) {
   const sp = (await Promise.resolve(searchParams)) || {};
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login?next=/events/new");
 

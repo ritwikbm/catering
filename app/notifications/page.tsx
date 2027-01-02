@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export default async function NotificationsPage({ searchParams }: { searchParams?: any }) {
   const sp = (await Promise.resolve(searchParams)) || {};
   const filter = String(sp?.filter || "all");
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 

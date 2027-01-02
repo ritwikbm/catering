@@ -1,4 +1,5 @@
 
+import { activeVendor } from "@/lib/active-vendor";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -13,7 +14,7 @@ export default async function ProfilePage({
   searchParams: any;
 }) {
   const params = await Promise.resolve(searchParams);
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
 
   const {
     data: { user },
@@ -21,24 +22,18 @@ export default async function ProfilePage({
 
   if (!user) redirect("/login");
 
-  const [{ data: profile }, { data: vendorMembership }] = await Promise.all([
+  const [{ data: profile }, { data: vendorMembership, error: membershipError }] = await Promise.all([
     supabase
       .from("profiles")
       .select("id, full_name, phone, avatar_url, customer_type, org_name, org_type, contact_person, cover_url, city, about, preferences")
       .eq("id", user.id)
       .maybeSingle(),
-    supabase
-      .from("vendor_members")
-      .select("vendor_id")
-      .eq("user_id", user.id)
-      .eq("is_active", true)
-      .limit(1)
-      .maybeSingle(),
+    activeVendor(supabase.from("vendor_members").select("vendor_id"), user.id),
   ]);
 
   if (vendorMembership?.vendor_id) redirect("/vendor/profile-builder");
 
-  if (!profile) {
+  if (membershipError || !profile) {
     return (
       <main className="mx-auto max-w-2xl px-4 py-10">
         <div className="rounded-2xl border border-charcoal/10 bg-white p-4 sm:p-6">
@@ -46,7 +41,7 @@ export default async function ProfilePage({
             Profile unavailable
           </h1>
           <p className="mt-2 text-sm text-muted">
-            Your profile record could not be found.
+            Could not load your profile. Please retry.
           </p>
         </div>
       </main>

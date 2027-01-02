@@ -76,7 +76,7 @@ export async function respondToQuotationAction(
       ).toLowerCase();
 
       const errorCode =
-        message.includes("no longer open")
+        message.includes("quotation expired") ? "quotation_expired" : message.includes("no longer open")
           ? "request_closed"
           : message.includes("no longer available")
             ? "item_already_awarded"

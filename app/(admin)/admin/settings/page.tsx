@@ -6,17 +6,18 @@ import { saveSettingsAction, addCategoryAction, deleteCategoryAction } from "@/l
 export const dynamic = "force-dynamic";
 
 export default async function AdminSettingsPage() {
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
   const { data: isAdmin } = await supabase.rpc("is_admin");
   if (!isAdmin) redirect("/dashboard");
 
-  const [{ data: settingsRaw }, { data: catsRaw }] = await Promise.all([
+  const [{ data: settingsRaw, error: settingsError }, { data: catsRaw }] = await Promise.all([
     supabase.from("platform_settings").select("key, value"),
     supabase.from("categories").select("id, name").order("name"),
   ]);
 
+  if (settingsError) return <p role="alert">Could not load settings. Please retry.</p>;
   const map: Record<string, string> = {};
   ((settingsRaw ?? []) as any[]).forEach((r) => { if (r.key) map[r.key] = String(r.value ?? ""); });
   const categories: any[] = (catsRaw ?? []) as any[];

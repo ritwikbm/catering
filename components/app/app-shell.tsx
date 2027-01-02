@@ -1,9 +1,10 @@
+import { activeVendor } from "@/lib/active-vendor";
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { AppShellChrome } from "@/components/app/app-shell-chrome";
 
 export async function AppShell({ children }: { children: React.ReactNode }) {
-  const requestHeaders = headers();
+  const requestHeaders = await headers();
   const userId = requestHeaders.get("x-caterhub-user-id");
   const userEmail = requestHeaders.get("x-caterhub-user-email") || "";
   const encodedUserName = requestHeaders.get("x-caterhub-user-name") || "";
@@ -32,17 +33,11 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
   const [{ data: roles }, { data: vendorMember }, { count: unreadCount }] =
     await Promise.all([
       supabase.from("user_roles").select("role").eq("user_id", userId),
-      supabase
-        .from("vendor_members")
-        .select("vendor_id, vendors(business_name)")
-        .eq("user_id", userId)
-        .eq("is_active", true)
-        .limit(1)
-        .maybeSingle(),
+      activeVendor(supabase.from("vendor_members").select("vendor_id, vendors(business_name)"), userId),
       supabase
         .from("notifications")
         .select("id", { count: "exact", head: true })

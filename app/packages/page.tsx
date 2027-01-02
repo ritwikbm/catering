@@ -11,7 +11,7 @@ export default async function PackagesPage({ searchParams }: { searchParams?: an
   const q = String(sp?.q || "").trim();
   const maxPrice = Number(sp?.max_price || "");
 
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
   let query = supabase
     .from("catering_packages")
     .select("id, name, description, price, pricing_model, min_guests, max_guests, delivery_charge, includes, image_url, package_code, vendors(business_name, slug, status, city, district)")

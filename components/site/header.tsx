@@ -5,7 +5,7 @@ import { signOutAction } from "@/lib/actions/auth";
 import { MobileNav } from "@/components/site/mobile-nav";
 
 export async function SiteHeader() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();

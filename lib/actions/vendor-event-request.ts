@@ -12,7 +12,7 @@ type RequestItem = {
 };
 
 export async function createVendorEventRequestAction(formData: FormData): Promise<void> {
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 

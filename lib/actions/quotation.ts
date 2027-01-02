@@ -12,8 +12,8 @@ export type ActionResult =
 
 const quoteItemSchema = z.object({
   description: z.string().trim().min(1).max(500),
-  quantity: z.coerce.number().positive(),
-  unit_price: z.coerce.number().min(0),
+  quantity: z.coerce.number().positive().max(99999999.99).multipleOf(0.01),
+  unit_price: z.coerce.number().min(0).max(99999999.99).multipleOf(0.01),
   per_person: z.boolean().optional(),
 });
 
@@ -38,7 +38,7 @@ export async function submitQuotationAction(
   _prev: ActionResult,
   formData: FormData
 ): Promise<ActionResult> {
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
@@ -47,7 +47,7 @@ export async function submitQuotationAction(
   const d = parsed.data;
 
   const expectedTotal = d.subtotal + d.service_charge + d.delivery_charge - d.discount + d.tax;
-  if (d.discount > d.subtotal + d.service_charge + d.delivery_charge || Math.abs(expectedTotal - d.total_amount) > 0.01) {
+  if (d.discount > d.subtotal + d.service_charge + d.delivery_charge || Math.round(expectedTotal * 100) !== Math.round(d.total_amount * 100)) {
     return { error: { total_amount: ["The quotation total does not match its price breakdown."] } };
   }
 
@@ -76,8 +76,13 @@ export async function submitQuotationAction(
     }];
   }
 
-  const itemSubtotal = items.reduce((sum, item) => sum + item.quantity * item.unit_price, 0);
-  if (Math.abs(itemSubtotal - d.subtotal) > 0.01) {
+  // Multiply hundredths first, then round each positive line to cents like PostgreSQL.
+  const itemSubtotal = items.reduce((sum, item) => {
+    const units = Math.round(item.quantity * 100);
+    const cents = Math.round(item.unit_price * 100);
+    return sum + Math.round((units * cents) / 100);
+  }, 0);
+  if (itemSubtotal !== Math.round(d.subtotal * 100)) {
     return { error: { subtotal: ["The line items do not add up to the quotation subtotal."] } };
   }
 
@@ -134,7 +139,7 @@ export async function submitQuotationAction(
 }
 
 export async function acceptQuotationAction(formData: FormData): Promise<void> {
-  const supabase: any = createClient();
+  const supabase: any = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 

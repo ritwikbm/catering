@@ -46,7 +46,7 @@ export async function createMenuOrderAction(
   _prev: OrderActionResult,
   formData: FormData
 ): Promise<OrderActionResult> {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
@@ -105,7 +105,7 @@ export async function submitPaymentProofAction(
   _prev: OrderActionResult,
   formData: FormData
 ): Promise<OrderActionResult> {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { error: { _form: ["Please login to submit payment proof"] } };
 
@@ -118,12 +118,12 @@ export async function submitPaymentProofAction(
 
   const { order_id, method, provider_ref } = parsed.data;
   const { data: order } = await supabase.from("orders")
-    .select("id, customer_id, payment_status")
+    .select("id, customer_id, payment_status, status")
     .eq("id", order_id)
     .maybeSingle();
 
   if (order?.customer_id !== user.id) return { error: { _form: ["Order not found or unauthorized"] } };
-  if (["paid", "refunded"].includes(String(order.payment_status))) {
+  if (["cancelled", "refunded"].includes(String(order.status)) || ["paid", "refunded"].includes(String(order.payment_status))) {
     return { error: { _form: ["This order cannot accept another payment proof"] } };
   }
 
@@ -149,7 +149,7 @@ export async function submitPaymentProofAction(
 }
 
 export async function updateOrderStatusAction(formData: FormData): Promise<void> {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
@@ -175,7 +175,7 @@ export async function updateOrderStatusAction(formData: FormData): Promise<void>
 }
 
 export async function confirmManualPaymentAction(formData: FormData): Promise<void> {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 

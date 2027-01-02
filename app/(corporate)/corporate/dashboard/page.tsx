@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 
 export default async function CorporateDashboard() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
   const { data: member } = await supabase.from("corporate_members").select("corporate_account_id, corporate_accounts(company_name)").eq("user_id", user.id).maybeSingle();
